@@ -4,7 +4,7 @@ import { ArrowRight, BarChart3, Compass, BellRing, CalendarClock, Check, Clipboa
 import { useApp } from '../context/AppContext';
 import { HORIZONS, QUOTES, TEMPLATES, catIcon } from '../lib/constants';
 import { addDays, callName, cn, dayLoad, daysUntil, fmtMinutes, fmtSpan, greeting, isRestDate, isoWeekday, localDate, nextHeavyDay, periodEnd, periodKey, periodStart, plansOn, shiftPeriod, shortDay, taskTotals } from '../lib/utils';
-import { Bar, Emoji, InfoTip, LinenTexture, Ring, cardShadow, glassShadow, heroStyle, StreakFlame } from './ui';
+import { Bar, Emoji, InfoTip, Ring, cardShadow, glassShadow, heroStyle, StreakFlame } from './ui';
 import { POINTS } from '../lib/rewards';
 import { WIND_TITLE, windDownDone, windKey } from '../lib/winddown';
 import GoalCard from './GoalCard';
@@ -137,8 +137,7 @@ function Hero() {
 
   return (
     // Blue hero. All text on it is white, which keeps well over 4.5:1 on every part of the gradient.
-    <section className="relative overflow-hidden rounded-[28px] bg-rust p-5 text-white md:p-8" style={heroStyle}>
-      <LinenTexture />
+    <section className="relative overflow-hidden rounded-xl bg-rust p-5 text-white md:p-7" style={heroStyle}>
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 max-w-xl">
           <p className="hidden text-xs font-bold uppercase tracking-[0.2em] text-white md:block">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -323,7 +322,7 @@ function WeekStrip() {
     <section className="rounded-3xl border border-oat bg-soft p-5" style={cardShadow} aria-labelledby="weekH">
       <div className="flex items-center justify-between gap-2">
         <h2 id="weekH" className="text-sm font-extrabold text-charcoal">This week</h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-2.5 py-1 text-xs font-bold text-charcoal"><StreakFlame lit={streak > 0} className="h-4 w-4" />{streak} day streak</span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-panel px-2.5 py-1 text-xs font-bold text-charcoal"><StreakFlame lit={streak > 0} burning={false} className="h-4 w-4" />{streak} day streak</span>
       </div>
 
       <div className="mt-4 grid grid-cols-7 gap-1.5 text-center">
@@ -416,7 +415,6 @@ function QuoteCard() {
 
   return (
     <section className="relative overflow-hidden rounded-3xl bg-deep p-5 text-white" aria-live="polite" style={cardShadow}>
-      <LinenTexture className="opacity-70" />
       <div className="relative flex items-start gap-3">
         <Quote className="mt-0.5 h-5 w-5 shrink-0 text-blush" aria-hidden="true" />
         <div className="min-h-[5.5rem] min-w-0">
@@ -495,7 +493,7 @@ function GoalsPanel() {
     : filtered ? 'Try a different search or priority.' : cat ? `Click New Goal to add one under ${cat.name}.` : 'Click New Goal to set your first goal.';
 
   return (
-    <section className="min-w-0 rounded-[28px] border border-oat bg-soft/60 p-4 max-md:order-1 md:p-6" style={glassShadow} aria-labelledby="listHeading">
+    <section className="min-w-0 rounded-xl border border-oat bg-soft p-4 max-md:order-1 md:p-6" style={glassShadow} aria-labelledby="listHeading">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rust-dark">Your goals</p>

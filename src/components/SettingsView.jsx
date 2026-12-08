@@ -270,7 +270,7 @@ function StreakCard() {
     <Card title="Rest days and streak"
       info={`Rest days never break your streak (pick up to ${MAX_REST_DAYS}), and plans you finish on them still count. Every ${FREEZE_EVERY} days in a row earns a streak freeze (you can hold ${MAX_FREEZES}); if you miss a day, one is used automatically and your streak carries on.`}>
       <div className="grid grid-cols-3 gap-3">
-        <StatTile icon={StreakIcon} value={user.streak_count} label="Streak" tone="bg-orange-500/10" />
+        <StatTile icon={StreakIcon} value={user.streak_count} label="Streak" tone="bg-panel" />
         <StatTile icon={Trophy} value={user.best_streak} label="Best" tone="bg-blush/30 text-blush-dark" />
         <StatTile icon={Snowflake} value={`${user.streak_freezes}/${MAX_FREEZES}`} label="Freezes" tone="bg-blush/30 text-blush-dark" />
       </div>
@@ -456,8 +456,8 @@ function NotificationsCard() {
 // A miniature of each theme for the Appearance picker, in the chosen app colour. These are pictures of the two
 // themes, so their greys are fixed on purpose (they must look the same whichever theme is showing).
 const PREVIEW = {
-  light: { bg: '#F5F7FA', card: '#FFFFFF', line: '#D8E0EA', text: '#202B38' },
-  dark: { bg: '#17191E', card: '#242831', line: '#3A414D', text: '#F3F5F8' },
+  light: { bg: '#F6F7F9', card: '#FFFFFF', line: '#DDE1E7', text: '#111827' },
+  dark: { bg: '#0F1115', card: '#181B21', line: '#2E343E', text: '#ECEFF3' },
 };
 function ThemePreview({ kind, accent }) {
   const p = PREVIEW[kind];
@@ -502,7 +502,7 @@ function AppearanceCard() {
           return (
             <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => setAccent(a.id)} title={a.name}
               className={cn('flex flex-col items-center gap-1.5 rounded-2xl border-2 px-1 py-2 transition-colors', on ? 'border-rust bg-rust/10' : 'border-transparent hover:border-oat')}>
-              <span className="grid h-9 w-9 place-items-center rounded-full text-white shadow-sm" style={{ background: `linear-gradient(135deg, ${a.light}, ${a.dark})` }}>
+              <span className="grid h-9 w-9 place-items-center rounded-full text-white shadow-sm" style={{ background: a.light }}>
                 {on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
               </span>
               <span className="text-[11px] font-bold text-charcoal">{a.name}</span>

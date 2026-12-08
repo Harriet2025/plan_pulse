@@ -44,7 +44,7 @@ export default function RewardModal({ item }) {
           <motion.div className="halo" style={{ background: T.glow }} animate={{ scale: [1, 1.12, 1], opacity: [0.55, 0.8, 0.55] }} transition={{ duration: 3, repeat: Infinity }} />
           <motion.div
             initial={{ scale: 0.2, rotate: -35, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 12, delay: 0.45 }}
-            className="shine relative grid h-32 w-32 place-items-center rounded-full border-2 text-[4.5rem] leading-none"
+            className="relative grid h-32 w-32 place-items-center rounded-full border-2 text-[4.5rem] leading-none"
             style={{ borderColor: T.color, background: `radial-gradient(circle at 30% 25%, ${T.color}55, ${T.color}14 70%)`, boxShadow: `0 0 40px ${T.glow}` }}
           >
             <Emoji char={T.emoji} className="h-20 w-20" />

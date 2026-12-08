@@ -728,7 +728,7 @@ export default function PartnersView() {
   if (!partners.length) {
     return (
       <div className="mx-auto grid max-w-3xl gap-5">
-        <section className="relative overflow-hidden rounded-[28px] bg-rust p-6 text-white md:p-8" style={heroStyle}>
+        <section className="relative overflow-hidden rounded-xl bg-rust p-6 text-white md:p-8" style={heroStyle}>
           <Users className="h-10 w-10 text-white/90" aria-hidden="true" />
           <h2 className="mt-3 text-2xl font-extrabold tracking-tight">Better together</h2>
           <p className="mt-1 max-w-lg text-sm text-white/90">Invite a partner: your love, a friend or a coursemate. Set goals you both own, take on a challenge every week, chat, cheer each other on and nudge when one of you goes quiet. Your own goals stay private unless you share them.</p>

@@ -25,7 +25,6 @@ function CategoryCard({ c, i }) {
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}
       className="group relative overflow-hidden rounded-3xl border border-oat bg-soft p-5" style={cardShadow}>
-      <div className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-15" style={{ background: c.color }} />
       <div className="relative flex items-center justify-between gap-3">
         <span className="grid h-12 w-12 place-items-center rounded-2xl text-white" style={{ background: c.color }}><Icon className="h-6 w-6" aria-hidden="true" /></span>
         {c.personal && (

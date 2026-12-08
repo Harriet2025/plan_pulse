@@ -4,7 +4,7 @@ import { ArrowLeft, BellRing, Check, Eye, EyeOff, LayoutDashboard, ListChecks, M
 import * as api from '../api';
 import { useApp } from '../context/AppContext';
 import { readInvite } from '../lib/utils';
-import { LinenTexture, Logo, cardShadow, heroStyle } from './ui';
+import { Logo, cardShadow, heroStyle } from './ui';
 
 const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted';
 const PERKS = [
@@ -97,11 +97,10 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
       <div className="mx-auto flex min-h-full w-full max-w-5xl items-center px-4 py-8 sm:px-6">
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
-          className="grid w-full overflow-hidden rounded-[28px] border border-oat bg-soft lg:grid-cols-[1fr_1.05fr]" style={cardShadow}
+          className="grid w-full overflow-hidden rounded-xl border border-oat bg-soft lg:grid-cols-[1fr_1.05fr]" style={cardShadow}
         >
           {/* Brand panel: everything on it is pure white, the only white that keeps 4.5:1 on rust */}
           <section style={heroStyle} className="relative flex flex-col gap-6 overflow-hidden bg-rust p-6 text-white sm:p-8 lg:justify-between lg:gap-10 lg:p-10">
-            <LinenTexture />
             <div className="relative"><Logo onDark size="h-10 w-10" icon="h-5 w-5" text="text-xl" /></div>
 
             <div className="relative">

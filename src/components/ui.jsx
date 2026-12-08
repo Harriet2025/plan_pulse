@@ -1,32 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Sparkles, Star, Tags, Target, Trophy } from 'lucide-react';
+import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy } from 'lucide-react';
 import { avatarUrl } from '../api';
 import { RING } from '../lib/constants';
 import { cn } from '../lib/utils';
 
 // Which icon stands for a reward emoji
 const EMOJI_FILES = { '🥉': 'bronze', '🥈': 'silver', '🥇': 'gold', '🏆': 'trophy', '🏅': 'medal', '⭐': 'star', '🌟': 'star', '✅': 'check', '🎯': 'target', '🎉': 'party' };
-// Each section's icon: a white symbol on its own colour, like the icons in a phone's settings. The colours are the
-// same in light and dark mode (they are the section's mark), each dark enough that the white symbol stands out.
-// The dashboard uses the app colour the person picked.
+// Each section's icon: one quiet line icon, in the surrounding text colour (the tab decides it: muted, or navy when
+// selected), so the menu reads as one calm list rather than a row of colours.
 const SECTIONS = {
-  active: [House, 'rgb(var(--btn))'],
-  planner: [ClipboardList, '#0E8478'],
-  partners: [Handshake, '#C92A62'],
-  journal: [NotebookPen, '#6A45D0'],
-  calendar: [CalendarDays, '#2563C9'],
-  catchup: [AlarmClock, '#D9480F'],
-  categories: [Tags, '#2B8A3E'],
-  history: [ChartColumn, '#A86A12'],
-  settings: [Settings, '#5B6778'],
+  active: House, planner: ClipboardList, partners: Handshake, journal: NotebookPen, calendar: CalendarDays,
+  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings,
 };
-export function SectionIcon({ id, className = 'h-9 w-9', iconClassName = 'h-[18px] w-[18px]', ring = false }) {
-  const [Icon, color] = SECTIONS[id] ?? SECTIONS.active;
+/** A section's icon. `tile` draws it on a light square (page headers); otherwise it is bare (menus). */
+export function SectionIcon({ id, className = 'h-5 w-5', iconClassName = 'h-[18px] w-[18px]', tile = false }) {
+  const Icon = SECTIONS[id] ?? SECTIONS.active;
   return (
-    <span aria-hidden="true" className={cn('grid shrink-0 place-items-center rounded-[10px] text-white', ring && 'ring-2 ring-white/70', className)}
-      style={{ background: `linear-gradient(150deg, color-mix(in srgb, ${color} 88%, white), ${color} 55%, color-mix(in srgb, ${color} 82%, black))`, backgroundColor: color, boxShadow: 'inset 0 1px 0 rgb(255 255 255 / .22), 0 1px 2px rgb(0 0 0 / .18)' }}>
-      <Icon className={iconClassName} strokeWidth={2.2} />
+    <span aria-hidden="true" className={cn('tabicon grid shrink-0 place-items-center', tile && 'rounded-lg border border-oat bg-panel text-rust-dark', className)}>
+      <Icon className={iconClassName} strokeWidth={1.9} />
     </span>
   );
 }
@@ -175,7 +167,7 @@ export function Bar({ pct, track = 'bg-oat', fill = 'bg-rust', fillStyle, height
   );
 }
 
-/** The user's profile photo, or their initial on a dusty-rose circle when they have none (or it fails to load). Size comes from className. */
+/** The user's profile photo, or their initial on a slate circle when they have none (or it fails to load). Size comes from className. */
 export function Avatar({ user, className }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -188,45 +180,26 @@ export function Avatar({ user, className }) {
     return <img src={url} alt="" onError={() => setFailed(url)} className={cn('shrink-0 rounded-full bg-oat object-cover', className)} />;
   }
   return (
-    <div aria-hidden="true" className={cn('grid shrink-0 place-items-center rounded-full bg-blush font-extrabold text-charcoal', className)}>
+    <div aria-hidden="true" className={cn('grid shrink-0 place-items-center rounded-full bg-raised font-bold text-blush-dark', className)}>
       {(user.display_name.trim()[0] || '?').toUpperCase()}
     </div>
   );
 }
 
-// Signature decoration for the rust and charcoal panels: fine diagonal "linen" hairlines that fade out
-// toward the content, so they add texture without competing with text.
-export function LinenTexture({ className }) {
-  const fade = 'linear-gradient(to left, #000 0%, transparent 60%)';
-  return (
-    <div
-      aria-hidden="true" className={cn('pointer-events-none absolute inset-0', className)}
-      style={{
-        backgroundImage: 'repeating-linear-gradient(135deg, rgba(255,255,255,.1) 0, rgba(255,255,255,.1) 1px, transparent 1px, transparent 10px)',
-        WebkitMaskImage: fade, maskImage: fade,
-      }}
-    />
-  );
-}
-
-// One soft shadow style for every raised surface (in dark mode it simply sinks into the background)
-export const cardShadow = { boxShadow: '0 1px 2px rgba(11,14,20,.05), 0 10px 24px -14px rgba(11,14,20,.18)' };
-// The big banners (dashboard, partners, sign-in): electric blue sliding into charcoal, with a thin electric
-// edge along the top. Colours come from the theme (--hero-from / --hero-to), so dark mode gets a deeper version.
-export const heroStyle = {
-  backgroundImage: 'linear-gradient(125deg, rgb(var(--hero-from)) 0%, rgb(var(--hero-from)) 30%, rgb(var(--hero-to)) 100%)',
-  boxShadow: 'inset 0 2px 0 rgb(var(--blush) / .55), 0 18px 36px -22px rgb(var(--hero-from) / .55)',
-};
+// One quiet shadow for every raised surface: a hairline lift, with the border doing most of the work
+export const cardShadow = { boxShadow: '0 1px 2px rgba(16,24,40,.05)' };
+// The big banners (dashboard, partners, sign-in): a solid deep navy, flat, with no glow
+export const heroStyle = { backgroundColor: 'rgb(var(--hero-from))', backgroundImage: 'linear-gradient(180deg, rgb(var(--hero-from)), rgb(var(--hero-to)))' };
 export const glassShadow = cardShadow;
 
-// onDark: for use on the rust brand panel (light tile, all-white wordmark)
-export function Logo({ size = 'h-10 w-10', icon = 'h-5 w-5', text = 'text-xl', onDark = false }) {
+/** The app's mark: the same four-point star as the app icon, on a navy square. onDark: for use on a navy panel. */
+export function Logo({ size = 'h-9 w-9', icon = 'h-[18px] w-[18px]', text = 'text-lg', onDark = false }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className={cn('grid place-items-center rounded-xl', onDark ? 'bg-soft text-rust-dark' : 'bg-rust text-white', size)}>
-        <Sparkles className={icon} />
+    <div className="flex items-center gap-2.5">
+      <div className={cn('grid place-items-center rounded-lg', onDark ? 'bg-white text-rust-strong' : 'bg-rust text-white', size)}>
+        <svg viewBox="0 0 32 32" className={icon} aria-hidden="true"><path d="M16 4l2.9 8.1L27 15l-8.1 2.9L16 26l-2.9-8.1L5 15l8.1-2.9z" fill="currentColor" /></svg>
       </div>
-      <span className={cn('font-extrabold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>Aura<span className={onDark ? '' : 'text-rust-dark'}>Goal</span></span>
+      <span className={cn('font-bold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>AuraGoal</span>
     </div>
   );
 }

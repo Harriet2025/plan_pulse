@@ -15,14 +15,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// id, name, hue, saturation (0-1), and how much the greys lean toward the colour (0 = plain grey, 1 = like blue's)
+// id, name, hue, saturation (0-1), and how much the greys lean toward the colour (0 = plain grey). Kept low, so every
+// choice keeps the calm near-neutral greys of the default slate & navy palette and only the accent changes.
 export const ACCENTS = [
-  { id: 'pink', name: 'Pink', h: 336, s: 0.68, tint: 0.8 },
-  { id: 'purple', name: 'Purple', h: 258, s: 0.62, tint: 0.8 },
-  { id: 'teal', name: 'Teal', h: 186, s: 0.8, tint: 0.7 },
-  { id: 'green', name: 'Green', h: 140, s: 0.55, tint: 0.6 },
-  { id: 'orange', name: 'Orange', h: 22, s: 0.88, tint: 0.7 },
-  { id: 'brown', name: 'Brown', h: 24, s: 0.42, tint: 0.8 },
+  { id: 'pink', name: 'Pink', h: 336, s: 0.68, tint: 0.15 },
+  { id: 'purple', name: 'Purple', h: 258, s: 0.62, tint: 0.15 },
+  { id: 'teal', name: 'Teal', h: 186, s: 0.8, tint: 0.15 },
+  { id: 'green', name: 'Green', h: 140, s: 0.55, tint: 0.15 },
+  { id: 'orange', name: 'Orange', h: 22, s: 0.88, tint: 0.15 },
+  { id: 'brown', name: 'Brown', h: 24, s: 0.42, tint: 0.15 },
   { id: 'graphite', name: 'Graphite', h: 215, s: 0.12, tint: 0.35 },
 ];
 
@@ -61,8 +62,9 @@ function palette(a) {
   L.blush = darkest(h + 14, s * 0.9, WHITE, 4.6, 0.6);
   L['blush-dark'] = darkest(h + 14, s * 0.9, WHITE, 6.0, 0.6);
   L.deep = L.charcoal;
-  L['hero-from'] = L.rust;
-  L['hero-to'] = hsl(h, Math.min(s, 0.5) * 1, 0.2);
+  // Banners: a flat, deep shade of the colour (not a bright gradient)
+  L['hero-from'] = hsl(h, Math.min(s, 0.55), 0.24);
+  L['hero-to'] = hsl(h, Math.min(s, 0.5), 0.17);
   L['tab-active'] = L.rust;
   // Dark theme
   const D = {
@@ -76,7 +78,7 @@ function palette(a) {
   D.blush = lightest(h + 14, s * 0.85, D.soft, 7.5, 0.5);
   D['blush-dark'] = D.blush;
   D.deep = D.raised;
-  D['hero-from'] = darkest(h, s * 0.9, WHITE, 7.0, 0.55);
+  D['hero-from'] = hsl(h, Math.min(s, 0.5), 0.2);
   D['hero-to'] = hsl(h, g(0.18), 0.15);
   D['tab-active'] = lightest(h, s, D.soft, 5.5, 0.5);
   return { L, D };
@@ -161,7 +163,7 @@ for (const a of ACCENTS) {
 
   const dir = join(root, 'public', 'icons', a.id);
   mkdirSync(dir, { recursive: true });
-  const to = L['hero-to'];
+  const to = hsl(a.h, Math.min(a.s, 0.5), 0.2);   // the icon's gradient end (unchanged, so the icons stay as they are)
   const f = darkest(a.h, a.s, WHITE, 4.0, 0.62);   // a bright but solid start for the gradient
   writeFileSync(join(dir, 'icon-512.png'), icon(512, f, to));
   writeFileSync(join(dir, 'icon-192.png'), icon(192, f, to));

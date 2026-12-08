@@ -11,6 +11,11 @@ export default {
     extend: {
       // Typography is its own variable, never part of a theme
       fontFamily: { sans: ['var(--font-sans)'] },
+      // A crisp, businesslike look for every screen at once: the larger corner sizes are tightened (a card's
+      // rounded-3xl is 12px, not 24px) and the heaviest weights are toned down (font-extrabold draws at 700,
+      // font-bold at 600). rounded-full stays round, for avatars, dots and count badges.
+      borderRadius: { lg: '0.375rem', xl: '0.5rem', '2xl': '0.625rem', '3xl': '0.75rem' },
+      fontWeight: { bold: '600', extrabold: '700' },
       colors: {
         ivory: token('ivory'),       // page background
         soft: token('soft'),         // cards, modals, inputs

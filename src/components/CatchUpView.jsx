@@ -175,7 +175,7 @@ export default function CatchUpView() {
 
   return (
     <div className="mx-auto grid max-w-4xl gap-5">
-      <section className="relative overflow-hidden rounded-[28px] border border-blush/60 bg-blush/15 p-5 md:p-7" aria-live="polite">
+      <section className="relative overflow-hidden rounded-xl border border-blush/60 bg-blush/15 p-5 md:p-7" aria-live="polite">
         <div className="flex flex-wrap items-start gap-4">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blush-dark text-on-status"><LifeBuoy className="h-6 w-6" aria-hidden="true" /></span>
           <div className="min-w-0 flex-1">

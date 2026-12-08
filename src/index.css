@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------------------------------------------------
-   Theme: Charcoal & Electric Blue, in light and dark.
+   Theme: Slate & Navy, in light and dark. A calm, businesslike palette: near-neutral greys, one navy accent,
+   and status colours kept for meaning only.
 
    Every colour in the app is one of these semantic variables (space-separated RGB, so Tailwind can add opacity:
    bg-rust/10). Both themes define the SAME names with different values; <html data-theme="light|dark"> picks one.
@@ -16,7 +17,7 @@
      rust       primary accent: buttons, active nav, progress
      rust-strong  primary hover / pressed fill (white text stays readable on it)
      rust-dark  the primary as TEXT or an icon on a card or the page (always readable)
-     blush      secondary accent: hover borders, highlights
+     blush      secondary accent (steel slate): hover borders, quiet highlights
      blush-dark the secondary as text or an icon
      charcoal   main text                  muted     secondary text      faint   least important text
      on-status  text and icons on a solid success / warning / danger / secondary fill
@@ -27,65 +28,65 @@
 
 /* Typography lives apart from colour, so switching theme can never change a font, size or weight */
 :root {
-  --font-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 :root, :root[data-theme="light"] {
-  --ivory: 245 247 250;       /* #F5F7FA */
+  --ivory: 246 247 249;       /* #F6F7F9 */
   --soft: 255 255 255;        /* #FFFFFF */
-  --panel: 237 241 246;       /* #EDF1F6 */
-  --raised: 226 232 240;      /* #E2E8F0 */
-  --oat: 216 224 234;         /* #D8E0EA */
-  --rust: 53 106 203;         /* #356ACB  white on it: 5.2:1 */
-  --btn: 53 106 203;          /* solid buttons */
-  --rust-strong: 42 86 168;   /* #2A56A8  white on it: 7.1:1 */
-  --rust-dark: 42 86 168;     /* #2A56A8  on white: 7.1:1 */
-  --blush: 40 127 165;        /* #287FA5 */
-  --blush-dark: 31 106 140;   /* #1F6A8C  on white: 6.0:1 */
-  --charcoal: 32 43 56;       /* #202B38  on white: 14.6:1 */
-  --muted: 66 79 97;          /* #424F61  on white: 8.3:1, on the page: 7.8:1 (small labels stay easy to read) */
-  --faint: 86 99 118;         /* #566376  on white: 6.1:1 */
-  --success: 36 122 75;       /* #247A4B */
-  --warning: 148 96 13;       /* #94600D */
-  --danger: 184 50 50;        /* #B83232 */
+  --panel: 241 243 246;       /* #F1F3F6 */
+  --raised: 231 234 239;      /* #E7EAEF */
+  --oat: 221 225 231;         /* #DDE1E7 */
+  --rust: 30 78 160;          /* #1E4EA0  navy: white on it 7.9:1 */
+  --btn: 30 78 160;           /* solid buttons */
+  --rust-strong: 22 60 128;   /* #163C80  white on it: 10.6:1 */
+  --rust-dark: 25 66 138;     /* #19428A  on white: 9.4:1 */
+  --blush: 82 101 127;        /* #52657F  steel slate */
+  --blush-dark: 62 79 102;    /* #3E4F66  on white: 8.4:1 */
+  --charcoal: 17 24 39;       /* #111827  on white: 17.7:1 */
+  --muted: 75 85 99;          /* #4B5563  on white: 7.6:1 */
+  --faint: 98 106 121;        /* #626A79  on white: 5.5:1 */
+  --success: 21 128 61;       /* #15803D */
+  --warning: 161 98 7;        /* #A16207 */
+  --danger: 185 28 28;        /* #B91C1C */
   --on-status: 255 255 255;
-  --deep: 32 43 56;           /* #202B38 */
+  --deep: 15 27 45;           /* #0F1B2D */
   --ink: 11 14 20;
-  /* The big banners: electric blue sliding into charcoal */
-  --hero-from: 53 106 203;
-  --hero-to: 27 45 82;
-  /* Each section's icon in the menu */
-  --tab-active: 53 106 203; --tab-planner: 14 124 112; --tab-partners: 190 40 96; --tab-journal: 105 70 200;
-  --tab-calendar: 25 113 194; --tab-catchup: 196 82 16; --tab-categories: 39 128 58; --tab-history: 150 108 8; --tab-settings: 83 97 116;
+  /* The big banners: a solid deep navy */
+  --hero-from: 18 38 74;
+  --hero-to: 15 27 45;
+  /* Section colours are one quiet slate: kept as variables for the chat wallpapers that read them */
+  --tab-active: 30 78 160; --tab-planner: 75 85 99; --tab-partners: 82 101 127; --tab-journal: 75 85 99;
+  --tab-calendar: 75 85 99; --tab-catchup: 75 85 99; --tab-categories: 75 85 99; --tab-history: 75 85 99; --tab-settings: 75 85 99;
   --wp: 2.1; --wp-veil: .12;   /* chat wallpapers: patterns need more strength on a near-white page */
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --ivory: 23 25 30;          /* #17191E */
-  --soft: 36 40 49;           /* #242831 */
-  --panel: 44 49 59;          /* #2C313B */
-  --raised: 54 61 73;         /* #363D49 */
-  --oat: 58 65 77;            /* #3A414D */
-  --rust: 71 123 219;         /* #477BDB  accents, bars, rings */
-  --btn: 58 105 196;          /* #3A69C4  solid buttons: white on it 5.3:1 (on #477BDB it would be 4.1:1) */
-  --rust-strong: 46 89 172;   /* #2E59AC  hover / pressed, selected nav: white on it 6.4:1 */
-  --rust-dark: 138 176 242;   /* #8AB0F2  on cards: 6.8:1 */
-  --blush: 112 197 232;       /* #70C5E8 */
-  --blush-dark: 112 197 232;  /* #70C5E8  on cards: 7.7:1 */
-  --charcoal: 243 245 248;    /* #F3F5F8  on cards: 13.6:1 */
-  --muted: 199 206 216;       /* #C7CED8  on cards: 9.3:1 */
-  --faint: 172 181 194;       /* #ACB5C2  on cards: 7.1:1 */
-  --success: 101 185 138;     /* #65B98A */
-  --warning: 230 182 109;     /* #E6B66D */
-  --danger: 228 119 119;      /* #E47777 */
-  --on-status: 23 25 30;      /* dark text on the lighter dark-mode status colours */
-  --deep: 54 61 73;           /* #363D49 */
+  --ivory: 15 17 21;          /* #0F1115 */
+  --soft: 24 27 33;           /* #181B21 */
+  --panel: 30 34 41;          /* #1E2229 */
+  --raised: 39 44 53;         /* #272C35 */
+  --oat: 46 52 62;            /* #2E343E */
+  --rust: 96 140 220;         /* #608CDC  accents, bars, rings */
+  --btn: 37 84 168;           /* #2554A8  solid buttons: white on it 7.3:1 */
+  --rust-strong: 30 70 145;   /* #1E4691  hover / pressed, selected nav */
+  --rust-dark: 147 179 236;   /* #93B3EC  on cards */
+  --blush: 148 163 184;       /* #94A3B8 */
+  --blush-dark: 148 163 184;  /* #94A3B8  on cards */
+  --charcoal: 236 239 243;    /* #ECEFF3 */
+  --muted: 184 191 202;       /* #B8BFCA */
+  --faint: 156 165 178;       /* #9CA5B2 */
+  --success: 74 186 120;      /* #4ABA78 */
+  --warning: 224 174 90;      /* #E0AE5A */
+  --danger: 232 112 112;      /* #E87070 */
+  --on-status: 15 17 21;      /* dark text on the lighter dark-mode status colours */
+  --deep: 39 44 53;           /* #272C35 */
   --ink: 5 6 9;
-  --hero-from: 44 82 160;
-  --hero-to: 30 34 44;
-  --tab-active: 112 156 235; --tab-planner: 72 196 178; --tab-partners: 240 128 168; --tab-journal: 172 148 245;
-  --tab-calendar: 112 197 232; --tab-catchup: 240 150 92; --tab-categories: 110 200 130; --tab-history: 230 182 109; --tab-settings: 184 192 204;
+  --hero-from: 22 40 72;
+  --hero-to: 18 26 40;
+  --tab-active: 147 179 236; --tab-planner: 184 191 202; --tab-partners: 148 163 184; --tab-journal: 184 191 202;
+  --tab-calendar: 184 191 202; --tab-catchup: 184 191 202; --tab-categories: 184 191 202; --tab-history: 184 191 202; --tab-settings: 184 191 202;
   --wp: 1.2; --wp-veil: .35;
   color-scheme: dark;
 }
@@ -104,13 +105,13 @@
   /* Installed on a phone with a notch or rounded corners: keep content inside the safe area */
   body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
   .field {
-    background: rgb(var(--soft)); border: 1px solid rgb(var(--oat)); border-radius: .75rem;
-    padding: .65rem .8rem; width: 100%; color: rgb(var(--charcoal)); font-size: .875rem;
+    background: rgb(var(--soft)); border: 1px solid rgb(var(--oat)); border-radius: .375rem;
+    padding: .6rem .75rem; width: 100%; color: rgb(var(--charcoal)); font-size: .875rem;
     transition: border-color .15s, box-shadow .15s;
   }
   .field::placeholder { color: rgb(var(--faint)); }
-  .field:hover { border-color: rgb(var(--blush)); }
-  .field:focus { outline: none; border-color: rgb(var(--rust)); box-shadow: 0 0 0 3px rgb(var(--rust) / .18); }
+  .field:hover { border-color: rgb(var(--faint) / .6); }
+  .field:focus { outline: none; border-color: rgb(var(--rust)); box-shadow: 0 0 0 3px rgb(var(--rust) / .15); }
   .field:disabled { opacity: .6; cursor: not-allowed; }
   /* Stop the browser's blue autofill tint from clashing with the palette */
   .field:-webkit-autofill, .field:-webkit-autofill:focus {
@@ -122,19 +123,20 @@
   /* Radio buttons drawn as segmented pills */
   .seg input { position: absolute; opacity: 0; }
   .seg span {
-    display: block; text-align: center; padding: .5rem .25rem; border-radius: .6rem; font-size: .75rem; font-weight: 600; cursor: pointer;
+    display: block; text-align: center; padding: .5rem .25rem; border-radius: .375rem; font-size: .75rem; font-weight: 600; cursor: pointer;
     border: 1px solid rgb(var(--oat)); background: rgb(var(--soft)); color: rgb(var(--charcoal));
     transition: background .15s, border-color .15s, color .15s;
   }
-  .seg span:hover { border-color: rgb(var(--blush)); }
+  .seg span:hover { border-color: rgb(var(--faint) / .6); }
   .seg input:checked + span { background: rgb(var(--rust-strong)); border-color: rgb(var(--rust-strong)); color: #fff; }
   .seg input:focus-visible + span { outline: 2px solid rgb(var(--rust)); outline-offset: 2px; }
 
-  /* Navigation tabs (sidebar and phone bar). The selected one uses the stronger blue so its white label stays crisp */
-  .tab { color: rgb(var(--charcoal)); transition: background .2s, color .2s; }
-  .tab:hover { background: rgb(var(--panel)); }
-  .tab[aria-selected="true"] { background: rgb(var(--rust-strong)); color: #fff; box-shadow: inset 3px 0 0 rgb(var(--blush)); }
-  .tab[aria-selected="true"] .tabicon { background: rgb(255 255 255 / .18); color: #fff; }
+  /* Navigation tabs (sidebar and phone bar): monochrome icons; the selected one gets a quiet navy tint and a bar */
+  .tab { color: rgb(var(--muted)); transition: background .15s, color .15s; }
+  .tab .tabicon { color: rgb(var(--faint)); }
+  .tab:hover { background: rgb(var(--panel)); color: rgb(var(--charcoal)); }
+  .tab[aria-selected="true"] { background: rgb(var(--rust) / .1); color: rgb(var(--rust-dark)); box-shadow: inset 2px 0 0 rgb(var(--rust)); }
+  .tab[aria-selected="true"] .tabicon { color: rgb(var(--rust-dark)); }
 
   /* Small segmented toggles (history filter, sign-in / create account) */
   .seg-btn { color: rgb(var(--muted)); transition: background .15s, color .15s; }
@@ -148,7 +150,7 @@
   /* Any control that is switched off reads as off in both themes, without fading its text to nothing */
   button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 
-  .fab { box-shadow: 0 8px 18px -8px rgb(var(--rust) / .6); }
+  .fab { box-shadow: 0 1px 2px rgb(11 14 20 / .12); }
 
   .caret::after { content: ''; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #fff; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }

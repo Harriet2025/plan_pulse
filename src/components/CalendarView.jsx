@@ -166,7 +166,7 @@ export default function CalendarView() {
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-      <section className="min-w-0 rounded-[28px] border border-oat bg-soft p-4 md:p-6" style={cardShadow} aria-labelledby="calTitle">
+      <section className="min-w-0 rounded-xl border border-oat bg-soft p-4 md:p-6" style={cardShadow} aria-labelledby="calTitle">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="calTitle" className="text-xl font-extrabold tracking-tight text-charcoal">{monthName}</h2>
@@ -197,7 +197,7 @@ export default function CalendarView() {
         </div>
       </section>
 
-      <aside className="rounded-[28px] border border-oat bg-soft p-4 md:p-6 xl:sticky xl:top-6" style={cardShadow} aria-label="Selected day">
+      <aside className="rounded-xl border border-oat bg-soft p-4 md:p-6 xl:sticky xl:top-6" style={cardShadow} aria-label="Selected day">
         <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rust-dark">{selected === todayKey ? 'Today' : 'Selected day'}</p>
         <h2 className="mt-0.5 text-lg font-extrabold tracking-tight text-charcoal">
           {selectedDate.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}

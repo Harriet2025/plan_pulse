@@ -1,12 +1,6 @@
 import { CalendarDays, ChevronRight, ClipboardList, LayoutDashboard, LifeBuoy, NotebookPen, Tags, BarChart3, Settings, LogOut, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Avatar, Logo, SectionIcon, cardShadow } from './ui';
-
-// Each section has its own colour (--tab-<id> in src/index.css, set for both themes), so its icon is easy to tell
-// apart at a glance and stays readable on light and dark
-export const tabColor = (id) => `rgb(var(--tab-${id}))`;
-/** The icon's colour and a soft tint of it behind, unless the tab is selected (then it is white on the primary). */
-export const tabIconStyle = (id, selected) => (selected ? undefined : { color: tabColor(id), background: `rgb(var(--tab-${id}) / .14)` });
+import { Avatar, Logo, SectionIcon } from './ui';
 
 export const TABS = [
   { id: 'active', label: 'Dashboard', icon: LayoutDashboard },
@@ -20,46 +14,45 @@ export const TABS = [
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
+// A full-height menu down the left edge, like a business app: the mark, the sections, then you and Sign out at the foot
 export default function Sidebar() {
   const { user, view, setView, signOut, slipped, unreadTotal } = useApp();
 
   return (
-    <aside
-      className="sticky top-4 m-4 mr-0 hidden h-[calc(100vh-2rem)] w-64 shrink-0 flex-col gap-5 overflow-y-auto rounded-[28px] border border-oat bg-soft p-4 md:flex lg:w-72"
-      style={cardShadow} aria-label="Sidebar"
-    >
-      <div className="px-1 pt-1"><Logo /></div>
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-oat bg-soft md:flex lg:w-64" aria-label="Sidebar">
+      <div className="flex h-16 shrink-0 items-center border-b border-oat px-5"><Logo /></div>
 
-      <button type="button" onClick={() => setView('settings')} aria-label="Open your profile and settings"
-        className="flex items-center gap-3 rounded-2xl border border-oat bg-ivory p-3 text-left transition-colors hover:border-blush">
-        <Avatar user={user} className="h-10 w-10" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-charcoal">{user.display_name}</p>
-          <p className="truncate text-xs text-muted">{user.email}</p>
-        </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-      </button>
-
-      <nav className="grid shrink-0 gap-1" role="tablist" aria-orientation="vertical" aria-label="Sections">
-        <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Menu</p>
+      <nav className="grid shrink-0 gap-0.5 px-3 py-4" role="tablist" aria-orientation="vertical" aria-label="Sections">
+        <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Workspace</p>
         {TABS.map(({ id, label }) => (
           <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
-            className="tab flex items-center gap-3 rounded-2xl px-2.5 py-2 text-left text-sm font-bold">
-            <SectionIcon id={id} ring={view === id} />
+            className="tab flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium">
+            <SectionIcon id={id} />
             {label}
             {id === 'partners' && unreadTotal > 0 && (
-              <span className="ml-auto rounded-full bg-rust px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-white" aria-label={`${unreadTotal} new`}>{unreadTotal}</span>
+              <span className="ml-auto rounded-full bg-rust px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white" aria-label={`${unreadTotal} new`}>{unreadTotal}</span>
             )}
             {id === 'catchup' && slipped.length > 0 && (
-              <span className="ml-auto rounded-full bg-blush px-2 py-0.5 text-[11px] font-extrabold tabular-nums text-charcoal" aria-label={`${slipped.length} slipped`}>{slipped.length}</span>
+              <span className="ml-auto rounded-full bg-raised px-2 py-0.5 text-[11px] font-semibold tabular-nums text-charcoal" aria-label={`${slipped.length} slipped`}>{slipped.length}</span>
             )}
           </button>
         ))}
       </nav>
 
-      <button type="button" onClick={signOut} className="mt-auto flex items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-bold text-danger hover:bg-danger/10">
-        <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Sign out
-      </button>
+      <div className="mt-auto grid gap-1 border-t border-oat p-3">
+        <button type="button" onClick={() => setView('settings')} aria-label="Open your profile and settings"
+          className="flex items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-panel">
+          <Avatar user={user} className="h-9 w-9 text-sm" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-charcoal">{user.display_name}</p>
+            <p className="truncate text-xs text-muted">{user.email}</p>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />
+        </button>
+        <button type="button" onClick={signOut} className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-muted hover:bg-danger/10 hover:text-danger">
+          <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />Sign out
+        </button>
+      </div>
     </aside>
   );
 }

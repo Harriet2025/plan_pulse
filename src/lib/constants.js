@@ -1,21 +1,21 @@
-import { GraduationCap, Briefcase, Church, Heart, HeartPulse, Users, Wallet, Shapes, Tag } from 'lucide-react';
+import { GraduationCap, Briefcase, Church, UserRound, HeartPulse, Users, Wallet, Shapes, Tag } from 'lucide-react';
 
 // Life areas. Day / Week / Month / Year are not categories: they are a goal's horizon (see HORIZONS below).
-// The ids match the categories table. Muted, earthy hues that sit beside the ivory / rust / rose palette,
-// none of them close to rust (primary) or brick red (danger).
+// The ids match the categories table. Sober, desaturated hues (navy, slate, teal, olive, bronze) that read as
+// labels in a business tool, none of them close to the navy primary or the red used for danger.
 export const CATEGORIES = [
-  { id: 1,  name: 'School',   color: '#3F6F9B' },
-  { id: 2,  name: 'Work',     color: '#B38A3A' },
-  { id: 3,  name: 'Church',   color: '#8A6E9B' },
-  { id: 8,  name: 'Personal', color: '#3F8F83' },
-  { id: 10, name: 'Health',   color: '#5F8F6B' },
-  { id: 11, name: 'Family',   color: '#B8647D' },
-  { id: 12, name: 'Finance',  color: '#9A7B4F' },
-  { id: 9,  name: 'Others',   color: '#64748B' },
+  { id: 1,  name: 'School',   color: '#3B6690' },
+  { id: 2,  name: 'Work',     color: '#2F4A6D' },
+  { id: 3,  name: 'Church',   color: '#5E5A85' },
+  { id: 8,  name: 'Personal', color: '#2F7470' },
+  { id: 10, name: 'Health',   color: '#4A7A58' },
+  { id: 11, name: 'Family',   color: '#8A6440' },
+  { id: 12, name: 'Finance',  color: '#6F6A3C' },
+  { id: 9,  name: 'Others',   color: '#5B6573' },
 ];
 
 export const CAT_ICONS = {
-  School: GraduationCap, Work: Briefcase, Church, Personal: Heart, Health: HeartPulse, Family: Users, Finance: Wallet, Others: Shapes,
+  School: GraduationCap, Work: Briefcase, Church, Personal: UserRound, Health: HeartPulse, Family: Users, Finance: Wallet, Others: Shapes,
 };
 export const catIcon = (name) => CAT_ICONS[name] || Tag;   // personal categories get a tag
 

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '../lib/utils';
 
-// Muted, earthy colours that sit beside the ivory / rust / rose palette and stay readable with white icons on them
-export const CATEGORY_COLORS = ['#3F6F9B', '#B38A3A', '#8A6E9B', '#3F8F83', '#5F8F6B', '#B8647D', '#9A7B4F', '#6E86B0', '#A0623D', '#5E7A3A', '#7A5C8E', '#4F7F8F'];
+// Sober, desaturated colours that sit beside the slate / navy palette and stay readable with white icons on them
+export const CATEGORY_COLORS = ['#3B6690', '#2F4A6D', '#5E5A85', '#2F7470', '#4A7A58', '#8A6440', '#6F6A3C', '#5B6573', '#7A4E4E', '#3E6B7E', '#56606E', '#4D5E3F'];
 
 /** Name and colour for a personal category. `initial` fills it in for renaming. Calls onSave(name, color). */
 export default function CategoryForm({ initial, onSave, onCancel, saveLabel = 'Add category', compact = false }) {

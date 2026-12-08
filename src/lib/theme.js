@@ -1,4 +1,4 @@
-// Light or dark, and the app colour (blue, pink, purple, …). The colours themselves are CSS variables in
+// Light or dark, and the app colour (navy, graphite, teal, …). The colours themselves are CSS variables in
 // src/index.css (blue) and src/accents.css (the others, made by scripts/make-accents.mjs), picked by
 // <html data-theme="light|dark" data-accent="…">. The colour also swaps the app icon (browser tab, desktop app and
 // phone home screen) and the install file that points at it. index.html runs the same logic before the page draws,
@@ -11,14 +11,14 @@ export const THEME_CHOICES = ['light', 'dark'];
 
 /** The colours to pick from. `light` / `dark` are the main shade in each theme (for the swatches). */
 export const ACCENTS = [
-  { id: 'blue', name: 'Blue', light: '#356ACB', dark: '#477BDB' },
-  { id: 'pink', name: 'Pink', light: '#D5296E', dark: '#E26798' },
-  { id: 'purple', name: 'Purple', light: '#7045D3', dark: '#9C7FE1' },
+  { id: 'blue', name: 'Navy', light: '#1E4EA0', dark: '#608CDC' },
+  { id: 'graphite', name: 'Graphite', light: '#687384', dark: '#8893A2' },
   { id: 'teal', name: 'Teal', light: '#0F7D8A', dark: '#17BCCF' },
   { id: 'green', name: 'Green', light: '#268245', dark: '#34B25E' },
-  { id: 'orange', name: 'Orange', light: '#C14E0C', dark: '#F16A1D' },
   { id: 'brown', name: 'Brown', light: '#9D6540', dark: '#BF8762' },
-  { id: 'graphite', name: 'Graphite', light: '#687384', dark: '#8893A2' },
+  { id: 'purple', name: 'Purple', light: '#7045D3', dark: '#9F82E2' },
+  { id: 'pink', name: 'Pink', light: '#D5296E', dark: '#E36A9A' },
+  { id: 'orange', name: 'Orange', light: '#C14E0C', dark: '#F16B1E' },
 ];
 const ACCENT_IDS = ACCENTS.map((a) => a.id);
 
