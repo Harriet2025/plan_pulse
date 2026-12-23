@@ -1,0 +1,140 @@
+// Takes the home page's screenshots of the real app, with sample data (see vite.config.mjs).
+//   node scripts/shots/take.mjs [only-this-name]
+// Needs Chrome installed and the sample-data app served on port 4210 (build it with that config, then
+// node scripts/shots/serve.mjs <folder> 4210). Writes public/shots/<name>.webp.
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const OUT = path.resolve('public/shots');
+const BASE = 'http://localhost:4210';
+const PORT = 9341;
+const only = process.argv[2];
+mkdirSync(OUT, { recursive: true });
+const profile = path.join(tmpdir(), `daylo-shots-${Date.now()}`);
+const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb',
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let ws, id = 0;
+const pending = new Map();
+const send = (method, params = {}) => new Promise((res, rej) => { const i = ++id; pending.set(i, { res, rej }); ws.send(JSON.stringify({ id: i, method, params })); });
+const js = async (expr) => {
+  const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 300));
+  return r.result.value;
+};
+async function connect() {
+  for (let t = 0; t < 60; t++) {
+    try {
+      const page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((p) => p.type === 'page');
+      if (page) {
+        ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+        ws.onmessage = (m) => {
+          const d = JSON.parse(m.data);
+          if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') console.log('page error:', String(d.params.args[0]?.value ?? d.params.args[0]?.description).slice(0, 300));
+          const p = d.id && pending.get(d.id);
+          if (p) { pending.delete(d.id); d.error ? p.rej(new Error(d.error.message)) : p.res(d.result); }
+        };
+        return;
+      }
+    } catch { /* starting */ }
+    await sleep(250);
+  }
+  throw new Error('Chrome did not start');
+}
+
+const size = (width, height, mobile = false) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile });
+// Hide the "install the app" nudge and the toasts, which are not part of what the pictures show
+const CLEAN = '[aria-label="Install the app"], [role="status"] { display: none !important } * { caret-color: transparent !important }';
+async function open(query = '') {
+  await send('Page.navigate', { url: `${BASE}/${query}` });
+  await sleep(3200);
+  await js(`(() => { const s = document.createElement('style'); s.textContent = ${JSON.stringify(CLEAN)}; document.head.appendChild(s); })()`);
+}
+/** Clicks the first button, link or tab whose text or label matches. */
+async function click(re) {
+  const ok = await js(`(() => { const r = ${re}; const el = [...document.querySelectorAll('button,a,[role=tab]')].find((e) => r.test(((e.getAttribute('aria-label')||'') + ' ' + e.innerText).trim())); if (!el) return false; el.click(); return true; })()`);
+  if (!ok) console.log('could not find', re);
+  await sleep(1400);
+  return ok;
+}
+const want = (name) => !only || only === name;
+// The working area of a laptop screen, without the sidebar: bigger and easier to read on the home page (16:10)
+const MAIN = { x: 256, y: 0, width: 1184, height: 740 };
+async function save(name, clip) {
+  const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 88, ...(clip ? { clip: { ...clip, scale: 1 } } : {}) });
+  writeFileSync(path.join(OUT, `${name}.webp`), Buffer.from(data, 'base64'));
+  console.log('saved', name, clip ? `${Math.round(clip.width)}x${Math.round(clip.height)}` : '');
+}
+/** The box of the open dialog's panel (the smallest box that holds its heading and its buttons). */
+const dialogBox = () => js(`(() => {
+  const d = document.querySelector('[role=dialog]'); if (!d) return null;
+  let el = d; const vw = innerWidth, vh = innerHeight;
+  // a full-screen backdrop: step into the child that holds the content
+  while (el && el.getBoundingClientRect().width >= vw - 2 && el.children.length) el = [...el.children].sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
+  const r = el.getBoundingClientRect(); return { x: r.x - 16, y: r.y - 16, width: r.width + 32, height: r.height + 32 };
+})()`);
+const boxOf = (sel, pad = 0) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x - ${pad}, y: r.y - ${pad}, width: r.width + ${pad * 2}, height: Math.min(r.height + ${pad * 2}, innerHeight - r.y + ${pad}) }; })()`);
+
+await connect();
+await send('Page.enable');
+await send('Runtime.enable');
+
+// The dashboard on a laptop
+await size(1440, 900);
+if (want('dashboard')) { await open(); await save('dashboard'); }
+
+// The planner, at each zoom: the year, a month, the week, today
+if (['planner-day', 'planner-week', 'planner-month', 'planner-year'].some(want)) {
+  await open(); await click('/^Planner$/');
+  for (const [tab, name] of [['Day', 'planner-day'], ['Week', 'planner-week'], ['Month', 'planner-month'], ['Year', 'planner-year']]) {
+    await click(`/^${tab}$/`);
+    if (want(name)) await save(name, MAIN);
+  }
+}
+
+// "What should I do now?" and the focus timer it starts
+if (want('next') || want('focus')) {
+  await open(); await click('/What should I do now/');
+  if (want('next')) await save('next', await dialogBox());
+  await click('/Start this task/'); await sleep(1200);
+  if (await js("!!document.querySelector('[role=dialog]')")) await click('/^Close$/');
+  // The focus timer is a card pinned to the corner of the screen
+  if (want('focus')) await save('focus', await js(`(() => { const t = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^\\s*Focusing on/.test(e.textContent));
+    let el = t; while (el && getComputedStyle(el).position !== 'fixed') el = el.parentElement; if (!el) return null; const r = el.getBoundingClientRect();
+    return { x: r.x - 20, y: r.y - 20, width: r.width + 40, height: r.height + 40 }; })()`));
+}
+
+for (const [label, name] of [['/^Catch up/', 'catchup'], ['/^History/', 'history'], ['/^Partners/', 'partners'], ['/^Journal$/', 'journal'], ['/^Calendar$/', 'calendar']]) {
+  if (!want(name)) continue;
+  await open(); await click(label); await sleep(800);
+  await save(name, MAIN);
+}
+
+// Reviewing the day (the wind-down)
+if (want('winddown')) {
+  await open(); await click('/^Planner$/'); await click('/Review today/'); await sleep(800);
+  await save('winddown', MAIN);
+}
+
+// The same dashboard in other colours and in dark mode: everyone makes it their own
+await size(1280, 800);
+for (const [accent, theme] of [['pink', 'light'], ['teal', 'light'], ['purple', 'light'], ['green', 'light'], ['blue', 'dark']]) {
+  const name = `look-${accent}-${theme}`;
+  if (!want(name)) continue;
+  await open(`?accent=${accent}&theme=${theme}`);
+  await save(name);
+}
+
+// On a phone
+await size(390, 844, true);
+if (want('phone')) { await open(); await save('phone'); }
+if (want('phone-planner')) { await open(); await click('/Planner/'); await save('phone-planner'); }
+
+ws.close(); proc.kill();
+await sleep(500);
+try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome still letting go */ }

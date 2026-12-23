@@ -1,0 +1,112 @@
+// Sample data for the home page screenshots: one made-up person (Ama, a final-year student who is starting a catering
+// business) part-way through a normal week. Dates are counted from "today", which the screenshot page fixes
+// (see vite.config.mjs), so the pictures always look the same.
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); };
+const at = (n, h = 9) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
+
+let tid = 100;
+const steps = (list) => list.map(([text, done, estimate = null]) => ({ id: ++tid, text, done, estimate, doneAt: done ? at(-2) : null }));
+const goal = (id, f) => ({ id, priority: 'MEDIUM', quote: null, status: 'ACTIVE', focus_week: null, shared_with: [], best_tier_rank: 0,
+  completed_at: null, created_at: at(-20), updated_at: at(-1), due_date: null, ...f });
+
+export function sample() {
+  const today = day(0);
+  // Wednesday in the week the page shows: Monday is -2
+  const goals = [
+    goal(1, { title: 'Pass my final exams with a First Class', category_id: 1, priority: 'HIGH', timeframe: 'MONTHLY', due_date: day(19),
+      quote: 'Whatever you do, work at it with all your heart.', shared_with: [7],
+      sub_plans: steps([['Finish revision notes for Financial Accounting', true, 120], ['Do three past papers under timed conditions', true, 180],
+        ['Group study with Kofi on Cost Accounting', true, 90], ['Revise Statistics, chapters 4 to 6', false, 90], ['Sit a full mock exam on Saturday', false, 180],
+        ['Meet Dr. Owusu about the project chapter', false, 30]]) }),
+    goal(2, { title: 'Launch my catering side business', category_id: 2, priority: 'HIGH', timeframe: 'YEARLY', due_date: day(45),
+      sub_plans: steps([['Register the business name', true, 60], ['Write the menu and set prices', true, 120], ['Photograph ten dishes for the page', false, 120],
+        ['Open the Instagram and WhatsApp business pages', false, 45], ['Cook for a tasting with 8 friends', false, 240], ['Get the first five paying orders', false, null]]) }),
+    goal(3, { title: 'Run 5 km without stopping', category_id: 10, timeframe: 'WEEKLY', due_date: day(4),
+      sub_plans: steps([['Monday: 3 km easy run', true, 30], ['Wednesday: intervals, 6 × 400 m', true, 35], ['Friday: 4 km steady', false, 40], ['Sunday: the 5 km', false, 40]]) }),
+    goal(4, { title: 'Save GH₵ 2,000 for a new laptop', category_id: 12, timeframe: 'MONTHLY', due_date: day(19),
+      sub_plans: steps([['Put GH₵ 500 aside from the first catering order', true, 10], ['Cancel two subscriptions I do not use', true, 15], ['Sell my old phone', false, 30], ['Put GH₵ 500 aside every Friday', false, 10]]) }),
+    goal(5, { title: 'Read two books this month', category_id: 8, timeframe: 'MONTHLY', due_date: day(19), priority: 'LOW',
+      sub_plans: steps([['Finish "Atomic Habits"', true, null], ['Start "The Psychology of Money"', false, null], ['Read 20 pages every night', false, 30]]) }),
+    goal(6, { title: 'Lead the youth choir rehearsal', category_id: 3, timeframe: 'WEEKLY', due_date: day(3), priority: 'MEDIUM',
+      sub_plans: steps([['Pick the three songs for Sunday', true, 20], ['Share the parts on the group chat', true, 10], ['Run Friday rehearsal', false, 90]]) }),
+    goal(9, { title: 'Finish the 30-day Bible reading plan', category_id: 3, timeframe: 'MONTHLY', status: 'COMPLETED', completed_at: at(-6), best_tier_rank: 3,
+      sub_plans: steps([['Days 1 to 10', true], ['Days 11 to 20', true], ['Days 21 to 30', true]]) }),
+  ];
+  // Wire one of Ama's steps to a plan in her day (that is how "scheduled from a goal" shows)
+  const stat = goals[0].sub_plans[3], photos = goals[1].sub_plans[2], friday = goals[2].sub_plans[2];
+
+  let pid = 500;
+  const plan = (f) => ({ id: ++pid, start: null, minutes: 30, repeat: 'NONE', days: [], until: null, private: false, subPlanId: null, marks: {}, ...f });
+  const doneOn = (...ns) => Object.fromEntries(ns.map((n) => [day(n), 'DONE']));
+  const dayPlans = [
+    plan({ title: 'Morning run', date: day(-30), start: '05:45', minutes: 35, repeat: 'WEEKLY', days: [1, 3, 5], marks: doneOn(-2, 0, -5, -7, -9, -12) }),
+    plan({ title: 'Quiet time and devotion', date: day(-40), start: '06:30', minutes: 20, repeat: 'DAILY', marks: doneOn(0, -1, -2, -3, -4, -5, -6, -7, -8, -9, -10, -11) }),
+    plan({ title: 'Revise Statistics, chapters 4 to 6', date: today, start: '08:00', minutes: 90, subPlanId: stat.id }),
+    plan({ title: 'Lecture: Auditing', date: day(-30), start: '10:30', minutes: 120, repeat: 'WEEKLY', days: [1, 3] }),
+    plan({ title: 'Photograph five dishes', date: today, start: '14:00', minutes: 60, subPlanId: photos.id }),
+    plan({ title: 'Reply to catering enquiries', date: today, start: '16:30', minutes: 20 }),
+    plan({ title: 'Read 20 pages', date: day(-20), start: '21:00', minutes: 30, repeat: 'DAILY', marks: doneOn(-1, -2, -3, -4, -6, -7, -8) }),
+    plan({ title: '4 km steady run', date: day(2), start: '05:45', minutes: 40, subPlanId: friday.id }),
+    plan({ title: 'Choir rehearsal', date: day(2), start: '17:00', minutes: 90 }),
+    plan({ title: 'Full mock exam', date: day(3), start: '09:00', minutes: 180, subPlanId: goals[0].sub_plans[4].id }),
+    plan({ title: 'Market run for the tasting', date: day(3), start: '14:00', minutes: 90 }),
+    plan({ title: 'Plan next week', date: day(4), start: '19:00', minutes: 30 }),
+    plan({ title: 'Group study with Kofi', date: day(-1), start: '15:00', minutes: 90, marks: doneOn(-1) }),
+    plan({ title: 'Past paper: Taxation', date: day(-2), start: '13:00', minutes: 120, marks: doneOn(-2) }),
+    plan({ title: 'Call Dr. Owusu\'s office', date: day(-1), start: '11:00', minutes: 15 }),
+    plan({ title: 'Buy packaging samples', date: day(-2), start: '16:00', minutes: 45 }),
+  ];
+
+  const journal = [
+    { id: 1, kind: 'NOTE', date: day(-1), period: null, period_key: null, goal_id: null, title: 'A good study day', mood: 4, answers: {},
+      body: 'Kofi explained marginal costing in a way that finally clicked. Two chapters left. I want to start earlier tomorrow so the afternoon is free for the food photos.', created_at: at(-1, 21), updated_at: at(-1, 21) },
+    { id: 2, kind: 'GOAL', date: day(-6), period: null, period_key: null, goal_id: 9, title: null, mood: 5,
+      answers: { went_well: 'I read every single day, even during exams.', hard: 'Late nights made mornings hard.', next: 'Keep the 6:30 quiet time.' }, body: '', created_at: at(-6, 20), updated_at: at(-6, 20) },
+    { id: 3, kind: 'NOTE', date: day(-3), period: null, period_key: null, goal_id: null, title: 'First catering order!', mood: 5, answers: {},
+      body: 'Auntie Efua ordered jollof and chicken for 20 people. GH₵ 500 put aside for the laptop.', created_at: at(-3, 19), updated_at: at(-3, 19) },
+  ];
+
+  const reviews = [
+    { id: 1, goal_id: 9, goal_title: 'Finish the 30-day Bible reading plan', tier: 3, pct: 100, reviewed_at: at(-6) },
+    { id: 2, goal_id: 3, goal_title: 'Run 5 km without stopping', tier: 1, pct: 50, reviewed_at: at(-1) },
+  ];
+
+  const kofi = { id: 'kofi', display_name: 'Kofi Asante', avatar_v: null, streak_count: 9, best_streak: 21, streak_active_today: true };
+  const partners = { incoming: [], outgoing: [], partners: [{
+    id: 7, partner: kofi, since: at(-60), unread: 2, chat_streak: { count: 6, me_today: true, them_today: true },
+    last: { id: 3, mine: false, kind: 'TEXT', body: 'Done with my past paper 💪 your turn', at: at(0, 9) },
+    my_shares: { goals: [1], day_plans: true }, their_shares: { goals: [], day_plans: true }, nickname: null, wallpaper: null,
+  }] };
+
+  return {
+    user: { id: 'ama', email: 'ama@example.com', display_name: 'Ama Mensah', nickname: 'Ama', avatar_v: null,
+      streak_count: 12, best_streak: 18, streak_freezes: 1, rest_days: [7], last_active: today, streak_active_today: true,
+      streak_protected: false, rest_today: false, daily_capacity_min: 420, digest_enabled: true, digest_time: '07:00',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, planning_day: 7, week_planned: true },
+    categories: [
+      { id: 1, name: 'School', color: '#3B6690', personal: false }, { id: 2, name: 'Work', color: '#2F4A6D', personal: false },
+      { id: 3, name: 'Church', color: '#5E5A85', personal: false }, { id: 8, name: 'Personal', color: '#2F7470', personal: false },
+      { id: 10, name: 'Health', color: '#4A7A58', personal: false }, { id: 11, name: 'Family', color: '#8A6440', personal: false },
+      { id: 12, name: 'Finance', color: '#6F6A3C', personal: false }, { id: 9, name: 'Others', color: '#5B6573', personal: false },
+    ],
+    goals, dayPlans, journal, reviews, partners,
+    together: { 7: { week_start: day(-2), today, wins: 3, win_streak: 2, history: [],
+      goals: [{ id: 71, title: 'Both finish revision before the exams', emoji: '📚', why: 'So we walk in calm.', timeframe: 'MONTHLY', due_date: day(18), status: 'ACTIVE', started_by_me: false,
+        plans: [{ id: 1, text: 'One past paper each, every week', who: 'EACH', me_done: true, them_done: true, done: false },
+          { id: 2, text: 'Teach each other one hard topic', who: 'TOGETHER', me_done: false, them_done: false, done: false }] }],
+      challenge: { kind: 'PLANS', target: 15, title: null, text: 'Most plans done this week', me: 11, them: 9, won: null, days: [], me_days: 3, them_days: 3, set_by_me: true } } },
+    partnerView: { partner: kofi, shares: { goals: [], day_plans: true }, date: today, goals: [], today: [], scoreboard: { me: 11, them: 9 } },
+    messages: [
+      { id: 1, sender_id: 'kofi', kind: 'TEXT', body: 'Morning! Past paper at 8 or 9?', at: at(-1, 7) },
+      { id: 2, sender_id: 'ama', kind: 'TEXT', body: '8. Then Statistics chapter 4 before the lecture.', at: at(-1, 7) },
+      { id: 3, sender_id: 'kofi', kind: 'CHEER', body: '🔥', goal_title: 'Pass my final exams with a First Class', at: at(-1, 20) },
+      { id: 4, sender_id: 'ama', kind: 'TEXT', body: 'Thank you 🙏 12 days now. Not breaking it this week.', at: at(-1, 20) },
+      { id: 5, sender_id: 'kofi', kind: 'TEXT', body: 'Done with my past paper 💪 your turn', at: at(0, 8) },
+      { id: 6, sender_id: 'ama', kind: 'TEXT', body: 'On it. Focus timer is running ⏱️', at: at(0, 9) },
+    ],
+    pages: {},
+    avatars: {},
+  };
+}

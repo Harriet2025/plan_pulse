@@ -10,7 +10,8 @@ export default {
   theme: {
     extend: {
       // Typography is its own variable, never part of a theme
-      fontFamily: { sans: ['var(--font-sans)'], display: ['"Source Serif 4"', 'Georgia', 'serif'] },
+      // brand: the logo's wordmark; display: headlines on the public pages (same family, so the site speaks in the logo's voice)
+      fontFamily: { sans: ['var(--font-sans)'], brand: ['"Plus Jakarta Sans"', 'var(--font-sans)'], display: ['"Plus Jakarta Sans"', 'var(--font-sans)'] },
       // A crisp, businesslike look for every screen at once: the larger corner sizes are tightened (a card's
       // rounded-3xl is 12px, not 24px) and the heaviest weights are toned down (font-extrabold draws at 700,
       // font-bold at 600). rounded-full stays round, for avatars, dots and count badges.

@@ -200,35 +200,53 @@
   .ttext { transition: none; }
 }
 
-/* The public pages (/, /start, /terms, /privacy, /contact): warm cream and white in light mode, and always the navy
-   primary, whatever app colour was picked in Settings on this device. Values set on .site win inside it, since
-   colour variables are inherited from the nearest element that sets them. */
-.site {
-  --ivory: 250 247 240;       /* #FAF7F0 cream page */
-  --panel: 244 240 231;       /* #F4F0E7 */
-  --raised: 236 231 220;
-  --oat: 228 222 209;         /* warm hairlines */
+/* The public pages (/, /start, /terms, /privacy, /contact): always the light Daylo look, warm paper and white with
+   the logo's navy and blue, whatever theme or app colour was picked in Settings on this device (dark mode and the
+   colours are for the app itself). Values set on .site win inside it, since colour variables are inherited from the
+   nearest element that sets them; the selectors below outrank the dark theme's. */
+.site, :root[data-theme] .site, :root[data-accent] .site {
+  --ivory: 251 249 244;       /* #FBF9F4 paper */
+  --soft: 255 255 255;
+  --panel: 245 242 234;       /* #F5F2EA */
+  --raised: 237 233 223;
+  --oat: 228 223 211;         /* warm hairlines */
   --blush: 120 111 96;
-  --primary: 30 78 160;       /* white on it 7.9:1 */
-  --btn: 30 78 160;
-  --primary-hover: 22 60 128;
-  --primary-deep: 18 38 74;
-  --rust: 30 78 160;
-  --rust-strong: 22 60 128;
-  --rust-dark: 25 66 138;     /* on cream: 8.9:1 */
+  --blush-dark: 92 84 72;
+  --charcoal: 14 30 78;       /* #0E1E4E the logo's navy: on paper 15.4:1 */
+  --muted: 71 82 110;         /* #47526E on paper 7.4:1 */
+  --faint: 96 105 128;        /* #606980 on paper 5.4:1 */
+  --primary: 20 102 216;      /* #1466D8 the logo's blue, deepened so white on it is 5.4:1 */
+  --btn: 20 102 216;
+  --primary-hover: 14 30 78;
+  --primary-deep: 14 30 78;
+  --rust: 20 102 216;
+  --rust-strong: 15 79 176;   /* #0F4FB0 */
+  --rust-dark: 15 79 176;     /* as text on paper: 6.9:1 */
+  --deep: 14 30 78;
+  --hero-from: 14 30 78;
+  --hero-to: 10 22 58;
+  color-scheme: light;
 }
-:root[data-theme="dark"] .site {
-  --ivory: 18 18 17;
-  --soft: 27 27 25;
-  --panel: 30 30 28;
-  --raised: 40 40 37;
-  --oat: 52 51 47;
-  --blush: 150 145 135;
-  --primary: 37 84 168;
-  --btn: 37 84 168;
-  --primary-hover: 30 70 145;
-  --primary-deep: 22 40 72;
-  --rust: 96 140 220;
-  --rust-strong: 30 70 145;
-  --rust-dark: 147 179 236;
+:root:has(> body .site) { background: rgb(251 249 244); color-scheme: light; }
+
+/* The wordmark beside the logo: the logo's navy, or the light text colour in the app's dark theme */
+.brand-word { color: #0E1E4E; }
+:root[data-theme="dark"] .brand-word { color: rgb(var(--charcoal)); }
+.site .brand-word { color: #0E1E4E; }
+
+/* Planner paper for the home page: faint ruled lines like a notebook page, and a blue margin line on wide screens.
+   .paper-soft is the same paper without the margin, for later sections. */
+.paper, .paper-soft {
+  background-color: rgb(251 249 244);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 37px, rgb(14 30 78 / .055) 37px 38px);
+}
+@media (min-width: 1280px) {
+  .paper {
+    background-image:
+      linear-gradient(to right, transparent calc(50% - 616px), rgb(22 115 242 / .35) calc(50% - 616px), rgb(22 115 242 / .35) calc(50% - 614px), transparent calc(50% - 614px)),
+      repeating-linear-gradient(to bottom, transparent 0 37px, rgb(14 30 78 / .055) 37px 38px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:has(> body .site) { scroll-behavior: smooth; }
 }

@@ -197,23 +197,35 @@ export const glassShadow = cardShadow;
  * The Daylo mark, the same as the app icon (scripts/make-accents.mjs draws it on the same 32-unit grid): a "D" whose
  * stem and bowl are one line going round the day, stopping just short of closing, with a dot for the last step.
  */
-export function DayloMark({ className }) {
+/**
+ * The Daylo logo: a navy "D" holding a page with a ticked plan, a wave of progress along the bottom, and three spark
+ * lines for the moment it gets done. The same drawing as public/brand/daylo-mark.svg (keep the two in step).
+ * `sparks={false}` drops the spark lines, for small sizes.
+ */
+export function DayloMark({ className, sparks = true }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <path d="M9.3 24.5V7.5h5A8.5 8.5 0 0 1 18.55 23.36" fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="14.6" cy="24.5" r="1.95" fill="currentColor" />
+    <svg viewBox={sparks ? '0 0 112 100' : '-1 13 90 90'} className={className} aria-hidden="true">
+      <path fill="#0E1E4E" d="M0 28Q0 17 11 17H45C69.3 17 88 35.2 88 58S69.3 99 45 99H4Q0 99 0 95Z" />
+      <path fill="#1673F2" d="M0 84C5 77 11 73.4 18 72.6C31 71.2 40 78.6 57.5 77.2L61 77C40 79.4 18 86.5 3.2 99H0Z" />
+      <path fill="#fff" d="M17 35Q17 32 20 32H47C60.3 32 71 42.6 71 56C71 67.6 63.4 75.8 55.5 76.9C40 78.6 31 71.2 18 72.6L17 72.8Z" />
+      <g strokeLinecap="round" fill="none">
+        <path stroke="#97A6D6" strokeWidth="5.4" d="M23.6 44.2H46.6M23.6 56H37.4" />
+        <path stroke="#fff" strokeWidth="12" strokeLinejoin="round" d="M45 57.4L53 65.4L72.4 44.6" />
+        <path stroke="#1673F2" strokeWidth="7" strokeLinejoin="round" d="M45 57.4L53 65.4L72.4 44.6" />
+        {sparks && <path stroke="#1673F2" strokeWidth="5.6" d="M80 4.6L77.6 14.6M100.4 13.2L88.6 22.4M108 30.4L94.6 31.6" />}
+      </g>
     </svg>
   );
 }
 
-/** The app's mark on a navy square, and the name. onDark: for use on a navy panel. */
-export function Logo({ size = 'h-9 w-9', icon = 'h-[18px] w-[18px]', text = 'text-lg', onDark = false }) {
+/** The logo and the name. onDark: for use on a navy panel (the mark sits on a white tile there). */
+export function Logo({ size = 'h-9 w-9', text = 'text-[1.35rem]', onDark = false }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <div className={cn('grid place-items-center rounded-lg', onDark ? 'bg-white text-rust-strong' : 'bg-rust text-white', size)}>
-        <DayloMark className={icon} />
-      </div>
-      <span className={cn('font-bold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>{APP_NAME}</span>
+    <div className="flex items-center gap-2">
+      {onDark
+        ? <span className={cn('grid place-items-center rounded-lg bg-white p-1', size)}><DayloMark sparks={false} className="h-full w-full" /></span>
+        : <DayloMark className={cn('shrink-0', size)} />}
+      <span className={cn('font-brand font-[800] leading-none tracking-[-0.02em]', onDark ? 'text-white' : 'brand-word', text)}>{APP_NAME}</span>
     </div>
   );
 }
