@@ -106,7 +106,7 @@ if (want('next') || want('focus')) {
   // The focus timer is a card pinned to the corner of the screen
   if (want('focus')) await save('focus', await js(`(() => { const t = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && /^\\s*Focusing on/.test(e.textContent));
     let el = t; while (el && getComputedStyle(el).position !== 'fixed') el = el.parentElement; if (!el) return null; const r = el.getBoundingClientRect();
-    return { x: r.x - 20, y: r.y - 20, width: r.width + 40, height: r.height + 40 }; })()`));
+    return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`));
 }
 
 for (const [label, name] of [['/^Catch up/', 'catchup'], ['/^History/', 'history'], ['/^Partners/', 'partners'], ['/^Journal$/', 'journal'], ['/^Calendar$/', 'calendar']]) {
@@ -130,10 +130,38 @@ for (const [accent, theme] of [['pink', 'light'], ['teal', 'light'], ['purple', 
   await save(name);
 }
 
-// On a phone
+// One goal card from the planner, for the "who it is for" part of the home page
+const cardOf = (title) => js(`(() => { const t = [...document.querySelectorAll('*')].find((e) => e.children.length === 0 && e.textContent.trim() === ${JSON.stringify(title)});
+  let el = t; while (el && !/rounded-3xl/.test(el.className)) el = el.parentElement; if (!el) return null;
+  const r = el.getBoundingClientRect(); return { x: r.x - 14, y: r.y + scrollY - 14, width: r.width + 28, height: r.height + 28 }; })()`);
+await size(1440, 900);
+for (const [tab, title, name] of [['Month', 'Pass my final exams with a First Class', 'goal-school'], ['Year', 'Launch my catering side business', 'goal-work'], ['Week', 'Lead the youth choir rehearsal', 'goal-church']]) {
+  if (!want(name)) continue;
+  await open(); await click('/^Planner$/'); await click(`/^${tab}$/`); await sleep(600);
+  const box = await cardOf(title);
+  if (!box) { console.log('no card for', title); continue; }
+  const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 88, captureBeyondViewport: true, clip: { ...box, scale: 1 } });
+  writeFileSync(path.join(OUT, `${name}.webp`), Buffer.from(data, 'base64'));
+  console.log('saved', name, `${Math.round(box.width)}x${Math.round(box.height)}`);
+}
+
+// On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
+// which is saved on its own and laid over it
 await size(390, 844, true);
 if (want('phone')) { await open(); await save('phone'); }
 if (want('phone-planner')) { await open(); await click('/Planner/'); await save('phone-planner'); }
+if (want('phone-partners')) { await open(); await click('/^Partners/'); await sleep(800); await save('phone-partners'); }
+if (want('phone-catchup')) { await open(); await click('/^Catch up/'); await sleep(800); await save('phone-catchup'); }
+if (want('phone-nav')) { await open(); await save('phone-nav', await boxOf('nav[aria-label="Main"]')); }
+if (want('phone-tall')) {
+  await open();
+  await js(`(() => { const s = document.createElement('style'); s.textContent = 'nav[aria-label="Main"] { display: none !important }'; document.head.appendChild(s); })()`);
+  await sleep(400);
+  const h = Math.min(await js('document.documentElement.scrollHeight'), 2600);
+  const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 86, captureBeyondViewport: true, clip: { x: 0, y: 0, width: 390, height: h, scale: 1 } });
+  writeFileSync(path.join(OUT, 'phone-tall.webp'), Buffer.from(data, 'base64'));
+  console.log('saved phone-tall 390x' + h);
+}
 
 ws.close(); proc.kill();
 await sleep(500);
