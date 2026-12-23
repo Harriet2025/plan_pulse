@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy } from 'lucide-react';
 import { avatarUrl } from '../api';
+import { APP_NAME } from '../lib/brand';
 import { RING } from '../lib/constants';
 import { cn } from '../lib/utils';
 
@@ -199,7 +200,7 @@ export function Logo({ size = 'h-9 w-9', icon = 'h-[18px] w-[18px]', text = 'tex
       <div className={cn('grid place-items-center rounded-lg', onDark ? 'bg-white text-rust-strong' : 'bg-rust text-white', size)}>
         <svg viewBox="0 0 32 32" className={icon} aria-hidden="true"><path d="M16 4l2.9 8.1L27 15l-8.1 2.9L16 26l-2.9-8.1L5 15l8.1-2.9z" fill="currentColor" /></svg>
       </div>
-      <span className={cn('font-bold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>AuraGoal</span>
+      <span className={cn('font-bold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>{APP_NAME}</span>
     </div>
   );
 }
