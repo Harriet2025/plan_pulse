@@ -10,7 +10,7 @@ export default {
   theme: {
     extend: {
       // Typography is its own variable, never part of a theme
-      fontFamily: { sans: ['var(--font-sans)'] },
+      fontFamily: { sans: ['var(--font-sans)'], display: ['"Source Serif 4"', 'Georgia', 'serif'] },
       // A crisp, businesslike look for every screen at once: the larger corner sizes are tightened (a card's
       // rounded-3xl is 12px, not 24px) and the heaviest weights are toned down (font-extrabold draws at 700,
       // font-bold at 600). rounded-full stays round, for avatars, dots and count badges.

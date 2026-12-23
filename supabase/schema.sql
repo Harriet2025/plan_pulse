@@ -1,4 +1,4 @@
--- AuraGoal on Supabase: tables, access rules (RLS), the rules the PHP backend used to enforce, and file storage.
+-- Daylo on Supabase: tables, access rules (RLS), the rules the PHP backend used to enforce, and file storage.
 -- Run once, on a new project, in the Supabase SQL Editor. It stops with an error if the tables already exist, and it
 -- deletes nothing.
 --

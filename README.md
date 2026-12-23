@@ -1,4 +1,4 @@
-# AuraGoal
+# Daylo
 
 Goal tracker with sub-task checklists, badges and confetti, history and analytics, and per-user accounts.
 
@@ -31,7 +31,7 @@ The site is plain files after `npm run build`, so any static host works. On Verc
 
 ## Installable app (PWA) and offline
 
-AuraGoal is a Progressive Web App: on a phone, tablet or computer it can be installed and opened from the home screen, full screen, like an app (Chrome / Edge / Android: the **Install** button in Settings or the browser's install icon; iPhone and iPad: Safari's Share button, then **Add to Home Screen**).
+Daylo is a Progressive Web App: on a phone, tablet or computer it can be installed and opened from the home screen, full screen, like an app (Chrome / Edge / Android: the **Install** button in Settings or the browser's install icon; iPhone and iPad: Safari's Share button, then **Add to Home Screen**).
 
 - `public/manifest.webmanifest`: name, colours, and the icons in `public/icons/` (192, 512, a maskable 512, and an Apple touch icon).
 - `public/sw.js`, the service worker:
@@ -119,7 +119,7 @@ The **What should I do now?** button (on the dashboard, and the compass in the t
 
 ## Accountability partners
 
-The **Partners** page lets you invite up to 5 people by email. They get an email with a link (`/#invite=<their email>`) that opens AuraGoal on Create account, or Sign in if they already have one, with their email filled in; once signed in they land on Partners with the invite, and accepting opens that partner on the Sharing tab. The inviter gets an email (and a push) when it is accepted, with a link to choose what to share. Without email set up, the inviter is told to pass the word on themselves. A waiting invite has **Email again** (at most once an hour), and an email that failed to send can always be tried again. The invite box never reveals who has an account (and inviting someone who already invited you just accepts theirs). Partners can:
+The **Partners** page lets you invite up to 5 people by email. They get an email with a link (`/#invite=<their email>`) that opens Daylo on Create account, or Sign in if they already have one, with their email filled in; once signed in they land on Partners with the invite, and accepting opens that partner on the Sharing tab. The inviter gets an email (and a push) when it is accepted, with a link to choose what to share. Without email set up, the inviter is told to pass the word on themselves. A waiting invite has **Email again** (at most once an hour), and an email that failed to send can always be tried again. The invite box never reveals who has an account (and inviting someone who already invited you just accepts theirs). Partners can:
 
 - **See only the goals the other chose to share.** Every goal is private to you. You give a partner one goal at a time: on the goal's card (**Share**), when you set or edit a goal (**Who can see it**), or on that partner's **Sharing** tab, which lists all your goals to tick. They see that goal and its plans, and can cheer it. Day plans are private too, unless you tick **My day plans** for that partner; then you can still hide a single day plan with **Hide this one** (`goal_shares` and `share_goal()` in `supabase/partner_sharing.sql`).
 - **Chat**, and share **photos** (up to 10 MB; saved again as a JPEG at most 1600 px wide, which drops hidden details such as where it was taken) and **videos** (up to 50 MB, MP4, WebM or MOV). Files live in `storage/chat/` and only the two partners can open them; removing a partner deletes them. Every day you both send something grows your **chat streak**. Days count in UTC, so both partners always see the same number. A new message also sends a push notification (at most one every 2 minutes).
@@ -142,9 +142,9 @@ The **Calendar** page shows goals on the day they end and day plans on every day
 
 **Rest days and freezes** (Settings): pick up to 3 weekdays that never break your streak. Finishing a plan on one still counts. Every 7 days in a row earns a **freeze** (hold up to 2); a freeze automatically covers one missed work day. If a streak does end, the app shows your best streak and starts fresh instead of a silent zero. The rules live in `backend/streak.php`.
 
-## Reminders when AuraGoal is closed
+## Reminders when Daylo is closed
 
-- **Push notifications:** Settings → Notifications → **Turn on** on each device. When a day plan's start time arrives (every day a repeating one happens), the `notify` Edge Function sends it through the browser's push service. A reminder does not pop up while AuraGoal is open and in front of you, since the plan is already on screen.
+- **Push notifications:** Settings → Notifications → **Turn on** on each device. When a day plan's start time arrives (every day a repeating one happens), the `notify` Edge Function sends it through the browser's push service. A reminder does not pop up while Daylo is open and in front of you, since the plan is already on screen.
 - **Morning email:** an opt-in summary of the day (its plans, goals ending today, what slipped, how full the day is, the streak) at the time you choose. It needs email set up (see above).
 - **Time zones:** each browser tells the server its time zone, and reminders, the morning email and streak days all use the user's own clock.
 

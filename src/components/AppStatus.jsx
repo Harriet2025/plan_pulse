@@ -8,7 +8,7 @@ import { useApp } from '../context/AppContext';
 const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-/** Whether AuraGoal can be installed here, and how: { installed, canPrompt, ios, install() }. */
+/** Whether Daylo can be installed here, and how: { installed, canPrompt, ios, install() }. */
 export function useInstall() {
   const [state, setState] = useState(() => ({ installed: isStandalone(), canPrompt: !!window.__auragoalInstall }));
   useEffect(() => {
@@ -35,10 +35,10 @@ export function InstallCard({ compact = false, onDismiss }) {
   const { installed, canPrompt, ios, install } = useInstall();
   if (installed || (!canPrompt && !ios)) return null;
   return (
-    <section className={`relative flex flex-wrap items-center gap-3 rounded-3xl border border-oat bg-soft ${compact ? 'p-4' : 'p-5'} ${onDismiss ? 'pr-12' : ''}`} aria-label="Install AuraGoal">
+    <section className={`relative flex flex-wrap items-center gap-3 rounded-3xl border border-oat bg-soft ${compact ? 'p-4' : 'p-5'} ${onDismiss ? 'pr-12' : ''}`} aria-label="Install Daylo">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-rust text-white"><Smartphone className="h-5 w-5" aria-hidden="true" /></span>
       <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
-        <p className="text-sm font-extrabold text-charcoal">Install AuraGoal on this device</p>
+        <p className="text-sm font-extrabold text-charcoal">Install Daylo on this device</p>
         {ios ? (
           <p className="text-xs text-muted">Tap <Share className="inline h-3.5 w-3.5 align-text-bottom" aria-label="Share" /> in Safari, then <b className="text-charcoal">Add to Home Screen</b>. It opens like an app, full screen, from your home screen.</p>
         ) : (
@@ -101,7 +101,7 @@ export default function AppStatus() {
           <motion.div key="update" role="status" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
             className="pointer-events-auto flex w-full max-w-xl items-center gap-3 rounded-2xl border border-oat bg-soft px-4 py-2.5 text-sm shadow-lg">
             <RefreshCw className="h-4 w-4 shrink-0 text-rust-dark" aria-hidden="true" />
-            <p className="min-w-0 flex-1 font-semibold text-charcoal">A new version of AuraGoal is ready.</p>
+            <p className="min-w-0 flex-1 font-semibold text-charcoal">A new version of Daylo is ready.</p>
             <button type="button" onClick={applyUpdate} className="shrink-0 rounded-full bg-rust px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-rust-strong">Update</button>
             <button type="button" onClick={() => setUpdate(null)} aria-label="Later" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-oat/60"><X className="h-4 w-4" aria-hidden="true" /></button>
           </motion.div>

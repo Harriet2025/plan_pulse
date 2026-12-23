@@ -199,3 +199,36 @@
   .caret::after, .shine::after { animation: none; }
   .ttext { transition: none; }
 }
+
+/* The public pages (/, /start, /terms, /privacy, /contact): warm cream and white in light mode, and always the navy
+   primary, whatever app colour was picked in Settings on this device. Values set on .site win inside it, since
+   colour variables are inherited from the nearest element that sets them. */
+.site {
+  --ivory: 250 247 240;       /* #FAF7F0 cream page */
+  --panel: 244 240 231;       /* #F4F0E7 */
+  --raised: 236 231 220;
+  --oat: 228 222 209;         /* warm hairlines */
+  --blush: 120 111 96;
+  --primary: 30 78 160;       /* white on it 7.9:1 */
+  --btn: 30 78 160;
+  --primary-hover: 22 60 128;
+  --primary-deep: 18 38 74;
+  --rust: 30 78 160;
+  --rust-strong: 22 60 128;
+  --rust-dark: 25 66 138;     /* on cream: 8.9:1 */
+}
+:root[data-theme="dark"] .site {
+  --ivory: 18 18 17;
+  --soft: 27 27 25;
+  --panel: 30 30 28;
+  --raised: 40 40 37;
+  --oat: 52 51 47;
+  --blush: 150 145 135;
+  --primary: 37 84 168;
+  --btn: 37 84 168;
+  --primary-hover: 30 70 145;
+  --primary-deep: 22 40 72;
+  --rust: 96 140 220;
+  --rust-strong: 30 70 145;
+  --rust-dark: 147 179 236;
+}

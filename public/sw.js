@@ -1,4 +1,4 @@
-// AuraGoal's service worker: makes the app installable and quick to open, shows an offline page when there is no
+// Daylo's service worker: makes the app installable and quick to open, shows an offline page when there is no
 // connection, and shows the reminders the server pushes (only to devices whose owner turned notifications on).
 //
 // What is cached, and what never is:
@@ -102,17 +102,17 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('push', (event) => {
   let data = {};
-  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'AuraGoal', body: event.data ? event.data.text() : '' }; }
+  try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'Daylo', body: event.data ? event.data.text() : '' }; }
 
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    // If AuraGoal is open and in front, the page already alerts you itself (a message and a sound), so stay quiet.
+    // If Daylo is open and in front, the page already alerts you itself (a message and a sound), so stay quiet.
     // The test button always shows, so you can see it work.
     if (data.kind !== 'test' && windows.some((w) => w.visibilityState === 'visible' && w.focused)) {
       windows.forEach((w) => w.postMessage({ type: 'push', data }));
       return;
     }
-    await self.registration.showNotification(data.title || 'AuraGoal', {
+    await self.registration.showNotification(data.title || 'Daylo', {
       body: data.body || '',
       tag: data.tag || 'auragoal',          // a new message with the same tag replaces the old one instead of stacking
       icon: '/icons/icon-192.png',

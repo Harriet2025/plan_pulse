@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 3: the weekly planning ritual. Run after schema.sql and jobs.sql.
+-- Daylo on Supabase, part 3: the weekly planning ritual. Run after schema.sql and jobs.sql.
 --   * profiles.planning_day: the weekday the "Plan your week" card shows up (1 = Monday ... 7 = Sunday)
 --   * profiles.week_planned: the Monday of the last week the user planned
 --   * goals.focus_week: the Monday of the week a goal is one of the (up to 3) focus goals

@@ -1,4 +1,4 @@
-// AuraGoal's one server-side job: everything that needs a secret the browser must never hold.
+// Daylo's one server-side job: everything that needs a secret the browser must never hold.
 //   * partner invite emails, "they accepted" emails, and pushes for chat messages (and shared goal / challenge news)
 //   * the Settings page: notification status, test push, morning email preview
 //   * every minute (called by pg_cron): reminder pushes and morning emails
@@ -85,7 +85,7 @@ async function smtpSend(to: string, subject: string, text: string, html: string)
     await cmd('DATA', [354]);
     const boundary = `auragoal-${crypto.randomUUID()}`;
     const message = [
-      `From: =?UTF-8?B?${b64('AuraGoal')}?= <${from}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(oneLine(subject))}?=`,
+      `From: =?UTF-8?B?${b64('Daylo')}?= <${from}>`, `To: <${to}>`, `Subject: =?UTF-8?B?${b64(oneLine(subject))}?=`,
       `Date: ${new Date().toUTCString()}`, `Message-ID: <${crypto.randomUUID()}@auragoal>`, 'MIME-Version: 1.0',
       `Content-Type: multipart/alternative; boundary="${boundary}"`, '',
       `--${boundary}`, 'Content-Type: text/plain; charset=utf-8', 'Content-Transfer-Encoding: base64', '', wrap76(b64(text)),
@@ -106,7 +106,7 @@ async function sendMail(to: string, subject: string, text: string, html: string)
     await smtpSend(to, subject, text, html);
     return true;
   } catch (e) {
-    console.error('[AuraGoal] Could not send mail:', e instanceof Error ? e.message : e);
+    console.error('[Daylo] Could not send mail:', e instanceof Error ? e.message : e);
     return false;
   }
 }
@@ -115,11 +115,11 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 /** A short email with one button: [text, html]. */
 function buttonEmail(name: string, lines: string[], button: string, link: string, footer: string): [string, string] {
-  const text = `Hi ${name},\n\n${lines.join('\n\n')}\n\n${button}: ${link}\n\n${footer}\n\nAuraGoal`;
+  const text = `Hi ${name},\n\n${lines.join('\n\n')}\n\n${button}: ${link}\n\n${footer}\n\nDaylo`;
   const html = '<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#352D29">'
-    + `<h2 style="color:#B85C38;margin:0 0 16px">AuraGoal</h2><p>Hi ${esc(name)},</p>`
+    + `<h2 style="color:#1E4EA0;margin:0 0 16px">Daylo</h2><p>Hi ${esc(name)},</p>`
     + lines.map((l) => `<p>${esc(l)}</p>`).join('')
-    + `<p><a href="${esc(link)}" style="display:inline-block;background:#B85C38;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">${esc(button)}</a></p>`
+    + `<p><a href="${esc(link)}" style="display:inline-block;background:#1E4EA0;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">${esc(button)}</a></p>`
     + `<p style="font-size:13px;color:#76685F">${esc(footer)}</p></div>`;
   return [text, html];
 }
@@ -293,7 +293,7 @@ async function buildDigest(userId: string) {
   const first = String(u.display_name).trim().split(/\s+/)[0];
   const subject = n > 0 ? `Today: ${n} ${n === 1 ? 'plan' : 'plans'}${plan.planned ? `, about ${fmtMinutes(plan.planned)}` : ''}`
     : goalsDue.length ? `Today: ${goalsDue.length} ${goalsDue.length === 1 ? 'goal ends' : 'goals end'}`
-    : 'Your AuraGoal morning';
+    : 'Your Daylo morning';
   const slipWords = slipped === 1 ? 'thing slipped' : 'things slipped', them = slipped === 1 ? 'it' : 'them';
   const extra = plan.unestimated ? ` (+${plan.unestimated} without an estimate)` : '';
 
@@ -306,20 +306,20 @@ async function buildDigest(userId: string) {
   if (goalsDue.length) text += `GOALS ENDING TODAY\n${goalsDue.map((g) => `  - ${g}`).join('\n')}\n\n`;
   if (slipped) text += `${slipped} ${slipWords} past its date. Sort ${them} out on the Catch up page: ${url}\n\n`;
   if (empty) text += 'Nothing is planned for today yet. Add a few plans for your day in the Planner.\n\n';
-  text += `${streakLine}\n\nOpen AuraGoal: ${url}\n\nYou can turn this email off in Settings, under Notifications.`;
+  text += `${streakLine}\n\nOpen Daylo: ${url}\n\nYou can turn this email off in Settings, under Notifications.`;
 
   const rows = plan.tasks.map((t) => `<tr><td style="padding:6px 10px 6px 0;color:#76685F;white-space:nowrap;vertical-align:top">${t.start !== null ? esc(planSpan(t.start, t.minutes)) : 'Any time'}</td>`
     + `<td style="padding:6px 0"><b>${esc(t.title)}</b>${t.start === null && t.minutes !== null ? ` <span style="color:#76685F">${esc(fmtMinutes(t.minutes))}</span>` : ''}</td></tr>`).join('');
   const section = (title: string, body: string) => `<h3 style="margin:22px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#76685F">${title}</h3>${body}`;
   const html = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#352D29;line-height:1.5">'
-    + `<h2 style="color:#B85C38;margin:0 0 4px">AuraGoal</h2><p style="margin:0 0 4px">Good morning, ${esc(first)}.</p>`
+    + `<h2 style="color:#1E4EA0;margin:0 0 4px">Daylo</h2><p style="margin:0 0 4px">Good morning, ${esc(first)}.</p>`
     + (n ? section('Today', `<table style="border-collapse:collapse;font-size:15px">${rows}</table>`)
       + (load ? `<p style="margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#F4EDE2">About <b>${esc(fmtMinutes(plan.planned))}</b> planned${extra}. ${esc(load)}</p>` : '') : '')
     + (goalsDue.length ? section('Goals ending today', `<ul style="margin:0;padding-left:18px">${goalsDue.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>`) : '')
     + (slipped ? `<p style="margin:18px 0 0;padding:10px 12px;border-radius:10px;background:#F7E8E3">${slipped} ${slipWords} past its date. That happens. <a style="color:#9A4929" href="${esc(url)}">Sort ${them} out</a>.</p>` : '')
     + (empty ? '<p>Nothing is planned for today yet. Add a few plans for your day in the Planner.</p>' : '')
     + `<p style="margin:18px 0 0">${esc(streakLine)}</p>`
-    + `<p style="margin:20px 0"><a href="${esc(url)}" style="display:inline-block;background:#B85C38;color:#fff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:bold">Open AuraGoal</a></p>`
+    + `<p style="margin:20px 0"><a href="${esc(url)}" style="display:inline-block;background:#1E4EA0;color:#fff;text-decoration:none;padding:11px 20px;border-radius:10px;font-weight:bold">Open Daylo</a></p>`
     + '<p style="font-size:12px;color:#76685F">You can turn this email off in Settings, under Notifications.</p></div>';
   return { subject, text, html, empty, to: u.email as string };
 }
@@ -349,7 +349,7 @@ async function tick() {
         if (!(await claim(u.id, 'plan', t.id, `${w.day} ${t.start}:00`))) continue;   // already sent
         const r = await pushToUser(u.id, {
           kind: 'plan', title: t.title.length > 90 ? `${t.title.slice(0, 89)}…` : t.title,
-          body: `${t.minutes !== null ? planSpan(t.start, t.minutes) : 'Now'} · AuraGoal`, tag: `plan-${t.id}`, url: `${url}/`,
+          body: `${t.minutes !== null ? planSpan(t.start, t.minutes) : 'Now'} · Daylo`, tag: `plan-${t.id}`, url: `${url}/`,
         });
         stats.reminders += r.sent; stats.failed += r.failed;
       }
@@ -385,7 +385,7 @@ const unclaim = (user_id: string, kind: string, ref_id: number, stamp: string) =
   db.from('notification_log').delete().match({ user_id, kind, ref_id, stamp });
 
 /**
- * The partner invite email (and a push, once, if they already use AuraGoal). The email goes once when the invite is
+ * The partner invite email (and a push, once, if they already use Daylo). The email goes once when the invite is
  * made; `again` is the "Email it again" button, at most once an hour. A failed email can always be tried again.
  */
 async function sendInvite(uid: string, id: number, again: boolean) {
@@ -403,10 +403,10 @@ async function sendInvite(uid: string, id: number, again: boolean) {
     if (again) throw new Refused('You just emailed this invite. You can send it again in an hour.', 429);
     return { emailed: false, mail_configured: true };
   }
-  // The link opens AuraGoal on the invite with their email filled in ("#" keeps it out of server logs)
+  // The link opens Daylo on the invite with their email filled in ("#" keeps it out of server logs)
   const link = `${url}/#invite=${encodeURIComponent(to)}${theirId ? '&account=1' : ''}`;
   const [text, html] = buttonEmail('there', [
-    `${from} invited you to be their accountability partner on AuraGoal. Partners set goals they share, take on a challenge together every week, chat and cheer each other on. Your own goals stay private unless you share them.`,
+    `${from} invited you to be their accountability partner on Daylo. Partners set goals they share, take on a challenge together every week, chat and cheer each other on. Your own goals stay private unless you share them.`,
     theirId ? `Sign in with ${to} to accept.` : `Create a free account with ${to} to accept. It takes a minute.`,
   ], theirId ? 'Accept the invite' : 'Join and accept', link, `If you don't know ${from}, ignore this email; nothing happens unless you accept.`);
   const emailed = await sendMail(to, `${from} invited you to be accountability partners`, text, html);
@@ -425,7 +425,7 @@ async function sendAccepted(uid: string, id: number) {
     `${me} accepted your invite. You are accountability partners now.`,
     `Every goal of yours stays private until you share it. Pick the goals ${me} can see, and whether they see your day plans.`,
   ], 'Choose what to share', `${url}/#partners`, 'You can change what you share, or remove a partner, at any time in Partners.');
-  const emailed = await sendMail(await emailOf(p.inviter_id), `${me} accepted your AuraGoal invite`, text, html);
+  const emailed = await sendMail(await emailOf(p.inviter_id), `${me} accepted your Daylo invite`, text, html);
   if (!emailed) await unclaim(uid, 'accepted', id, 'sent');
   await pushToUser(p.inviter_id, { kind: 'chat', title: `${me} accepted your invite 🎉`, body: `Choose what ${me} can see of yours.`, tag: `partner-${id}`, url: `${url}/#partners` });
   return { emailed };
@@ -486,7 +486,7 @@ Deno.serve(async (req) => {
       case 'accepted': return reply(await sendAccepted(uid, Number(input.id)));
       case 'message': return reply(await sendMessagePush(uid, Number(input.id)));
       case 'test': {
-        const r = await pushToUser(uid, { kind: 'test', title: 'Notifications are working', body: 'You will get reminders here, even when AuraGoal is closed.', tag: 'test', url: `${await appUrl()}/` });
+        const r = await pushToUser(uid, { kind: 'test', title: 'Notifications are working', body: 'You will get reminders here, even when Daylo is closed.', tag: 'test', url: `${await appUrl()}/` });
         if (r.sent === 0 && r.failed === 0) throw new Refused('No device has notifications turned on yet.', 422);
         if (r.sent === 0) throw new Refused(`The push service did not accept the message. ${r.errors[0] ?? ''}`, 502);
         return reply({ sent: r.sent, failed: r.failed });
@@ -503,7 +503,7 @@ Deno.serve(async (req) => {
     }
   } catch (e) {
     if (e instanceof Refused) return reply({ error: e.message }, e.status);
-    console.error('[AuraGoal]', e);
+    console.error('[Daylo]', e);
     return reply({ error: 'Something went wrong on the server.' }, 500);
   }
 });

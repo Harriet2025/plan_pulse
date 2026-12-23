@@ -480,7 +480,7 @@ export function AppProvider({ children }) {
     toast(fresh.length === 1 ? `Time for: ${fresh[0].title}` : `${fresh.length} plans are starting`);
     // A device that gets server pushes shows its own notification, so the page skips it to avoid a double
     if ('Notification' in window && Notification.permission === 'granted' && !pushFlag.get()) {
-      fresh.slice(0, 3).forEach((r) => { try { new Notification(r.title, { body: `${r.span} · AuraGoal` }); } catch { /* ignore */ } });
+      fresh.slice(0, 3).forEach((r) => { try { new Notification(r.title, { body: `${r.span} · Daylo` }); } catch { /* ignore */ } });
     }
   }, [notif.due, user, toast]); // eslint-disable-line react-hooks/exhaustive-deps
 

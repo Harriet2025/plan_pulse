@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 2: what the notify Edge Function needs. Run after schema.sql.
+-- Daylo on Supabase, part 2: what the notify Edge Function needs. Run after schema.sql.
 
 -- Server-only settings: the app's address, the push keys and the worker's secret. No role but the service role can read it.
 create table public.server_settings (

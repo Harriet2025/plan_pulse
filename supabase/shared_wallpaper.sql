@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 7: one chat wallpaper per partnership, shared by both partners. Run after
+-- Daylo on Supabase, part 7: one chat wallpaper per partnership, shared by both partners. Run after
 -- personal_touches.sql. Whoever changes it changes it for both; the app checks for changes while a chat is open.
 -- (partner_prefs.wallpaper, the old per-person choice, is no longer used; each chat started from the most recent one.)
 create table public.chat_wallpapers (

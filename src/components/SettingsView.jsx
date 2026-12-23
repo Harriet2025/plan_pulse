@@ -146,7 +146,7 @@ function DetailsCard() {
   };
 
   return (
-    <Card title="Your details" info="Your nickname is what AuraGoal calls you, for example when the dashboard says good morning. Partners still see your name, unless they give you a nickname of their own.">
+    <Card title="Your details" info="Your nickname is what Daylo calls you, for example when the dashboard says good morning. Partners still see your name, unless they give you a nickname of their own.">
       <form onSubmit={submit} noValidate className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -331,7 +331,7 @@ function PlanningCard() {
 
   return (
     <Card title="Your day"
-      info={'AuraGoal warns you when a day is planned past the time you have. Give day plans a time or a length in the Planner so it can add them up; rest days count as zero hours. On your planning day, the dashboard invites you to plan the week ahead.'}>
+      info={'Daylo warns you when a day is planned past the time you have. Give day plans a time or a length in the Planner so it can add them up; rest days count as zero hours. On your planning day, the dashboard invites you to plan the week ahead.'}>
       <label htmlFor="capacity" className={label}>Time I have on a normal day</label>
       <select id="capacity" className="field !w-auto min-w-40" value={value} onChange={change}>
         {options.map((m) => <option key={m} value={m}>{fmtMinutes(m)}</option>)}
@@ -405,7 +405,7 @@ function NotificationsCard() {
 
   return (
     <Card title="Notifications"
-      info="Reminders pop up on this device when a day plan's start time arrives, even with AuraGoal closed. The morning email lists your plans for the day, what is due and what slipped.">
+      info="Reminders pop up on this device when a day plan's start time arrives, even with Daylo closed. The morning email lists your plans for the day, what is due and what slipped.">
 
       {loadError && <p className="mb-4 rounded-xl border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{loadError}</p>}
 

@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 6: personal touches. Run after together.sql.
+-- Daylo on Supabase, part 6: personal touches. Run after together.sql.
 --   * profiles.nickname: what the app calls you (the dashboard greeting), instead of the name you signed up with.
 --   * partner_prefs: per person, per partner: a nickname you give that partner, and your chat wallpaper. Only you
 --     see your own choices; your partner keeps theirs.

@@ -193,12 +193,25 @@ export const cardShadow = { boxShadow: '0 1px 2px rgba(16,24,40,.05)' };
 export const heroStyle = { backgroundColor: 'rgb(var(--hero-from))', backgroundImage: 'linear-gradient(180deg, rgb(var(--hero-from)), rgb(var(--hero-to)))' };
 export const glassShadow = cardShadow;
 
-/** The app's mark: the same four-point star as the app icon, on a navy square. onDark: for use on a navy panel. */
+/**
+ * The Daylo mark, the same as the app icon (scripts/make-accents.mjs draws it on the same 32-unit grid): a "D" whose
+ * stem and bowl are one line going round the day, stopping just short of closing, with a dot for the last step.
+ */
+export function DayloMark({ className }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <path d="M9.3 24.5V7.5h5A8.5 8.5 0 0 1 18.55 23.36" fill="none" stroke="currentColor" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="14.6" cy="24.5" r="1.95" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** The app's mark on a navy square, and the name. onDark: for use on a navy panel. */
 export function Logo({ size = 'h-9 w-9', icon = 'h-[18px] w-[18px]', text = 'text-lg', onDark = false }) {
   return (
     <div className="flex items-center gap-2.5">
       <div className={cn('grid place-items-center rounded-lg', onDark ? 'bg-white text-rust-strong' : 'bg-rust text-white', size)}>
-        <svg viewBox="0 0 32 32" className={icon} aria-hidden="true"><path d="M16 4l2.9 8.1L27 15l-8.1 2.9L16 26l-2.9-8.1L5 15l8.1-2.9z" fill="currentColor" /></svg>
+        <DayloMark className={icon} />
       </div>
       <span className={cn('font-bold tracking-tight', onDark ? 'text-white' : 'text-charcoal', text)}>{APP_NAME}</span>
     </div>

@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 9: shared goal pages that feel alive. Run after goal_pages.sql.
+-- Daylo on Supabase, part 9: shared goal pages that feel alive. Run after goal_pages.sql.
 --   * Live presence: while a shared goal's page is open, the app joins a private Realtime channel named
 --     "team-goal:<id>" to show who else is on the page and which block they are editing, and to tell the other
 --     partner the moment notes, comments or ticks change. Only the goal's two partners may join that channel.

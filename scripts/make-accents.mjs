@@ -122,11 +122,22 @@ function png(size, pixel) {
   ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
-// The four-point star, in a 0-1 box, scaled by `k` around the centre
+// The Daylo mark, in a 0-1 box, scaled by `k` around the centre. Drawn on a 32-unit grid, the same as the SVG in
+// src/components/ui.jsx: a "D" whose stem and bowl are one stroke going round the day, stopping just short of closing,
+// with a dot for the last step.
+const MARK = { w: 1.55, cx: 14.3, cy: 16, r: 8.5, end: Math.PI / 3, dot: [14.6, 24.5, 1.95] };
+const segDist = (x, y, ax, ay, bx, by) => {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy);
+};
 function inStar(u, v, k) {
-  // Fold into one quarter; the arm runs 0.27 out from the centre and the waist sits 0.066 out on the diagonal
-  const x = Math.abs(u - 0.5) / k, y = Math.abs(v - 0.5) / k, arm = 0.27, w = 0.066;
-  return x <= y ? (arm - w) * x + w * y <= arm * w : w * x + (arm - w) * y <= arm * w;
+  const x = ((u - 0.5) / k) * 32 + 16, y = ((v - 0.5) / k) * 32 + 16, m = MARK;
+  if (segDist(x, y, 9.3, 24.5, 9.3, 7.5) <= m.w || segDist(x, y, 9.3, 7.5, m.cx, 7.5) <= m.w) return true;
+  const a = Math.atan2(y - m.cy, x - m.cx);
+  if (a >= -Math.PI / 2 && a <= m.end && Math.abs(Math.hypot(x - m.cx, y - m.cy) - m.r) <= m.w) return true;
+  const ex = m.cx + m.r * Math.cos(m.end), ey = m.cy + m.r * Math.sin(m.end);
+  if (Math.hypot(x - ex, y - ey) <= m.w) return true;
+  return Math.hypot(x - m.dot[0], y - m.dot[1]) <= m.dot[2];
 }
 function icon(size, from, to, { rounded = 0, star = 1 } = {}) {
   const S = 4;
@@ -185,4 +196,14 @@ for (const a of ACCENTS) {
   writeFileSync(join(root, 'public', `manifest-${a.id}.webmanifest`), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 writeFileSync(join(root, 'src', 'accents.css'), out);
+
+// The default (navy) icons in public/icons/: a deep, quiet navy with the white mark
+{
+  const dir = join(root, 'public', 'icons'), f = [30, 58, 110], to = [14, 24, 42];
+  writeFileSync(join(dir, 'icon-512.png'), icon(512, f, to));
+  writeFileSync(join(dir, 'icon-192.png'), icon(192, f, to));
+  writeFileSync(join(dir, 'maskable-512.png'), icon(512, f, to, { star: 0.8 }));
+  writeFileSync(join(dir, 'apple-touch-icon.png'), icon(180, f, to));
+  writeFileSync(join(dir, 'favicon-32.png'), icon(32, f, to, { rounded: 0.28, star: 1.25 }));
+}
 console.table(summary);

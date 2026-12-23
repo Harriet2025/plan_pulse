@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase';
 import { endpointKey } from '../lib/push';
 import { prepareChatPhoto } from '../lib/image';
 
-const UNREACHABLE = "Can't reach AuraGoal right now. Check your internet connection and try again.";
+const UNREACHABLE = "Can't reach Daylo right now. Check your internet connection and try again.";
 
 function toError(error, status) {
   const message = String(error?.message ?? '');
@@ -180,7 +180,7 @@ export async function updateProfile(fields) {
     if (!name || name.length > 100) throw new Error('Enter a name of 1 to 100 characters.');
     set.display_name = name;
   }
-  if ('nickname' in fields) {   // what AuraGoal calls you; empty = your first name
+  if ('nickname' in fields) {   // what Daylo calls you; empty = your first name
     const nick = String(fields.nickname ?? '').trim();
     if (nick.length > 40) throw new Error('Keep your nickname to 40 characters.');
     set.nickname = nick || null;
@@ -575,8 +575,8 @@ async function deleteChatFiles(partnershipId) {
 }
 
 const inviteMessage = (email, r) => (r.emailed ? `Invite emailed to ${email}. They accept it from the link, or in Partners when they sign in.`
-  : r.mail_configured === false ? `Invite saved. Email is not set up yet, so tell ${email} to sign up to AuraGoal with that email and accept it in Partners.`
-  : `Invite saved, but the email could not be sent. Try "Email again" in a while, or tell ${email} to sign in to AuraGoal to accept it.`);
+  : r.mail_configured === false ? `Invite saved. Email is not set up yet, so tell ${email} to sign up to Daylo with that email and accept it in Partners.`
+  : `Invite saved, but the email could not be sent. Try "Email again" in a while, or tell ${email} to sign in to Daylo to accept it.`);
 
 /**
  * action: invite (with email), resend (with id and email), accept, decline or remove (with id),

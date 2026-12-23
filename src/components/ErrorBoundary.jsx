@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) { return { error }; }
 
   componentDidCatch(error) {
-    console.error('[AuraGoal] a part of the page failed:', error);
+    console.error('[Daylo] a part of the page failed:', error);
     if (isStaleChunk(error)) {
       let already = null;
       try { already = sessionStorage.getItem(RELOADED); sessionStorage.setItem(RELOADED, String(Date.now())); } catch { /* ignore */ }

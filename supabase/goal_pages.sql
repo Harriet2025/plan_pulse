@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 8: goal pages. Run after shared_wallpaper.sql.
+-- Daylo on Supabase, part 8: goal pages. Run after shared_wallpaper.sql.
 --   * goal_pages: each of your goals can open into a page: why it matters, and notes made of blocks (text, headings,
 --     to-dos, bullets, quotes, callouts, dividers). Private to you, like the goal itself.
 --   * team_goal_pages and team_goal_comments: a shared goal's page, which both partners edit, and its discussion.

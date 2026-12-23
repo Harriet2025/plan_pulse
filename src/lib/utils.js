@@ -442,5 +442,5 @@ export function spreadInWeek(items, dayPlans, user, monday, today = new Date()) 
   });
 }
 
-/** What AuraGoal calls someone: their nickname if they set one, else the first word of their name. */
+/** What Daylo calls someone: their nickname if they set one, else the first word of their name. */
 export const callName = (user) => user?.nickname?.trim() || (user?.display_name ?? '').trim().split(/\s+/)[0];

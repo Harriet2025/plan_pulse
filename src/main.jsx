@@ -6,7 +6,7 @@ import App from './App';
 import './index.css';
 import './accents.css';
 
-// The service worker makes AuraGoal installable, opens it quickly, shows an offline page, and shows push reminders
+// The service worker makes Daylo installable, opens it quickly, shows an offline page, and shows push reminders
 // (see public/sw.js). A new version waits until the user chooses to update (an "Update" message in the app).
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {

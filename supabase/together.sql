@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 5: what two partners do together. Run after partner_sharing.sql.
+-- Daylo on Supabase, part 5: what two partners do together. Run after partner_sharing.sql.
 --   * Shared goals: one goal two partners own together, for a week, a month or a year. Each plan is done together
 --     (either of them ticks it), by each of them (both tick their own part), or by one of them.
 --   * A weekly challenge: either partner sets one for the week, and they win or lose it as a team.

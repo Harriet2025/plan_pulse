@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 10: "Continue with Google". Run after live_pages.sql.
+-- Daylo on Supabase, part 10: "Continue with Google". Run after live_pages.sql.
 --   Google sign-in itself is Supabase Auth's own: the app sends Google's ID token to signInWithIdToken, and Supabase
 --   checks its signature, audience (our Google client ID) and expiry, then finds the account with that verified email
 --   or creates one, with the same kind of session as an email sign-in. Nothing here is needed for that.

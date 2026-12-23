@@ -67,7 +67,7 @@ export default function App() {
       <div className="fixed inset-0 grid place-items-center bg-ivory">
         <div className="text-center">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-oat border-t-rust motion-reduce:animate-none" />
-          <p className="mt-4 text-sm text-muted">Loading AuraGoal…</p>
+          <p className="mt-4 text-sm text-muted">Loading Daylo…</p>
         </div>
       </div>
     );

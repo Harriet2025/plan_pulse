@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BellRing, Check, Circle, Eye, EyeOff, LayoutDashboard, ListChecks, Lock, Mail, RefreshCw, TriangleAlert, Trophy, Users, X } from 'lucide-react';
+import { ArrowLeft, BellRing, Check, Circle, Eye, EyeOff, LayoutDashboard, ListChecks, Mail, RefreshCw, TriangleAlert, Trophy, Users, X } from 'lucide-react';
 import * as api from '../api';
 import { useApp } from '../context/AppContext';
 import { cn, readInvite } from '../lib/utils';
@@ -11,7 +11,6 @@ import PublicLayout from './public/PublicLayout';
 // /start: create an account or sign in (and the forgotten / new password steps). /start?mode=signin opens on Sign in.
 
 const label = 'mb-1.5 block text-sm font-medium text-charcoal';
-const Req = () => <span className="ml-0.5 text-danger" aria-hidden="true">*</span>;
 const PERKS = [
   [LayoutDashboard, 'Your own dashboard', 'A private workspace for school, work, church and life.'],
   [ListChecks, 'Plans that break down', 'Split any goal into tasks and watch the progress bar fill.'],
@@ -142,12 +141,14 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
     <PublicLayout minimalHeader>
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 md:py-12">
         <div className="grid w-full overflow-hidden rounded-xl border border-oat bg-soft lg:grid-cols-[1fr_1.05fr]" style={cardShadow}>
-          {/* Brand panel: one deep shade of the primary, with the primary as its accent. Everything on it is white. */}
-          <section className="relative flex flex-col gap-6 overflow-hidden border-t-4 border-primary bg-primary-deep p-6 text-white sm:p-8 lg:justify-between lg:gap-10 lg:p-10" aria-label="About AuraGoal">
+          {/* Brand panel: a photo under a deep navy veil, so the white text on it always reads clearly */}
+          <section className="relative isolate flex flex-col gap-6 overflow-hidden bg-primary-deep p-6 text-white sm:p-8 lg:justify-between lg:gap-10 lg:p-10" aria-label="About Daylo">
+            <img src="/images/planner.webp" alt="" className="absolute inset-0 -z-10 h-full w-full object-cover" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-b from-[#0E1A30]/85 via-[#0E1A30]/80 to-[#0E1A30]/95" />
             <Logo onDark size="h-10 w-10" icon="h-5 w-5" text="text-xl" />
 
             <div>
-              <p className="text-3xl font-bold leading-tight tracking-tight text-white lg:text-4xl">
+              <p className="font-display text-3xl font-semibold leading-tight tracking-tight text-white lg:text-[2.6rem]">
                 Your goals. Your plan.<br className="hidden lg:block" /> Your pace.
               </p>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-white lg:hidden">Plan goals, break them into tasks and keep your streak going.</p>
@@ -156,7 +157,7 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
             <ul className="hidden gap-5 lg:grid">
               {PERKS.map(([Icon, head, body]) => (
                 <li key={head} className="flex items-center gap-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-primary/20"><Icon className="h-10 w-10 text-white" strokeWidth={1.5} aria-hidden="true" /></span>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-white/15"><Icon className="h-10 w-10 text-white" strokeWidth={1.5} aria-hidden="true" /></span>
                   <span className="text-pretty text-sm leading-snug text-white"><b className="block font-semibold">{head}</b>{body}</span>
                 </li>
               ))}
@@ -225,11 +226,10 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
               </div>
             ) : (
               <>
-                <p className="mt-5 text-xs text-muted"><span className="text-danger" aria-hidden="true">*</span> Required</p>
-                <div className="mt-2 grid gap-3">
+                <div className="mt-5 grid gap-3">
                   {signup && (
                     <div>
-                      <label htmlFor="authName" className={label}>First name<Req /></label>
+                      <label htmlFor="authName" className={label}>First name</label>
                       <input id="authName" ref={nameRef} className="field" type="text" maxLength={100} autoComplete="given-name" placeholder="e.g. Mary"
                         aria-required="true" value={name} onChange={(e) => setName(e.target.value)} />
                     </div>
@@ -237,7 +237,7 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
 
                   {mode !== 'reset' && (
                     <div>
-                      <label htmlFor="authEmail" className={label}>Email<Req /></label>
+                      <label htmlFor="authEmail" className={label}>Email</label>
                       <input id="authEmail" ref={emailRef} className={cn('field', emailBad && '!border-danger')} type="email" maxLength={255}
                         autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck="false" placeholder="mary@example.com"
                         aria-required="true" aria-invalid={emailBad} aria-describedby="authEmailMsg"
@@ -251,11 +251,11 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
 
                   {mode !== 'forgot' && (
                     <div>
-                      <label htmlFor="authPass" className={label}>{mode === 'reset' ? 'New password' : 'Password'}<Req /></label>
+                      <label htmlFor="authPass" className={label}>{mode === 'reset' ? 'New password' : 'Password'}</label>
                       <div className="relative">
                         <input id="authPass" ref={passRef} className={cn('field !pr-11', newPassword && lengthState === 'bad' && '!border-danger')} type={show ? 'text' : 'password'} maxLength={72}
                           autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-required="true"
-                          aria-invalid={newPassword && lengthState === 'bad'} aria-describedby={newPassword ? 'authPassRules authPrivate' : 'authPrivate'}
+                          aria-invalid={newPassword && lengthState === 'bad'} aria-describedby={newPassword ? 'authPassRules' : undefined}
                           value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => setPassTouched(true)} />
                         <button type="button" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
                           className="absolute right-1 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-md text-muted hover:text-charcoal">
@@ -273,18 +273,17 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
                           </li>
                         </ul>
                       )}
-                      <div className="mt-2 flex items-center justify-between gap-3">
-                        <p id="authPrivate" className="flex items-center gap-1.5 text-xs text-muted">
-                          <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Your goals stay private to your account.
-                        </p>
-                        {mode === 'login' && <button type="button" onClick={() => go('forgot')} className="shrink-0 rounded text-xs font-semibold text-rust-dark hover:underline">Forgot password?</button>}
-                      </div>
+                      {mode === 'login' && (
+                        <div className="mt-2 flex justify-end">
+                          <button type="button" onClick={() => go('forgot')} className="rounded text-xs font-semibold text-rust-dark hover:underline">Forgot password?</button>
+                        </div>
+                      )}
                     </div>
                   )}
 
                   {mode === 'reset' && (
                     <div>
-                      <label htmlFor="authAgain" className={label}>Repeat new password<Req /></label>
+                      <label htmlFor="authAgain" className={label}>Repeat new password</label>
                       <input id="authAgain" className="field" type={show ? 'text' : 'password'} maxLength={72} autoComplete="new-password" aria-required="true" value={again} onChange={(e) => setAgain(e.target.value)} />
                     </div>
                   )}

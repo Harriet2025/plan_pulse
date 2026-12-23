@@ -1,4 +1,4 @@
--- AuraGoal on Supabase, part 4: every goal is private until you share it. Run after weekly_planning.sql.
+-- Daylo on Supabase, part 4: every goal is private until you share it. Run after weekly_planning.sql.
 --   * goal_shares: which partner can see which of your goals, one goal at a time. Nothing is shared until you choose.
 --   * partner_shares now only holds "my day plans" (category_id 0); sharing whole categories is gone.
 --   * goals.is_private is no longer used: a goal no one was given is private.
