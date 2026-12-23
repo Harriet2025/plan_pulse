@@ -147,6 +147,14 @@ export function AppProvider({ children }) {
     setView(invited ? 'partners' : 'active'); setActiveCat('all'); setSearch(''); setPrio('all');
     toast(mode === 'signup' ? `Welcome, ${callName(u)}!` : `Welcome back, ${callName(u)}.`);
   };
+  // "Continue with Google": same landing as an email sign-in once Supabase has started the session
+  const signInWithGoogle = async (idToken, nonce) => {
+    const invited = readInvite();
+    const u = await api.googleSignIn(idToken, nonce);
+    await refresh();
+    setView(invited ? 'partners' : 'active'); setActiveCat('all'); setSearch(''); setPrio('all');
+    toast(`Welcome, ${callName(u)}.`);
+  };
   const signOut = async () => {
     await api.logout();
     setUser(null); setGoals([]); setDayPlans([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
@@ -511,7 +519,7 @@ export function AppProvider({ children }) {
       toast(`${TIERS[item.rank].name} badge saved. Rewards: ${reviews.length - rewardQueue.length + 1}`);
     },
     updateProfile, uploadAvatar, removeAvatar,
-    signIn, signOut, createGoal, toggleTask, addTask, archiveGoal, deleteGoal, deleteTask, restoreGoal,
+    signIn, signInWithGoogle, signOut, createGoal, toggleTask, addTask, archiveGoal, deleteGoal, deleteTask, restoreGoal,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

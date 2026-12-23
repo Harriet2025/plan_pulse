@@ -31,6 +31,17 @@
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
+/* THE primary colour, one hue, three roles. Defined from the per-theme values below (and the app colours in
+   accents.css), so it follows light / dark and the colour picked in Settings:
+     primary        solid buttons and accents (white text on it: 7.9:1 light, 7.3:1 dark)
+     primary-hover  hover / pressed fill (white on it: 10.6:1 light)
+     primary-deep   a dark surface in the same hue, such as the sign-up panel (white on it: 14.2:1 light) */
+:root {
+  --primary: var(--btn);
+  --primary-hover: var(--rust-strong);
+  --primary-deep: var(--hero-from);
+}
+
 :root, :root[data-theme="light"] {
   --ivory: 246 247 249;       /* #F6F7F9 */
   --soft: 255 255 255;        /* #FFFFFF */
@@ -111,7 +122,8 @@
   }
   .field::placeholder { color: rgb(var(--faint)); }
   .field:hover { border-color: rgb(var(--faint) / .6); }
-  .field:focus { outline: none; border-color: rgb(var(--rust)); box-shadow: 0 0 0 3px rgb(var(--rust) / .15); }
+  /* A clear 2px ring in the primary colour (non-text contrast 3:1 or more against the page), not just a border tint */
+  .field:focus { outline: none; border-color: rgb(var(--primary)); box-shadow: 0 0 0 2px rgb(var(--primary) / .85); }
   .field:disabled { opacity: .6; cursor: not-allowed; }
   /* Stop the browser's blue autofill tint from clashing with the palette */
   .field:-webkit-autofill, .field:-webkit-autofill:focus {

@@ -7,8 +7,8 @@ Goal tracker with sub-task checklists, badges and confetti, history and analytic
 ## One-time setup
 
 1. `npm install`
-2. Create `.env.local` (git-ignored) with your project's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Only ever the browser-safe key: never put the service role key in a `NEXT_PUBLIC_` variable.
-3. For a new Supabase project, run `supabase/schema.sql`, then `supabase/jobs.sql`, then `supabase/weekly_planning.sql`, then `supabase/partner_sharing.sql`, then `supabase/together.sql` in the SQL Editor, and deploy `supabase/functions/notify` with **Verify JWT off** (the function checks each request itself). `jobs.sql` has the project's address in its cron job, so change that for a different project.
+2. Copy `.env.example` to `.env.local` (git-ignored) and fill in your project's `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` for Google sign-in, see below). Only ever the browser-safe key: never put the service role key in a `NEXT_PUBLIC_` variable.
+3. For a new Supabase project, run `supabase/schema.sql`, then `supabase/jobs.sql`, then `supabase/weekly_planning.sql`, then `supabase/partner_sharing.sql`, then `supabase/together.sql` (and the later parts in order, up to `supabase/google_sign_in.sql`) in the SQL Editor, and deploy `supabase/functions/notify` with **Verify JWT off** (the function checks each request itself). `jobs.sql` has the project's address in its cron job, so change that for a different project.
 
 ## Run it
 
@@ -44,6 +44,31 @@ AuraGoal is a Progressive Web App: on a phone, tablet or computer it can be inst
   - **Losing the connection:** a strip says you are offline, when the screen was last updated, and that changes can't be saved yet.
   - **Coming back:** when the connection returns, or the app is reopened after a while, the data is fetched fresh.
 - **Testing locally:** the service worker only caches the built app, so test with `npm run build` then `npx vite preview` (http://localhost:4173). Installing needs HTTPS or localhost, which Vercel provides.
+
+## Public pages
+
+Visitors see a preview page at `/` (with a working sample dashboard), the sign-up and sign-in form at `/start`
+(`/start?mode=signin` opens on Sign in), and `/terms`, `/privacy` and `/contact`. The legal pages hold **placeholder
+text marked DRAFT**: replace it with wording reviewed for your business before launch. `vercel.json` rewrites these
+paths to `index.html`.
+
+## Continue with Google
+
+The button is Google's own (Google Identity Services). The ID token it returns goes to Supabase Auth
+(`signInWithIdToken`), which verifies it server-side (Google's signature, the audience, expiry and a nonce), finds the
+account with that verified email or creates one, and starts the same session as an email sign-in. To switch it on:
+
+1. **Google Cloud Console** → APIs & Services → **OAuth consent screen**: set it up (app name, support email; scopes
+   `openid`, `email`, `profile`).
+2. **Credentials** → Create credentials → **OAuth client ID** → type **Web application**.
+   Under **Authorised JavaScript origins** add your site (for example `https://your-site.vercel.app` and any custom
+   domain), plus `http://localhost` and `http://localhost:5173` for development. No redirect URI is needed for this button.
+3. Put the client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (`.env.local`, and Vercel's environment variables, then redeploy).
+4. **Supabase** → Authentication → Sign In / Providers → **Google**: turn it on and add the same client ID under
+   **Client IDs** (the client secret is only needed for the redirect flow).
+5. Run `supabase/google_sign_in.sql`, so a new Google account is named from the person's first name.
+
+Without `NEXT_PUBLIC_GOOGLE_CLIENT_ID` the button is simply not shown.
 
 ## Forgotten passwords and email
 

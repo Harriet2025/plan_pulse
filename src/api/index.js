@@ -130,6 +130,21 @@ export async function login({ email, password }) {
   if (error) throw authError(error);
   return rpc('my_profile');
 }
+/**
+ * Signs in with the ID token from Google's "Continue with Google" button. Supabase Auth checks the token on its server
+ * (Google's signature, that its audience is one of our client IDs, that it has not expired, and the nonce), finds the
+ * account with that verified email or creates one, and starts the same kind of session as an email sign-in.
+ * `nonce` is the raw value whose SHA-256 was given to Google. Returns the user.
+ */
+export async function googleSignIn(idToken, nonce) {
+  const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce });
+  if (error) {
+    if (error.code === 'provider_disabled' || /not enabled|unsupported provider/i.test(error.message)) throw new Error('Google sign-in is not switched on yet. Use your email for now.');
+    if (/nonce|token|audience|expired|jwt/i.test(error.message)) throw new Error('Google could not confirm it was you. Try again.');
+    throw authError(error);
+  }
+  return rpc('my_profile');
+}
 export async function logout() {
   await supabase.auth.signOut({ scope: 'local' });
 }

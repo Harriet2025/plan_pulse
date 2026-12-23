@@ -7,7 +7,11 @@ import BottomNav from './components/BottomNav';
 import Dashboard from './components/Dashboard';
 import AppStatus from './components/AppStatus';
 import AuthScreen from './components/AuthScreen';
+import Landing from './components/public/Landing';
+import LegalPage from './components/public/LegalPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import { navigate, usePath } from './lib/route';
+import { readInvite } from './lib/utils';
 
 // The dashboard comes with the first download; everything else is its own small file, fetched quietly right after
 // sign-in (so opening a section stays instant) and kept by the browser between visits.
@@ -43,11 +47,21 @@ function PageLoading() {
 // The emailed reset link looks like  https://the-site/#reset=<token hash>, from the template in Supabase's Auth settings
 const readResetToken = () => /^#reset=([0-9a-f]{40,128})$/i.exec(window.location.hash)?.[1]?.toLowerCase() ?? null;
 
+// The public pages (/, /start, /terms, /privacy, /contact) for visitors; the app itself once signed in.
+//   /          the preview page for visitors, the dashboard for someone signed in
+//   /start     create an account or sign in (signed in already: back to /)
+//   /terms, /privacy, /contact   for everyone
+// A password-reset link (#reset=…) and a partner invite (#invite=…) open the sign-in form wherever they land.
+const LEGAL = ['/terms', '/privacy', '/contact'];
+
 export default function App() {
-  const { booted, user, view, goalPage, windDown, goalModal, lighten, rewardQueue, toastMsg, dismissToast, reflectGoal, nextOpen, focus, weekPlanOpen } = useApp();
+  const { booted, user } = useApp();
+  const path = usePath();
   const [resetToken, setResetToken] = useState(readResetToken);
   const finishReset = () => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setResetToken(null); };
+  useEffect(() => { if (booted && user && path === '/start' && !resetToken) navigate('/', { replace: true }); }, [booted, user, path, resetToken]);
 
+  if (LEGAL.includes(path)) return <LegalPage path={path} />;
   if (!booted) {
     return (
       <div className="fixed inset-0 grid place-items-center bg-ivory">
@@ -58,7 +72,11 @@ export default function App() {
       </div>
     );
   }
-  if (!user || resetToken) return <AuthScreen resetToken={resetToken} onResetDone={finishReset} />;
+  if (resetToken) return <AuthScreen resetToken={resetToken} onResetDone={finishReset} />;
+  if (!user) {
+    if (path === '/start' || readInvite()) return <AuthScreen />;
+    return <Landing />;
+  }
   return <SignedIn />;
 }
 

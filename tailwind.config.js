@@ -22,6 +22,8 @@ export default {
         panel: token('panel'),       // secondary surfaces
         raised: token('raised'),     // elevated surfaces
         oat: token('oat'),           // borders, dividers, progress tracks, quiet fills
+        // The one primary colour: solid buttons, its hover, and a deep surface in the same hue (see src/index.css)
+        primary: { DEFAULT: token('primary'), hover: token('primary-hover'), deep: token('primary-deep') },
         // primary: DEFAULT = accent and fills, strong = hover / selected fill, dark = the primary as text or an icon
         rust: { DEFAULT: token('rust'), strong: token('rust-strong'), dark: token('rust-dark') },
         blush: { DEFAULT: token('blush'), dark: token('blush-dark') },  // secondary accent; dark = as text or an icon
