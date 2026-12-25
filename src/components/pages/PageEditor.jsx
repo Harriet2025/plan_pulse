@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight, FileDown, FilePlus2, FileText, RotateCcw, Rows3, SmilePlus, Trash2, X } from 'lucide-react';
 import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
+import { clearDraft, readDraft, registerFlush, saveDraft } from '../../lib/drafts';
 import { blocksToMarkdown } from '../../lib/markdown';
 import { ancestors, nextPosition, pageTitle } from '../../lib/pages';
 import { cn } from '../../lib/utils';
@@ -14,13 +15,20 @@ import { TwoTapButton, cardShadow } from '../ui';
 // somewhere else first, nothing is overwritten and you choose what happens (docs/pages-phase-1.md, 6.1).
 // The editor runs with its fuller set (formatting, more block types, nesting); "Blocks" and "Document" are two
 // views of the same content, and the choice is saved with the page.
+// Until the server confirms a change, it is also kept as a local draft (src/lib/drafts.js), so a closed tab, a crash
+// or a lost connection loses nothing; reopening the page brings it back.
 
 /** "Saving…", "Saved", or what went wrong (the same wording as goal pages). */
-function SaveState({ state }) {
-  const text = { saving: 'Saving…', saved: 'Saved', dirty: 'Editing…', error: 'Not saved. Retrying when you edit again.' }[state];
+function SaveState({ state, draft }) {
+  const pending = state === 'dirty' || state === 'saving' || state === 'error';
+  let text = { saving: 'Saving…', saved: 'Saved', dirty: 'Editing…', error: 'Not saved yet. Kept on this device; it saves when you are back online.' }[state];
+  if (pending && draft === 'too-big') text = state === 'error' ? 'Not saved yet. Keep this tab open.' : `${text} This page is too big to keep a copy on this device, so keep this tab open until it says Saved.`;
+  else if (state === 'error' && draft === 'unavailable') text = 'Not saved yet. This browser can’t keep a copy, so keep this tab open.';
   if (!text) return null;
   return <span className={cn('text-xs', state === 'error' ? 'text-danger' : 'text-muted')} aria-live="polite">{text}</span>;
 }
+
+const PENDING = new Set(['dirty', 'saving', 'error', 'conflict']);
 
 const ActionButton = ({ icon: Icon, children, ...rest }) => (
   <button type="button" {...rest} className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-oat bg-soft px-3 py-1.5 text-sm font-semibold text-charcoal hover:border-rust disabled:opacity-50">
@@ -68,7 +76,8 @@ function Conflict({ onKeepMine, onUseNewer, onKeepBoth, busy }) {
 }
 
 export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, onRestored, onCopyMade }) {
-  const { openPage, closePage, toast } = useApp();
+  const { openPage, closePage, toast, user } = useApp();
+  const uid = user?.id;
   const [page, setPage] = useState(null);       // { title, icon, blocks, deleted_at, parent_id }
   const [missing, setMissing] = useState(false);
   const [state, setState] = useState('idle');   // idle | dirty | saving | saved | error | conflict
@@ -79,6 +88,12 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
   const stateRef = useRef(state);
   const titleRef = useRef(null);
   const focused = useRef(false);
+  const inflight = useRef(null);
+  const [draftState, setDraftState] = useState('ok');   // ok | too-big | unavailable
+  const draftTimer = useRef(null);
+  const lastDraft = useRef(0);
+  const onMetaRef = useRef(onMeta);
+  onMetaRef.current = onMeta;
   pageRef.current = page;
   stateRef.current = state;
 
@@ -95,14 +110,30 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     if (!page.title && !page.blocks.length && !page.deleted_at) titleRef.current?.focus();
   }, [page]);
 
-  const load = useCallback(async () => {
+  // Drops the local copy, including a write that is already scheduled
+  const dropDraft = useCallback(() => { clearTimeout(draftTimer.current); draftTimer.current = null; clearDraft(uid, id); }, [uid, id]);
+
+  // fresh: show the server copy and drop any local draft ("Use the newer copy", "Keep both")
+  const load = useCallback(async ({ fresh = false } = {}) => {
+    if (fresh) { stateRef.current = 'idle'; dropDraft(); }
     try {
       const p = await api.getPage(id);
       version.current = p.version;
+      const d = !p.deleted_at && readDraft(uid, id);
+      if (d) {
+        // Changes left from last time that the server never confirmed
+        setPage({ title: d.title, icon: d.icon, blocks: d.blocks, mode: d.mode, deleted_at: null, parent_id: p.parent_id });
+        onMetaRef.current(id, { title: d.title, icon: d.icon });
+        if (d.baseVersion === p.version) { setState('dirty'); toast('Brought back changes that had not been saved yet.'); }
+        else setState('conflict');   // the page moved on elsewhere: the usual three choices
+        return;
+      }
       setPage({ title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode, deleted_at: p.deleted_at, parent_id: p.parent_id });
       setState('idle');
-    } catch (e) { if (/no longer here/.test(e.message)) setMissing(true); else toast(e.message); }
-  }, [id, toast]);
+    } catch (e) {
+      if (/no longer here/.test(e.message)) { dropDraft(); setMissing(true); } else toast(e.message);
+    }
+  }, [id, uid, toast, dropDraft]);
   useEffect(() => { load(); }, [load]);
 
   const edit = (patch) => {
@@ -111,18 +142,61 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     setState((s) => (s === 'conflict' ? s : 'dirty'));
   };
 
+  // Keeps what the server has not confirmed yet on this device
+  const writeDraft = useCallback(() => {
+    clearTimeout(draftTimer.current); draftTimer.current = null;
+    const p = pageRef.current;
+    if (!p || p.deleted_at || !PENDING.has(stateRef.current)) return;
+    lastDraft.current = Date.now();
+    setDraftState(saveDraft(uid, id, { baseVersion: version.current, title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode }));
+  }, [uid, id]);
+
   const save = useCallback(async () => {
     const p = pageRef.current;
     if (!p || p.deleted_at || stateRef.current !== 'dirty') return;
-    setState('saving');
-    try {
-      const r = await api.savePage(id, { title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode }, version.current);
-      if (r.conflict) { setState('conflict'); return; }
-      version.current = r.version;
-      // Typing during the save leaves it dirty, and the next pause saves again
-      setState((s) => (s === 'saving' ? 'saved' : s));
-    } catch { setState('error'); }
-  }, [id]);
+    setState('saving'); stateRef.current = 'saving';
+    const run = (async () => {
+      try {
+        const r = await api.savePage(id, { title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode }, version.current);
+        if (r.conflict) { setState('conflict'); stateRef.current = 'conflict'; writeDraft(); return; }
+        version.current = r.version;
+        // Typing during the save leaves it dirty, and the next pause saves again (with a fresh draft)
+        if (stateRef.current === 'saving') dropDraft();
+        setState((s) => (s === 'saving' ? 'saved' : s));
+      } catch { setState('error'); stateRef.current = 'error'; writeDraft(); }
+    })();
+    inflight.current = run;
+    await run;
+  }, [id, writeDraft, dropDraft]);
+
+  // At most one draft write a second while changes are unconfirmed
+  useEffect(() => {
+    if (!PENDING.has(state) || state === 'saving' || draftTimer.current) return;
+    draftTimer.current = setTimeout(writeDraft, Math.max(0, 1000 - (Date.now() - lastDraft.current)));
+  }, [state, page, writeDraft]);
+  useEffect(() => () => { if (draftTimer.current) writeDraft(); }, [writeDraft]);   // leaving keeps the draft
+
+  // Back online: try again
+  useEffect(() => {
+    const online = () => { if (stateRef.current === 'error') setState('dirty'); };
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  }, []);
+
+  // Closing the tab with changes the server has not confirmed: keep the draft, and let the browser ask
+  useEffect(() => {
+    if (!PENDING.has(state)) return undefined;
+    const warn = (e) => { writeDraft(); e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [state, writeDraft]);
+
+  // Sign-out asks open pages to save first
+  useEffect(() => registerFlush(async () => {
+    if (PENDING.has(stateRef.current)) writeDraft();
+    if (stateRef.current === 'saving') await inflight.current;
+    if (stateRef.current === 'dirty' || stateRef.current === 'error') { stateRef.current = 'dirty'; await save(); }
+  }), [save, writeDraft]);
 
   useEffect(() => {
     if (state !== 'dirty') return undefined;
@@ -138,11 +212,12 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
       version.current = await api.overwritePage(id, page.title, page.blocks);
       const r = await api.savePage(id, { icon: page.icon, mode: page.mode }, version.current);   // not part of overwrite_page
       if (!r.conflict) version.current = r.version;
+      dropDraft();
       setState('saved');
     } catch (e) { toast(e.message); }
     setBusy(false);
   };
-  const useNewer = async () => { setBusy(true); await load(); setBusy(false); toast('Showing the newer copy.'); };
+  const useNewer = async () => { setBusy(true); await load({ fresh: true }); setBusy(false); toast('Showing the newer copy.'); };
   const keepBoth = async () => {
     setBusy(true);
     try {
@@ -151,7 +226,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
         title: `${pageTitle(page)} (my copy)`, icon: page.icon, blocks: page.blocks, mode: page.mode,
       });
       onCopyMade(copy);
-      await load();
+      await load({ fresh: true });
       toast('Your version is saved as a new page, next to this one.', { action: { label: 'Open it', onClick: () => openPage(copy.id) } });
     } catch (e) { toast(e.message); }
     setBusy(false);
@@ -201,7 +276,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
             ))}
             <span className="truncate px-1 font-semibold text-charcoal">{page ? pageTitle(page) : '…'}</span>
           </nav>
-          <SaveState state={state === 'conflict' ? null : state} />
+          <SaveState state={state === 'conflict' ? null : state} draft={draftState} />
         </div>
 
         <div className="relative mt-4">

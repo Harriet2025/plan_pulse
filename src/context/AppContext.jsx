@@ -6,6 +6,7 @@ import { pushFlag } from '../lib/push';
 import confetti from 'canvas-confetti';
 import { computeRewards } from '../lib/rewards';
 import { addDays, callName, daysUntil, fmtSpan, localDate, plansOn, readInvite } from '../lib/utils';
+import { clearDraft, clearUserDrafts, flushOpenEditors, listDrafts, tidyDrafts } from '../lib/drafts';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -180,7 +181,24 @@ export function AppProvider({ children }) {
     setView(invited ? 'partners' : 'active'); setActiveCat('all'); setSearch(''); setPrio('all');
     toast(`Welcome, ${callName(u)}.`);
   };
+  // Pages drafts (docs/pages-phase-1.md, 6.1): open pages save first; anything that still can't be saved (offline,
+  // or changed elsewhere) is only discarded if you agree. Returns false if you chose to stay signed in.
+  // Whoever signs in: other people's drafts on this device go, unread, and so do drafts older than 30 days
+  useEffect(() => { if (user?.id) tidyDrafts(user.id); }, [user?.id]);
   const signOut = async () => {
+    const uid = user?.id;
+    if (uid) {
+      await flushOpenEditors();
+      let left = 0;
+      for (const { pageId, draft } of listDrafts(uid)) {
+        try {
+          const r = await api.savePage(pageId, { title: draft.title, icon: draft.icon, blocks: draft.blocks, mode: draft.mode }, draft.baseVersion);
+          if (r.conflict) left += 1; else clearDraft(uid, pageId);
+        } catch { left += 1; }
+      }
+      if (left && !window.confirm(`${left === 1 ? '1 page has' : `${left} pages have`} changes that aren't saved. Sign out and discard them?`)) return false;
+      clearUserDrafts(uid);
+    }
     await api.logout();
     setUser(null); setGoals([]); setDayPlans([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
     setPageId(null); clearPageHash();

@@ -764,3 +764,45 @@ bordered square; code sits on a dark card with a label.
 
 **Left for later increments (as planned):** mentions and live goal/task blocks (4), images, bookmarks and sub-page
 blocks (4–5), keyboard drag on phones beyond the menu, and syntax colouring in code blocks.
+
+### Increment 3b: Local drafts, sign-out cleanup, leaving with unsaved changes (2026-12-25)
+
+Section 6.1, built as written.
+
+**What it does:**
+- **Local drafts.** Until the server confirms a change, the page keeps a copy in this browser under
+  `auragoal.pageDraft.<user id>.<page id>`: `{ baseVersion, title, icon, blocks, mode, editedAt }`. It is written at
+  most once a second and removed as soon as the save is confirmed.
+- **Offline.** A failed save says "Not saved yet. Kept on this device; it saves when you are back online." When the
+  browser comes back online it saves by itself.
+- **Reopening a page with a leftover draft.** If the draft started from the version the server still has, it is
+  brought back and saved ("Brought back changes that had not been saved yet."). If the page changed elsewhere, the
+  three-way choice appears (Keep mine, Use the newer copy, Keep both). Use the newer copy and Keep both discard the
+  draft; Keep mine removes it once saved.
+- **Too big or no storage.** A draft over 500 KB isn't kept; the page says to keep the tab open until it says Saved.
+  If the browser can't store anything, editing and saving still work, and a failed save says to keep the tab open.
+- **User isolation.** Only the signed-in user's keys are read. On sign-in, other users' drafts on this device are
+  deleted unread, and so are this user's drafts older than 30 days.
+- **Sign-out.** Open pages save first, then any remaining drafts are tried. If some still can't be saved, it asks
+  "1 page has changes that aren't saved. Sign out and discard them?". Cancel keeps you signed in; OK removes every
+  draft of that user. After sign-out, an editor closing in the same tab cannot write that user's draft back.
+- **Leaving.** Closing or reloading the tab while a change is unconfirmed keeps the draft and lets the browser ask
+  first.
+
+**Files:**
+- **New:** `src/lib/drafts.js` and `src/lib/drafts.test.js` (10 tests).
+- **Changed:** `src/components/pages/PageEditor.jsx`; `src/context/AppContext.jsx` (an extra step at the start of
+  `signOut`, and tidying drafts on sign-in; nothing else in sign-out changed); `scripts/shots/mock-api.js` (a switch
+  that lets a check script make saves fail, as if offline).
+
+**Tests:**
+- `npm test`: 93 passed.
+- **Browser (headless Chrome, sample-data build):** 17 draft checks passed: other users' drafts removed, no draft
+  after a confirmed save, offline draft with the right key and version, saving itself when back online, a reload
+  bringing an unsent change back and saving it, the three choices for a draft behind the server, an immediate choice
+  staying settled, and sign-out asking, cancelling and then removing every draft. The Pages (3a) and editor (2)
+  checks were run again and pass.
+- **Fixed along the way:** choosing "Use the newer copy" or "Keep both" within a second of a conflict could bring
+  the conflict back, because a scheduled draft write landed after the draft was discarded. Discarding now cancels
+  the scheduled write.
+- **Not yet checked:** a signed-in run on your real account, including turning the network off in the browser.

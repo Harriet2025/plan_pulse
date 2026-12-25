@@ -68,6 +68,7 @@ export async function createPage({ parent_id = null, position = 0, title = '', i
   const p = { ...P(++pageSeq, parent_id, position, title, icon, blocks), mode }; pages.push(p); return wait(listRow(p));
 }
 export async function savePage(id, fields, version) {
+  if (typeof window !== 'undefined' && window.__dayloMockOffline) { await wait(null); throw new Error('Failed to fetch'); }   // a check script can go "offline"
   const p = findPage(id);
   if (!p || p.deleted_at || p.version !== version) return wait({ conflict: true });
   Object.assign(p, fields, { version: p.version + 1, updated_at: now() });
