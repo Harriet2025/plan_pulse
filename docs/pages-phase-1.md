@@ -562,3 +562,30 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
   - Added separate storage permission tests.
   - Added the `pg_cron` check and fallback (2.8).
   - Increments 0 and 1 are detailed.
+
+## Implementation log
+
+### Increment 0: test tooling (2026-12-25)
+
+- **Added:** Vitest 2, jsdom and Testing Library, as development dependencies only. `npm test` runs the tests
+  once; `npm run test:watch` keeps re-running them while you work.
+- **`vitest.config.js`:** test settings only. `vite.config.js` and the app's build are unchanged; the main
+  bundle's file hash is the same as before.
+- **`src/components/BlockEditor.test.jsx`:** 26 tests of the current block format. They cover:
+  - the eight block types;
+  - `newBlock()`;
+  - loading saved notes of every type (including pinned blocks, ticked to-dos and progress logs) without
+    rewriting them;
+  - an empty page;
+  - an unknown block type;
+  - editing one block leaving the others exactly as saved;
+  - read-only mode;
+  - every Markdown shortcut, and the `/` menu;
+  - Enter and Backspace;
+  - the 300-block limit.
+- **`BlockEditor.jsx` was not changed.**
+- **Known:**
+  - `npm audit` reports advisories for Vitest 2 and its helpers (`vite-node`, `@vitest/mocker`, `tinypool`). They
+    affect the Vitest UI and dev servers, which we don't run. Fixing them needs Vitest 5, which needs a newer major
+    version of Vite, so it is a separate, later upgrade.
+  - The shipped app has no advisories (`npm audit --omit=dev`: 0).
