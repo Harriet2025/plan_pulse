@@ -34,7 +34,7 @@ The client side:
 
 ---
 
-## 2. Database changes (new migration `supabase/pages.sql`, part 10)
+## 2. Database changes (new migration `supabase/pages.sql`, part 11)
 
 Three new tables, one new bucket, a handful of functions. No existing table is altered.
 
@@ -589,3 +589,51 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
     affect the Vitest UI and dev servers, which we don't run. Fixing them needs Vitest 5, which needs a newer major
     version of Vite, so it is a separate, later upgrade.
   - The shipped app has no advisories (`npm audit --omit=dev`: 0).
+
+### Increment 1: database (applied to Supabase and tested 2026-12-25)
+
+**Results on the live project (PlanPulse):**
+
+- **pg_cron is installed and working.** `auragoal-worker` had 1,440 successful runs and 0 failures in the 24 hours
+  before. The nightly job `daylo-pages-cleanup` is now scheduled for 03:15 UTC.
+- **`pages.sql` applied** in one transaction. Checked afterwards: 3 tables, 26 functions, the `page-media` bucket,
+  4 storage policies and the cron job.
+- **`tests/pages_rls.sql`:** "All Pages database checks passed".
+- **`tests/pages_storage.sql`:** "All page-media storage checks passed".
+- **Failures are reported.** A deliberate `raise exception` in the same setup came back as an error, so a passing
+  run means every check ran.
+- **Nothing left behind.** Afterwards there were 0 test users, 0 pages, 0 test goals and 0 files.
+- **Supabase security advisor:** the only new items are the expected notice that signed-in users can call the page
+  functions. That is the same pattern as the existing functions, and each one checks `auth.uid()`. Anon can't call
+  any of them.
+- **The app is unchanged.** Nothing in the app uses these tables yet.
+
+**Files:**
+
+| File | What it is |
+|---|---|
+| `supabase/pages.sql` | Part 11, after `google_sign_in.sql`, which is part 10. It runs as one transaction, so it either completes or creates nothing |
+| `supabase/pages_down.sql` | Removes everything in part 11. The `page-media` bucket must be emptied in the dashboard first, because Supabase doesn't allow deleting files with SQL |
+| `supabase/tests/pages_rls.sql` | About 50 checks, rolled back at the end. They cover ownership, grants, loops, depth, versions and conflicts, link validation, backlinks, search, trash and nested recovery (including independent sub-pages), retention, and signed-out visitors |
+| `supabase/tests/pages_storage.sql` | Bucket settings and file-access rules for A, B and signed-out visitors, rolled back at the end |
+
+**Details settled while writing the SQL:**
+
+- **No delete grant on `pages`.** Pages only leave through `trash_page()` and `purge_page()`.
+- **Moving pages.** `move_page()` exists, and `parent_id` and `position` can also be updated directly. Both paths go
+  through the same trigger checks.
+- **New columns on `pages`:**
+  - `was_favourite` remembers a favourite while the page is in the trash.
+  - `orphaned` marks a trashed sub-page whose trashed parent was deleted for good. Restoring it reports
+    `parent-gone`.
+- **New functions:**
+  - `overwrite_page()` handles "Keep mine" by snapshotting the newer copy first.
+  - `pages_linking_to(type, id)` lists the pages that link to a goal, task, plan, day or page. `page_backlinks()`
+    uses it.
+- **Version retention:** the row-level policy hides versions older than 30 days immediately, so expired versions
+  never show even before the cleanup removes them.
+- **Search** uses the `simple` text configuration, which suits any language and matches the starts of words. Results
+  mark matches with `<<` and `>>`, and the app draws them as plain text.
+- **Known limitation, images of purged pages:** SQL can't delete files from Storage. The app will delete a page's
+  image folder when you delete it for good. Files from pages purged automatically after 30 days stay in the bucket.
+  A small server cleanup can be added later; until then they are private, and they count towards storage.
