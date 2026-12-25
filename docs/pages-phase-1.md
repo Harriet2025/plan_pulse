@@ -645,3 +645,72 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
 - **Known limitation, images of purged pages:** SQL can't delete files from Storage. The app will delete a page's
   image folder when you delete it for good. Files from pages purged automatically after 30 days stay in the bucket.
   A small server cleanup can be added later; until then they are private, and they count towards storage.
+
+### Order change (agreed 2026-12-25, decision V6 in `docs/daylo-product-vision.md`)
+
+Increment 3 (Pages core) is built before increment 2 (editor upgrade), so the Pages section is usable sooner. It uses
+the current block editor unchanged. Increment 3 is split into three smaller releases:
+
+- **3a:** the section and its basics.
+- **3b:** local drafts, sign-out cleanup and the unsaved-changes prompt (6.1).
+- **3c:** favourites, covers, drag to move, and recent pages.
+
+### Increment 3a: Pages section (2026-12-25)
+
+**What you can do:**
+- Open Pages from the sidebar (below Journal) or the phone bar.
+- Create pages, and pages inside pages (up to 12 levels).
+- Rename a page by typing its title; the list follows as you type.
+- Add or remove an emoji icon.
+- Write with the existing block editor. It autosaves 0.9 s after you stop, showing "Saving…" and then "Saved".
+- Follow the breadcrumbs to the pages above.
+- Move a page to the trash with a two-tap Delete. Its sub-pages go with it, and Undo is offered.
+- Restore pages from the Trash, or delete them for good.
+- Use `#page=<id>` links: they survive a reload, and Back and Forward work.
+
+**Conflicts (6.1):**
+- Every save carries the version it started from, so nothing is overwritten silently.
+- A save that loses to another device shows three choices:
+  - **Keep mine:** the newer copy is kept in the history first.
+  - **Use the newer copy.**
+  - **Keep both:** yours is saved as "… (my copy)".
+
+**Phone (11.1):**
+- The bottom bar is Home, Planner, Partners, Pages, Journal, Settings.
+- The Pages tab shows the list, and a page replaces it.
+- "← Pages" or tapping the tab again returns to the list.
+- Home shows a dot while tasks have slipped.
+
+**Deviation from 11.1:** the app has no separate phone menu to put Catch up in. On phones, Catch up stays reachable
+from the dashboard's Catch up card, which appears whenever something has slipped (the only time Catch up has content),
+and Home's dot points there. A top-bar button was tried and removed, because at 360 px it squeezed the section name
+to "Pa…". The desktop sidebar keeps Catch up unchanged.
+
+**Files:**
+- **New:**
+  - `src/components/pages/PagesView.jsx`: the list, tree, trash and empty state.
+  - `src/components/pages/PageEditor.jsx`: header, icon, title, autosave and conflicts.
+  - `src/lib/pages.js` and `src/lib/pages.test.js`: tree helpers, with 12 tests.
+- **Changed:**
+  - `src/api/index.js`: `listPages`, `getPage`, `createPage`, `savePage`, `overwritePage`, `trashPage`,
+    `restorePage`, `purgePage`.
+  - `src/context/AppContext.jsx`: `pageId`, `openPage`, `closePage`, `#page=` handling, cleared on sign-out.
+  - `src/App.jsx`, `Sidebar.jsx`, `ui.jsx` (section icon), `TopBar.jsx` (title): the section itself.
+  - `BottomNav.jsx`.
+  - `EmojiPicker.jsx`: an optional `placement="below"`. The chat is unchanged.
+  - `scripts/shots/mock-api.js`: an in-memory Pages backend for screenshots and browser checks.
+
+**Tests:**
+- `npm test`: 38 passed (26 editor-format tests and 12 tree tests).
+- **Browser:** 58 checks passed against the sample-data build in headless Chrome. They cover:
+  - every action above, and all three conflict choices;
+  - Back and Forward, and `#page` links;
+  - trash, Undo and delete for good;
+  - 360 px light and 390 px dark: tabs at least 44 px, no labels cut, no sideways scrolling;
+  - every other section still opening;
+  - no page errors.
+- **Live API:** the API recognises `pages` and its functions, and refuses signed-out visitors (`42501`).
+- **Not yet checked:** a signed-in run against your real account. I can't sign in for you. A checklist is in
+  the report.
+- **Fixed along the way:** the screenshot sample data had no `devices` list, which made Settings fail there. The
+  real app was not affected.

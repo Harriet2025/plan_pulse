@@ -20,6 +20,13 @@ function streakMessages(streak) {
   }).filter(Boolean);
 }
 
+/** The page id in the address (#page=12), or null. */
+const hashPage = () => { const m = /^#page=(\d{1,18})$/.exec(window.location.hash); return m ? Number(m[1]) : null; };
+const clearPageHash = () => {
+  if (hashPage() == null) return;
+  try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); } catch { /* ignore */ }
+};
+
 const NOTIFIED_KEY = 'auragoal.notified';
 const getNotified = () => { try { return new Set(JSON.parse(localStorage.getItem(NOTIFIED_KEY) || '[]')); } catch { return new Set(); } };
 const saveNotified = (s) => { try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...s].slice(-300))); } catch { /* ignore */ } };
@@ -43,7 +50,25 @@ export function AppProvider({ children }) {
   const [reviews, setReviews] = useState([]);  // every badge earned
 
   // A push about a partner's message opens the app at #partners, and an emailed invite at #invite=...
-  const [view, setView] = useState(() => (window.location.hash === '#partners' || readInvite() ? 'partners' : 'active'));
+  const [view, setView] = useState(() => (window.location.hash === '#partners' || readInvite() ? 'partners' : hashPage() ? 'pages' : 'active'));
+  // The open page in Pages, also in the address (#page=12), so Back, Forward, reload and bookmarks work
+  const [pageId, setPageId] = useState(hashPage);
+  const openPage = (id) => {
+    setGoalPage(null); setView('pages'); setPageId(id);
+    if (hashPage() !== id) { try { window.history.pushState({ dayloPage: id }, '', `#page=${id}`); } catch { /* ignore */ } }
+    window.scrollTo({ top: 0 });
+  };
+  /** Back to the page list (phones show the list and the page one at a time). */
+  const closePage = () => {
+    setPageId(null);
+    if (hashPage() != null) { try { window.history.pushState({ dayloList: true }, '', window.location.pathname + window.location.search); } catch { /* ignore */ } }
+  };
+  useEffect(() => {
+    const onPop = () => { const id = hashPage(); setPageId(id); if (id) setView('pages'); };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  useEffect(() => { if (view !== 'pages') { setPageId(null); clearPageHash(); } }, [view]);
   const [activeCat, setActiveCat] = useState('all');
   // The goals list shows one period at a time (WEEKLY / MONTHLY / YEARLY), never all mixed together. Remembered per device.
   const [horizonFilter, setHorizonState] = useState(() => {
@@ -158,6 +183,7 @@ export function AppProvider({ children }) {
   const signOut = async () => {
     await api.logout();
     setUser(null); setGoals([]); setDayPlans([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
+    setPageId(null); clearPageHash();
   };
 
   // ---- Profile. These throw, so the settings forms can show the server's message next to the field.
@@ -499,7 +525,7 @@ export function AppProvider({ children }) {
     openGoalEditor: (goal) => setGoalModal({ draft: { edit: goal } }),
     view, setView, activeCat, setActiveCat, horizonFilter, setHorizonFilter, search, setSearch, prio, setPrio,
     soundOn, setSoundOn, goalModal, openGoalModal: (draft = null) => setGoalModal({ draft }), closeGoalModal: () => setGoalModal(null),
-    freshId, focusReq, consumeFocus: () => setFocusReq(null), openGoal, goalPage, openGoalPage, closeGoalPage,
+    freshId, focusReq, consumeFocus: () => setFocusReq(null), openGoal, goalPage, openGoalPage, closeGoalPage, pageId, openPage, closePage,
     windDown, openWindDown: (horizon, key) => setWindDown({ horizon, key }), closeWindDown: () => setWindDown(null),
     lighten, openLighten: (date) => setLighten({ date }), closeLighten: () => setLighten(null),
     calendarFocus, consumeCalendarFocus: () => setCalendarFocus(null),

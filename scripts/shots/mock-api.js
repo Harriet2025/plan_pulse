@@ -21,7 +21,7 @@ export const getPartnerView = () => wait(db.partnerView);
 export const getMessages = () => wait({ messages: db.messages, chat_streak: db.partners.partners[0]?.chat_streak ?? null });
 export const getChatWallpaper = () => wait({ wallpaper: null, set_by: null });
 export const getGoalPage = (id) => wait(db.pages[id] ?? { blocks: [], updated_at: null });
-export const getNotifyConfig = () => wait({ push: false, email: true });
+export const getNotifyConfig = () => wait({ push: false, email: true, devices: [] });
 
 export async function setTaskDone(goalId, taskId, done) {
   const g = db.goals.find((x) => x.id === goalId);
@@ -33,6 +33,54 @@ export async function markDayPlan(id, date, state) {
   const p = db.dayPlans.find((x) => x.id === id);
   if (p) { if (state) p.marks[date] = state; else delete p.marks[date]; }
   return wait({ streak: null });
+}
+
+// Pages: a small in-memory copy of what supabase/pages.sql does (versions, trash entries, restore, purge), so the
+// screens can be tried and photographed without a database
+const now = () => new Date().toISOString();
+let pageSeq = 100;
+const P = (id, parent_id, position, title, icon, blocks = []) => ({ id, parent_id, position, title, icon, blocks, version: 1, deleted_at: null, deleted_with: null, is_favourite: false, updated_at: now() });
+const pages = [
+  P(1, null, 1, 'Catering business', '🍲', [
+    { id: 'c1', type: 'h', text: 'This month' }, { id: 'c2', type: 'todo', text: 'Price the jollof and waakye packs', done: true },
+    { id: 'c3', type: 'todo', text: 'Ask three offices about Friday lunch orders', done: false },
+    { id: 'c4', type: 'callout', text: 'Aim: 20 regular customers by March.' }]),
+  P(2, 1, 1, 'Menu and prices', '📋', [{ id: 'm1', type: 'bullet', text: 'Jollof with chicken: GH₵ 60' }, { id: 'm2', type: 'bullet', text: 'Waakye special: GH₵ 45' }]),
+  P(3, 1, 2, 'Suppliers', '🧺'),
+  P(4, null, 2, 'Semester 2 revision', '📚', [{ id: 's1', type: 'p', text: 'Two hours a day, hardest course first.' }]),
+  P(5, 4, 1, 'Data structures', null),
+  P(6, null, 3, 'Reading list', '📖'),
+];
+if (typeof window !== 'undefined') window.__dayloMockPages = pages;   // lets a check script act as "another device"
+const listRow = ({ blocks, version, ...rest }) => rest;
+const findPage = (id) => pages.find((p) => p.id === id);
+export const listPages = () => wait(pages.map(listRow));
+export async function getPage(id) { const p = findPage(id); if (!p) throw new Error('This page is no longer here.'); return wait(p); }
+export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [] } = {}) {
+  const p = P(++pageSeq, parent_id, position, title, icon, blocks); pages.push(p); return wait(listRow(p));
+}
+export async function savePage(id, fields, version) {
+  const p = findPage(id);
+  if (!p || p.deleted_at || p.version !== version) return wait({ conflict: true });
+  Object.assign(p, fields, { version: p.version + 1, updated_at: now() });
+  return wait({ version: p.version, updated_at: p.updated_at });
+}
+export async function overwritePage(id, title, blocks) { const p = findPage(id); Object.assign(p, { title, blocks, version: p.version + 1 }); return wait(p.version); }
+const branch = (id) => [id, ...pages.filter((c) => c.parent_id === id && !c.deleted_at).flatMap((c) => branch(c.id))];
+export async function trashPage(id) {
+  const ids = branch(id); const at = now();
+  ids.forEach((x) => Object.assign(findPage(x), { deleted_at: at, deleted_with: id }));
+  return wait(ids.length);
+}
+export async function restorePage(id) {
+  const p = findPage(id); const entry = p.deleted_with ?? id; let n = 0;
+  pages.forEach((x) => { if (x.deleted_with === entry) { x.deleted_at = null; x.deleted_with = null; n += 1; } });
+  return wait({ restored: n, placement: 'original' });
+}
+export async function purgePage(id) {
+  const gone = pages.filter((x) => x.deleted_with === id).map((x) => x.id);
+  gone.forEach((g) => pages.splice(pages.findIndex((x) => x.id === g), 1));
+  return wait(gone.length);
 }
 
 // Everything else changes nothing

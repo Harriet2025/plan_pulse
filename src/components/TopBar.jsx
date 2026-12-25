@@ -6,7 +6,7 @@ import { useTheme } from '../lib/theme';
 import NotifList, { useNotifCount } from './NotifList';
 import { SectionIcon, StreakFlame } from './ui';
 
-const TITLES = { active: 'Dashboard', planner: 'Planner', partners: 'Partners', journal: 'Journal', calendar: 'Calendar', catchup: 'Catch up', categories: 'Categories', history: 'History & Analytics', settings: 'Settings' };
+const TITLES = { active: 'Dashboard', planner: 'Planner', partners: 'Partners', journal: 'Journal', calendar: 'Calendar', catchup: 'Catch up', categories: 'Categories', history: 'History & Analytics', settings: 'Settings', pages: 'Pages' };
 const iconBtn = 'relative grid h-9 w-9 place-items-center rounded-md border border-oat bg-soft text-muted hover:bg-panel hover:text-charcoal';
 
 function NotificationBell() {

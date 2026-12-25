@@ -646,6 +646,64 @@ export async function saveGoalPage(goalId, fields) {
   return ins.data;
 }
 
+// ---- Pages (supabase/pages.sql) -------------------------------------------
+// Your own nested pages. Content uses the same block format as goal pages. Saving sends the version it started
+// from, so an edit made on another device is never overwritten without asking.
+
+const PAGE_LIST = 'id, parent_id, position, title, icon, is_favourite, deleted_at, deleted_with, updated_at';
+const PAGE_FULL = 'id, parent_id, position, title, icon, blocks, version, deleted_at, deleted_with, updated_at';
+const pageErr = (error, status) => (/relation "?public\.pages|Could not find the table|page_refs|page_versions/i.test(error?.message ?? '') ? new PagesNotReady() : toError(error, status));
+async function pq(query) {
+  const { data, error, status } = await query;
+  if (error) throw pageErr(error, status);
+  return data;
+}
+
+/** Every one of your pages (live and in the trash), without their content: for the tree and the trash. */
+export async function listPages() {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await pq(supabase.from('pages').select(PAGE_LIST).order('id').range(from, from + 999));
+    rows.push(...page);
+    if (page.length < 1000) return rows;
+  }
+}
+
+/** One page with its content and version. */
+export async function getPage(id) {
+  const p = await pq(supabase.from('pages').select(PAGE_FULL).eq('id', id).maybeSingle());
+  if (!p) throw new Error('This page is no longer here.');
+  return { ...p, blocks: Array.isArray(p.blocks) ? p.blocks : [] };
+}
+
+/** A new page: { parent_id?, position, title?, icon?, blocks? }. Returns its list row. */
+export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [] } = {}) {
+  return pq(supabase.from('pages').insert({ parent_id, position, title: title.slice(0, 255), icon, blocks }).select(PAGE_LIST).single());
+}
+
+/**
+ * Saves { title?, icon?, blocks? } if the page is still at `version`. Returns { version, updated_at }, or
+ * { conflict: true } when it was changed somewhere else first (or moved to the trash).
+ */
+export async function savePage(id, fields, version) {
+  const changes = {};
+  if ('title' in fields) changes.title = String(fields.title ?? '').slice(0, 255);
+  if ('icon' in fields) changes.icon = fields.icon || null;
+  if ('blocks' in fields) changes.blocks = fields.blocks;
+  const rows = await pq(supabase.from('pages').update(changes).eq('id', id).eq('version', version).select('version, updated_at'));
+  return rows?.length ? rows[0] : { conflict: true };
+}
+
+const pagesRpc = (name, args) => pq(supabase.rpc(name, args));
+/** "Keep mine" after a conflict: the newer copy is kept in the history first. Returns the new version. */
+export const overwritePage = (id, title, blocks) => pagesRpc('overwrite_page', { p_id: id, p_title: title, p_blocks: blocks });
+/** Moves a page and its sub-pages to the trash. Returns how many pages went. */
+export const trashPage = (id) => pagesRpc('trash_page', { p_id: id });
+/** Brings a page back from the trash: { restored, placement: 'original' | 'top-level' | 'parent-gone' }. */
+export const restorePage = (id, withParent = true) => pagesRpc('restore_page', { p_id: id, p_with_parent: withParent });
+/** Deletes a trash entry for good. Returns how many pages were deleted. */
+export const purgePage = (id) => pagesRpc('purge_page', { p_id: id });
+
 const pageRpc = async (name, args) => {
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw pagesMissing(error) ? new PagesNotReady() : new Error(error.message || 'Something went wrong. Try again.');

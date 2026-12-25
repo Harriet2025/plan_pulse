@@ -16,8 +16,8 @@ const GROUPS = [
 const RECENT_KEY = 'auragoal.recentEmoji';
 const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').slice(0, 24); } catch { return []; } };
 
-/** A panel of emojis that opens above the message box. onPick(emoji) inserts it; onClose closes. */
-export default function EmojiPicker({ onPick, onClose }) {
+/** A panel of emojis that opens above the message box (placement="below" for a page's icon). onPick(emoji) inserts it; onClose closes. */
+export default function EmojiPicker({ onPick, onClose, placement = 'above' }) {
   const [recent, setRecent] = useState(readRecent);
   const [tab, setTab] = useState(() => (readRecent().length ? 'Recent' : GROUPS[0].name));
   const ref = useRef(null);
@@ -41,7 +41,7 @@ export default function EmojiPicker({ onPick, onClose }) {
 
   return (
     <motion.div ref={ref} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}
-      className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-2xl border border-oat bg-soft p-2 shadow-xl sm:right-auto sm:w-[22rem]" role="dialog" aria-label="Emojis">
+      className={cn('absolute left-0 right-0 z-30 rounded-2xl border border-oat bg-soft p-2 shadow-xl sm:right-auto sm:w-[22rem]', placement === 'below' ? 'top-full mt-2' : 'bottom-full mb-2')} role="dialog" aria-label="Emojis">
       <div className="flex gap-0.5 overflow-x-auto border-b border-oat pb-1.5 no-scrollbar" role="tablist" aria-label="Emoji groups">
         {tabs.map((t) => (
           <button key={t.name} type="button" role="tab" aria-selected={shown.name === t.name} aria-label={t.name} title={t.name} onClick={() => setTab(t.name)}
