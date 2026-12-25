@@ -263,19 +263,22 @@ export async function avatarUrl(user) {
 
 /** The signed-in user's profile, every goal (newest first), every day plan and every badge earned. */
 export async function snapshot() {
-  const [user, goals, dayPlans, categories, journal, reviews] = await Promise.all([
+  const [user, goals, dayPlans, categories, journal, reviews, events] = await Promise.all([
     rpc('my_profile'),
     all(() => supabase.from('goals').select(GOAL_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('day_plans').select(PLAN_COLUMNS).order('plan_date').order('start_time', { nullsFirst: false }).order('id')),
     fetchCategories(),
     all(() => supabase.from('journal_entries').select('*').order('entry_date', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('reviews').select('id, goal_id, completion_percentage, reward_badge_tier, reviewed_at, goals(title)').neq('reward_badge_tier', 'NONE').order('id', { ascending: false })),
+    // Calendar events (supabase/calendar_events.sql). If that part isn't set up yet, the rest still loads
+    all(() => supabase.from('calendar_events').select(EVENT_COLUMNS).order('starts_on').order('id')).catch(() => []),
   ]);
   if (!user) throw Object.assign(new Error('Please sign in to continue.'), { auth: true });
   return {
     user,
     goals: goals.map(fromGoal),
     dayPlans: dayPlans.map(fromDayPlan),
+    events: events.map(fromEvent),
     categories,   // built-in plus the user's own: [{ id, name, color, personal }]
     journal: journal.map(fromEntry),
     reviews: reviews.map((r) => ({
@@ -283,6 +286,30 @@ export async function snapshot() {
       pct: Number(r.completion_percentage), reviewed_at: r.reviewed_at,
     })),
   };
+}
+
+// ---- Calendar events (supabase/calendar_events.sql) --------------------
+
+const EVENT_COLUMNS = 'id, title, starts_on, ends_on, start_time, end_time, repeat_rule, repeat_until, category_id, location, notes, remind_min';
+const fromEvent = (e) => ({
+  id: e.id, title: e.title, start: e.starts_on, end: e.ends_on, startTime: e.start_time ? e.start_time.slice(0, 5) : null,
+  endTime: e.end_time ? e.end_time.slice(0, 5) : null, repeat: e.repeat_rule, until: e.repeat_until, categoryId: e.category_id,
+  location: e.location, notes: e.notes, remind: e.remind_min,
+});
+const eventColumns = (f) => ({
+  title: String(f.title ?? '').trim(), starts_on: f.start, ends_on: f.end ?? f.start, start_time: f.startTime || null, end_time: f.endTime || null,
+  repeat_rule: f.repeat ?? 'NONE', repeat_until: f.until || null, category_id: f.categoryId ?? null, location: f.location || null,
+  notes: f.notes || null, remind_min: f.remind ?? null,
+});
+/** { title, start, end, startTime, endTime, repeat, until, categoryId, location, notes, remind }. Returns the event. */
+export async function createEvent(fields) {
+  return fromEvent(await q(supabase.from('calendar_events').insert(eventColumns(fields)).select(EVENT_COLUMNS).single()));
+}
+export async function updateEvent(id, fields) {
+  return fromEvent(await q(supabase.from('calendar_events').update(eventColumns(fields)).eq('id', id).select(EVENT_COLUMNS).single()));
+}
+export async function deleteEvent(id) {
+  await q(supabase.from('calendar_events').delete().eq('id', id));
 }
 
 // ---- Goals -------------------------------------------------------------

@@ -109,7 +109,7 @@ if (want('next') || want('focus')) {
     return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`));
 }
 
-for (const [label, name] of [['/^Catch up/', 'catchup'], ['/^History/', 'history'], ['/^Partners/', 'partners'], ['/^Journal$/', 'journal'], ['/^Calendar$/', 'calendar']]) {
+for (const [label, name] of [['/^Catch up/', 'catchup'], ['/^History/', 'history'], ['/^Partners/', 'partners'], ['/^Journal$/', 'journal']]) {   // calendar: see below
   if (!want(name)) continue;
   await open(); await click(label); await sleep(800);
   await save(name, MAIN);
@@ -199,6 +199,22 @@ if (want('habits')) {
   await click('/^Tick off Drink 8 glasses of water for today/'); await sleep(300);   // the morning's first tick
   await js(`document.activeElement?.blur()`);
   await save('habits', MAIN);
+}
+
+// Calendar: this week's time grid with events, plans and habits together; and the year at a glance
+if (want('calendar')) {
+  await open(); await click('/^Calendar$/'); await sleep(900);
+  await click('/^Week$/'); await sleep(900);
+  await js(`document.activeElement?.blur()`);
+  await save('calendar', MAIN);
+}
+if (want('calendar-year')) {
+  await open(); await click('/^Calendar$/'); await sleep(900);
+  await click('/^Year$/'); await sleep(900);
+  // Only the busy second half of the year, for the picture (the sample data is around November)
+  await js(`['January', 'February', 'March', 'April', 'May', 'June'].forEach((m) => { document.querySelector('button[aria-label="Open ' + m + ' 2026"]').parentElement.style.display = 'none'; })`); await sleep(400);
+  await js(`document.activeElement?.blur()`);
+  await save('calendar-year', MAIN);
 }
 
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,

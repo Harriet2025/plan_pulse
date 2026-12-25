@@ -7,6 +7,8 @@ import { cardShadow } from './ui';
 // A one-time banner near the top of the Dashboard when Daylo gains something new. Newest first; each one shows until
 // you try it or dismiss it, then the next unseen one (if any) takes its place.
 const NEWS = [
+  { key: 'auragoal.seen.calendar', title: 'New: one calendar', view: 'calendar',
+    text: 'See your year, month, week or day with events, plans, habits and goal deadlines together. Add lectures, birthdays and trips, with reminders.' },
   { key: 'auragoal.seen.habits', title: 'New: Habits', view: 'habits',
     text: 'Track habits every day, on chosen days, or a few times a week. Tick them off, grow streaks, and see your last 12 weeks at a glance.' },
   { key: 'auragoal.seen.pagesEditor', title: 'New in Pages', view: 'pages',

@@ -689,10 +689,44 @@ function HabitsSection() {
   );
 }
 
+// ---- Calendar -------------------------------------------------------------------------------------------------------
+
+const CAL_POINTS = [
+  ['Year, month, week or day', 'Zoom out to the whole year, or in to the hour. Press Y, M, W or D to switch, and the arrow keys to move.'],
+  ['Everything in one place', 'Your events, day plans, habits and goal deadlines on one calendar, each in its own colour. Turn any of them off.'],
+  ['Events that fit real life', 'Lectures every week, services every Sunday, birthdays every year, trips over several days, all-day or at a time.'],
+  ['Click a time to add it', 'Click an empty slot in the week or day and the event starts right there. Overlaps sit side by side.'],
+  ['A nudge before it starts', 'Choose a reminder from when it starts to a day before. Coming events also wait in your bell and on your Dashboard.'],
+];
+
+function CalendarSection() {
+  return (
+    <section id="calendar" aria-labelledby="calendarTitle" className="canvas scroll-mt-16 overflow-hidden py-24 md:py-32">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Calendar</p>
+          <h2 id="calendarTitle" className={cn(h2, 'mt-3')}>Your whole year, <Underlined>down to the hour</Underlined>.</h2>
+          <p className={cn(lead, 'mt-5')}>One calendar for the things you go to and the things you do. See how a busy week fits together, or step back and see the whole year at once.</p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
+          <Reveal className="relative pb-10">
+            <Screen src="/shots/calendar.webp" alt="Daylo's calendar in week view: lectures, a call and plans placed by the hour across the week, habits and goal deadlines in the all-day row, and a red line at the time now." />
+            <Screen src="/shots/calendar-year.webp" alt="The same calendar in year view: twelve small months, with busier days shaded darker." className="absolute -bottom-2 right-2 w-[52%] max-w-sm sm:right-6" />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <ul className="space-y-5">
+              {CAL_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ---- Coming next: modules being built, clearly marked as not here yet ---------------------------------------------
 
 const NEXT = [
-  ['One calendar', 'Month, week and day views of your plans, deadlines and events, with filters.'],
   ['Projects', 'Milestones, subtasks, statuses and what depends on what, built on the goals you already have.'],
   ['Money', 'Income, spending, budgets and savings goals, with a simple monthly summary.'],
   ['Content planner', 'Ideas, scripts, a posting calendar and how each post did, for creators and small businesses.'],
@@ -707,7 +741,7 @@ function ComingNext() {
           <h2 id="nextTitle" className={h2}>Coming next to Daylo.</h2>
           <p className={cn(lead, 'mt-4')}>These are being built now. They will join your account as they are ready, at no extra cost.</p>
         </Reveal>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {NEXT.map(([t, b], i) => (
             <Reveal key={t} delay={0.04 * i} className="rounded-3xl border border-black/[.07] bg-[#F7F9FD] p-6">
               <span className="inline-flex rounded-full bg-[#EAF0FC] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#1466D8]">Coming soon</span>
@@ -890,6 +924,7 @@ export default function Landing() {
         <Moments />
         <PagesSection />
         <HabitsSection />
+        <CalendarSection />
         <Evening />
         <Partners />
         <Progress />

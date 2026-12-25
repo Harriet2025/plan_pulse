@@ -134,7 +134,7 @@ Only accepted partners can read a chat, see shared goals or load each other's ph
 
 ## Calendar
 
-The **Calendar** page shows goals on the day they end and day plans on every day they happen. Pick a day to see its agenda or open it in the Planner. Archived goals are not shown.
+The **Calendar** shows your **events**, day plans, habits and goal deadlines together, by **year, month, week or day** (keys T, Y, M, W, D, ← →, N). Events can be all-day or timed, last several days, and repeat weekly, monthly or yearly, with a place, notes, a category and a reminder; they are in `supabase/calendar_events.sql` (part 13). Filter by kind or category; click an empty slot in the week or day to add an event there. The Dashboard's **Coming up** card lists the next 7 days. Details in `docs/calendar.md`.
 
 ## Catch up, rest days and streak freezes
 
@@ -221,6 +221,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/weekly_planning.sql` | The weekly planning ritual: planning day, focus goals, and day plans linked to a goal's plans |
 | `supabase/partner_sharing.sql` | Every goal private until shared: which partner sees which goal (`goal_shares`) |
 | `supabase/together.sql` | Shared goals two partners own, and the weekly challenge |
+| `supabase/calendar_events.sql` | Calendar events (undo: `calendar_events_down.sql`, tests: `tests/calendar_events.sql`) |
 | `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |
 | `public/sw.js` | The service worker: offline page, and showing push notifications |

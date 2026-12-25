@@ -87,7 +87,24 @@ export function sample() {
     my_shares: { goals: [1], day_plans: true }, their_shares: { goals: [], day_plans: true }, nickname: null, wallpaper: null,
   }] };
 
+  // Calendar events (supabase/calendar_events.sql): lectures, church, a birthday, a trip, exam week
+  let eid = 700;
+  const ev = (f) => ({ id: ++eid, startTime: null, endTime: null, repeat: 'NONE', until: null, categoryId: null, location: null, notes: null, remind: null, ...f, end: f.end ?? f.start });
+  const events = [
+    ev({ title: 'Statistics lecture', start: day(-9), startTime: '10:30', endTime: '12:30', repeat: 'WEEKLY', categoryId: 1, location: 'Great Hall', remind: 15 }),
+    ev({ title: 'Auditing tutorial', start: day(-8), startTime: '13:00', endTime: '14:00', repeat: 'WEEKLY', categoryId: 1, location: 'Room 12' }),
+    ev({ title: 'Call with packaging supplier', start: today, startTime: '14:30', endTime: '15:15', categoryId: 2 }),
+    ev({ title: 'Dentist', start: day(1), startTime: '09:00', endTime: '09:45', categoryId: 10, location: 'Ridge clinic', remind: 60 }),
+    ev({ title: 'Sunday service', start: day(4), startTime: '09:00', endTime: '11:30', repeat: 'WEEKLY', categoryId: 3 }),
+    ev({ title: 'Kofi\u2019s birthday', start: '2001-11-14', repeat: 'YEARLY', categoryId: 11 }),
+    ev({ title: 'Trip to Cape Coast', start: day(16), end: day(18), categoryId: 8 }),
+    ev({ title: 'Exam week', start: day(26), end: day(30), categoryId: 1 }),
+    ev({ title: 'Independence Day', start: '1957-03-06', repeat: 'YEARLY' }),
+    ev({ title: 'Mum\u2019s birthday', start: '1970-07-21', repeat: 'YEARLY', categoryId: 11 }),
+  ];
+
   return {
+    events,
     user: { id: 'ama', email: 'ama@example.com', display_name: 'Ama Mensah', nickname: 'Ama', avatar_v: null,
       streak_count: 12, best_streak: 18, streak_freezes: 1, rest_days: [7], last_active: today, streak_active_today: true,
       streak_protected: false, rest_today: false, daily_capacity_min: 420, digest_enabled: true, digest_time: '07:00',

@@ -13,7 +13,7 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
@@ -74,7 +74,7 @@ export function PublicHeader({ minimal = false }) {
         <Link to="/" aria-label={`${APP_NAME} home`} className="rounded-md"><Logo /></Link>
         {!minimal && (
           <>
-            <nav aria-label="Sections" className="hidden items-center lg:flex">
+            <nav aria-label="Sections" className="hidden items-center xl:flex">
               {SECTIONS.map(([id, label]) => (
                 <SectionLink key={id} id={id} aria-current={current === id ? 'location' : undefined}
                   className={cn('relative whitespace-nowrap rounded-full px-2 py-2 text-sm transition-colors xl:px-3', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
@@ -91,7 +91,7 @@ export function PublicHeader({ minimal = false }) {
               <Link to="/start?mode=signin" className="hidden rounded-full px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-white sm:inline-flex">Sign in</Link>
               <Link to="/start" className={primaryBtn}>Get started</Link>
               <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="siteMenu" aria-label={open ? 'Close menu' : 'Open menu'}
-                className="grid h-10 w-10 place-items-center rounded-full text-charcoal hover:bg-white lg:hidden">
+                className="grid h-10 w-10 place-items-center rounded-full text-charcoal hover:bg-white xl:hidden">
                 {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
               </button>
             </div>
@@ -101,7 +101,7 @@ export function PublicHeader({ minimal = false }) {
       <AnimatePresence>
         {open && (
           <motion.nav id="siteMenu" aria-label="Menu" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }} className="overflow-hidden border-t border-[#0E1E4E]/[.08] lg:hidden">
+            transition={{ duration: 0.25 }} className="overflow-hidden border-t border-[#0E1E4E]/[.08] xl:hidden">
             <ul className="mx-auto max-w-6xl px-5 py-3 sm:px-6">
               {SECTIONS.map(([id, label]) => (
                 <li key={id}>

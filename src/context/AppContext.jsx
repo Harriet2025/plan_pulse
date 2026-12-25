@@ -5,6 +5,7 @@ import { playSound, setSoundEnabled } from '../lib/sound';
 import { pushFlag } from '../lib/push';
 import confetti from 'canvas-confetti';
 import { computeRewards } from '../lib/rewards';
+import { eventReminders, eventsOn } from '../lib/calendar';
 import { addDays, callName, daysUntil, fmtSpan, localDate, plansOn, readInvite } from '../lib/utils';
 import { clearDraft, clearUserDrafts, flushOpenEditors, listDrafts, tidyDrafts } from '../lib/drafts';
 
@@ -36,6 +37,7 @@ export function AppProvider({ children }) {
   const [booted, setBooted] = useState(false);
   const [user, setUser] = useState(null);
   const [goals, setGoals] = useState([]);      // every goal the user has, any status
+  const [events, setEvents] = useState([]);   // calendar events (src/lib/calendar.js)
   const [dayPlans, setDayPlans] = useState([]); // the user's day plans (stand-alone, can repeat), with done / skipped days
   const [categories, setCategories] = useState(CATEGORIES);   // built-in plus the user's own (from the server)
   const [journal, setJournal] = useState([]);    // private notes and reflections
@@ -116,7 +118,7 @@ export function AppProvider({ children }) {
   // ---- Data
   const refresh = useCallback(async () => {
     const s = await api.snapshot();
-    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setReviews(s.reviews); setJournal(s.journal);
+    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setReviews(s.reviews); setJournal(s.journal);
     setSyncedAt(new Date());   // when the data on screen was last fetched (shown while offline)
     // Built-in categories keep the palette's colours (src/lib/constants.js); personal ones use the colour the user picked
     if (s.categories) setCategories(s.categories.map((c) => (c.personal ? c : { ...c, color: CATEGORIES.find((k) => k.id === c.id)?.color ?? c.color })));
@@ -200,7 +202,7 @@ export function AppProvider({ children }) {
       clearUserDrafts(uid);
     }
     await api.logout();
-    setUser(null); setGoals([]); setDayPlans([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
+    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
     setPageId(null); clearPageHash();
   };
 
@@ -285,6 +287,10 @@ export function AppProvider({ children }) {
     return true;
   });
   const deleteDayPlan = (id, message = 'Plan deleted.') => run(async () => { await api.deleteDayPlan(id); await refresh(); toast(message); return true; });
+  // ---- Calendar events. Each returns true when it worked.
+  const addEvent = (fields) => run(async () => { await api.createEvent(fields); await refresh(); toast('Added to your calendar.'); return true; });
+  const editEvent = (id, fields) => run(async () => { await api.updateEvent(id, fields); await refresh(); toast('Event updated.'); return true; });
+  const deleteEvent = (id) => run(async () => { await api.deleteEvent(id); await refresh(); toast('Event deleted.'); return true; });
   /** Saves the weekly planning ritual: focus goals and their plans' days. */
   const planWeek = (monday, focus, plans) => run(async () => {
     const n = await api.planWeek(monday, focus, plans);
@@ -502,13 +508,21 @@ export function AppProvider({ children }) {
       .map((g) => ({ goal_id: g.id, title: g.title, due_date: g.due_date, days_left: daysUntil(g.due_date) }))
       .filter((x) => x.days_left <= 3)
       .sort((x, y) => x.days_left - y.days_left);
+    // Events in the next three days, and event reminders whose time has come (in the last 15 minutes)
+    const upcomingEvents = [0, 1, 2].flatMap((n) => {
+      const key = localDate(addDays(now, n));
+      return eventsOn(events, key).filter((o) => o.first && (o.allDay || new Date(`${key}T${o.ev.startTime}`) > now))
+        .map((o) => ({ id: `ev${o.ev.id}@${key}`, title: o.ev.title, key, time: o.ev.startTime, location: o.ev.location }));
+    });
     return {
+      events: upcomingEvents,
+      eventAlerts: eventReminders(events, new Date(now.getTime() - 15 * 60000), now),
       due: timed.filter((r) => r.key === today && r.at <= now),   // started and not ticked off yet
       soon: timed.filter((r) => r.at > now),
       urgent: deadlines.filter((x) => x.days_left <= 1),
       later: deadlines.filter((x) => x.days_left > 1),
     };
-  }, [goals, dayPlans, now]);
+  }, [goals, dayPlans, events, now]);
 
   // Alert once per reminder (remembered in this browser) when its time arrives
   const alerted = useRef(false);
@@ -517,6 +531,18 @@ export function AppProvider({ children }) {
     const seen = getNotified();
     // Only plans that started in the last 15 minutes: opening the app in the evening does not ring for the morning
     const fresh = notif.due.filter((r) => now - r.at < 15 * 60000 && !seen.has(r.id));
+    // Event reminders only show here, while Daylo is open (the server's pushes cover plans)
+    const evFresh = notif.eventAlerts.filter((r) => !seen.has(r.id));
+    if (evFresh.length) {
+      evFresh.forEach((r) => seen.add(r.id));
+      saveNotified(seen);
+      playSound('bell');
+      const when = (r) => (r.startAt <= now ? 'now' : `at ${r.startAt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`);
+      toast(evFresh.length === 1 ? `Coming up: ${evFresh[0].title}, ${when(evFresh[0])}` : `${evFresh.length} events are coming up`);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        evFresh.slice(0, 3).forEach((r) => { try { new Notification(r.title, { body: `Starts ${when(r)} · Daylo` }); } catch { /* ignore */ } });
+      }
+    }
     if (!fresh.length) return;
     fresh.forEach((r) => seen.add(r.id));
     saveNotified(seen);
@@ -526,7 +552,7 @@ export function AppProvider({ children }) {
     if ('Notification' in window && Notification.permission === 'granted' && !pushFlag.get()) {
       fresh.slice(0, 3).forEach((r) => { try { new Notification(r.title, { body: `${r.span} · Daylo` }); } catch { /* ignore */ } });
     }
-  }, [notif.due, user, toast]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [notif.due, notif.eventAlerts, user, toast]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openGoal = (id) => {
     const goal = activeGoals.find((g) => g.id === id);
@@ -553,6 +579,7 @@ export function AppProvider({ children }) {
     openDay: (key) => { setPlannerAt({ horizon: 'DAILY', key }); setView('planner'); },
     partners, refreshPartners, setPartners, partnerAction, unreadTotal, sharedGoals, refreshShared, partnerOpen,
     openPartner: (id, tab = 'chat') => { setPartnerOpen({ id, tab }); setView('partners'); }, consumePartnerOpen: () => setPartnerOpen(null), shareGoal, markTeamPlan,
+    events, addEvent, editEvent, deleteEvent,
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),
     activeGoals, visibleGoals, rewardsTotal, rewards, notif, now, slipped, rescheduleItems,

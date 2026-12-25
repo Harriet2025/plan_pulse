@@ -12,7 +12,7 @@ export const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏', '🔥'];
 export const chatMediaUrl = (m) => m.url;
 
 export const getCurrentUser = () => wait(db.user);
-export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, categories: db.categories, journal: db.journal, reviews: db.reviews });
+export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, categories: db.categories, journal: db.journal, reviews: db.reviews });
 export const updateProfile = () => wait(db.user);
 export const avatarUrl = async (u) => db.avatars[u?.id] ?? null;
 export const getPartners = () => wait(db.partners);
@@ -120,6 +120,10 @@ export async function purgePage(id) {
 const noop = () => ok();
 export const signup = noop, login = noop, googleSignIn = noop, logout = noop, requestPasswordReset = noop, resetPassword = noop;
 export const uploadAvatar = noop, deleteAvatar = noop, createGoal = noop, setGoalStatus = noop, reschedule = noop, addTask = noop;
+let eventSeq = 8000;
+export async function createEvent(f) { const e = { id: ++eventSeq, ...f }; db.events.push(e); return wait(e); }
+export async function updateEvent(id, f) { const e = db.events.find((x) => x.id === id); if (e) Object.assign(e, f); return wait(e); }
+export async function deleteEvent(id) { const i = db.events.findIndex((x) => x.id === id); if (i >= 0) db.events.splice(i, 1); return wait(null); }
 let planSeq = 9000;
 export async function createDayPlan(f) {
   const p = { id: ++planSeq, title: f.title, date: f.date, start: f.start ?? null, minutes: f.minutes ?? null, repeat: f.repeat ?? 'NONE', days: f.days ?? [], until: f.until ?? null,

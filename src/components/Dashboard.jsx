@@ -13,6 +13,7 @@ import { InstallNudge } from './AppStatus';
 import { FocusCard, WeekNudge } from './WeeklyPlan';
 import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
+import UpcomingCard from './calendar/UpcomingCard';
 import WhatsNew from './WhatsNew';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
@@ -434,6 +435,7 @@ function RightRail() {
   return (
     <aside className="contents md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:gap-6 xl:order-last" aria-label="Streak, reminders and motivation">
       <LoadCard />
+      <div className="max-md:order-1 md:contents"><UpcomingCard /></div>
       <div className="max-md:order-1 md:contents"><HabitsCard /></div>
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
       <div className="max-md:order-1 md:contents"><FocusCard /></div>
