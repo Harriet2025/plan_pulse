@@ -13,7 +13,7 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';

@@ -846,3 +846,34 @@ Built after feedback that finished work inside Pages was hard to notice on the l
 
 **Still to do in 3c:** cover images (needs image upload to the `page-media` bucket) and dragging the order of
 favourites.
+
+### Pages home, templates, Find anything (⌘K) and the landing page (2026-12-25)
+
+Built after feedback that Pages was confusing: it opened on a bare list, an "Untitled" page and Trash, with nothing
+saying what Pages is for or how to start.
+
+**What changed:**
+- **Pages home** (when no page is open): what Pages is for, New blank page and Find anything buttons, find a page by
+  name, Favourites, Recently edited, eight templates, and four tips. On phones it shows above the page list.
+- **Templates** (`src/lib/pageTemplates.js`): study notes, meeting notes, project plan, weekly plan, business idea,
+  exam revision, reading list and recipe. They are plain blocks, so a page made from one is an ordinary page. A new
+  blank page also offers them until you type a title or a block. (Built-in templates only; saving your own pages as
+  templates uses the database's `is_template`, later.)
+- **Find anything** (`src/components/CommandPalette.jsx`): Ctrl/⌘ + K anywhere, or the search button in the top bar.
+  It finds pages by name and by the words inside them (`search_pages()`), goals and sections, and creates a page or a
+  goal. Arrow keys and Enter, or tap. Inside a page, Ctrl/⌘ + K on selected words still adds a link. Snippets are
+  drawn as plain text with the match highlighted, never as HTML.
+- **Getting back:** on a computer, the page's trail now starts with **Pages**, and the sidebar's Pages item returns
+  to the Pages home when a page is open (phones already had "← Pages" and the bottom bar).
+- **Top bar:** the search button; on narrow phones the light/dark button moves out of the bar (it's in Settings) to
+  make room.
+- **Landing page:** a **Pages** section (with a header link) using real screenshots (`public/shots/pages.webp`,
+  `pages-find.webp`, made by `scripts/shots/take.mjs`), and a **Coming next** section listing habits, the calendar,
+  projects, money, the content planner and databases, each marked "Coming soon" so nothing is promised as available.
+
+**Tests:**
+- `npm test`: 101 passed (3 new template tests).
+- **Browser:** 25 new checks on the sample-data build (home, find by name, a template page, getting back, a blank
+  page's templates, Find anything by keyboard and by the top bar, words inside pages, goals, sections, Ctrl+K as link
+  inside a page, phone layout) and 7 on the production build as a signed-out visitor (the landing sections, the
+  header link, the screenshots, a 390 px phone). The editor, drafts, Pages and 3c checks were run again and pass.

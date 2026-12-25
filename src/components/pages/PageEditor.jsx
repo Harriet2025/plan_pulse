@@ -4,6 +4,7 @@ import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
 import { clearDraft, readDraft, registerFlush, saveDraft } from '../../lib/drafts';
 import { blocksToMarkdown } from '../../lib/markdown';
+import { PAGE_TEMPLATES } from '../../lib/pageTemplates';
 import { ancestors, childrenMap, nextPosition, pageTitle } from '../../lib/pages';
 import { cn } from '../../lib/utils';
 import BlockEditor from '../BlockEditor';
@@ -295,6 +296,10 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           {backButton}
           <nav aria-label="Where this page is" className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+            <span className="hidden min-w-0 items-center gap-1 lg:flex">
+              <button type="button" onClick={closePage} className="rounded px-1 py-0.5 font-semibold hover:bg-panel hover:text-charcoal">Pages</button>
+              <ChevronRight className="h-3 w-3 shrink-0 text-faint" aria-hidden="true" />
+            </span>
             {up.map((p) => (
               <span key={p.id} className="flex min-w-0 items-center gap-1">
                 <button type="button" onClick={() => openPage(p.id)} className="max-w-[12rem] truncate rounded px-1 py-0.5 hover:bg-panel hover:text-charcoal">{p.icon ? `${p.icon} ` : ''}{pageTitle(p)}</button>
@@ -359,6 +364,19 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
       )}
 
       <div id="pageContent" className={cn('px-5 py-5 md:px-8', page?.mode === 'document' && 'md:py-8')}>
+        {page && !inTrash && !page.title && !page.blocks.length && (
+          <div className="mb-5 rounded-2xl border border-dashed border-oat bg-ivory p-4" aria-labelledby="tplPickH">
+            <p id="tplPickH" className="text-sm font-bold text-charcoal">Start with a template, or just start typing below</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              {PAGE_TEMPLATES.map((t) => (
+                <button key={t.key} type="button" onClick={() => edit({ title: t.title, icon: t.icon, blocks: t.blocks() })} title={t.hint}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-oat bg-soft px-3 text-sm font-semibold text-charcoal hover:border-rust hover:text-rust-dark">
+                  <span aria-hidden="true">{t.icon}</span>{t.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {page ? (
           <div className={cn(page.mode === 'document' && 'mx-auto max-w-[46rem]')}>
             <BlockEditor rich mode={page.mode} blocks={page.blocks} readOnly={inTrash} onChange={(blocks) => edit({ blocks })} label={`Content of ${pageTitle(page)}`} />

@@ -10,6 +10,7 @@ import AuthScreen from './components/AuthScreen';
 import Landing from './components/public/Landing';
 import LegalPage from './components/public/LegalPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import CommandPalette from './components/CommandPalette';
 import { navigate, usePath } from './lib/route';
 import { readInvite } from './lib/utils';
 
@@ -110,6 +111,7 @@ function SignedIn() {
 
       <BottomNav />
       <AppStatus />
+      <ErrorBoundary quiet><CommandPalette /></ErrorBoundary>
 
       <ErrorBoundary quiet><Suspense fallback={null}>
       <AnimatePresence>{goalModal && <NewGoalModal key="goal" />}</AnimatePresence>

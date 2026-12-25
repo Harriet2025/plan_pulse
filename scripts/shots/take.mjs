@@ -176,6 +176,23 @@ for (const [tab, title, name] of [['Month', 'Pass my final exams with a First Cl
   console.log('saved', name, `${Math.round(box.width)}x${Math.round(box.height)}`);
 }
 
+// Pages: a page with formatting, nested numbering, a toggle and code, beside the page list; and Find anything
+await size(1440, 900);
+if (want('pages')) {
+  await open(); await click('/^Pages$/'); await sleep(600);
+  await click('/Semester 2 revision$/'); await sleep(500); await click('/Data structures$/'); await sleep(1200);
+  await js(`document.activeElement?.blur()`);
+  await save('pages', MAIN);
+}
+if (want('pages-find')) {
+  await open(); await click('/^Pages$/'); await sleep(600);
+  await js(`window.dispatchEvent(new Event('daylo:quickfind'))`); await sleep(900);
+  await js(`(() => { const i = document.querySelector('[role=dialog] input'); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'tree'); i.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  await sleep(1400);
+  await js(`(() => { const o = document.querySelector('[role=dialog]').parentElement; o.style.background = 'transparent'; o.style.backdropFilter = 'none'; })()`); await sleep(300);
+  await save('pages-find', await boxOf('[role=dialog]', 0));
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);

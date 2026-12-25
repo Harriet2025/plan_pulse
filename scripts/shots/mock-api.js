@@ -67,6 +67,18 @@ export async function getPage(id) { const p = findPage(id); if (!p) throw new Er
 export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [], mode = 'blocks' } = {}) {
   const p = { ...P(++pageSeq, parent_id, position, title, icon, blocks), mode }; pages.push(p); return wait(listRow(p));
 }
+export async function searchPages(query) {
+  const words = String(query).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!words.length) return wait([]);
+  const plain = (p) => p.blocks.map((b) => b.text).join(' ');
+  return wait(pages.filter((p) => !p.deleted_at).map((p) => {
+    const text = `${p.title} ${plain(p)}`.toLowerCase();
+    if (!words.every((w) => text.split(/[^\p{L}\p{N}]+/u).some((t) => t.startsWith(w)))) return null;
+    const body = plain(p); const at = body.toLowerCase().indexOf(words[0]);
+    const snippet = at < 0 ? body.slice(0, 80) : `${body.slice(Math.max(0, at - 30), at)}<<${body.slice(at, at + words[0].length)}>>${body.slice(at + words[0].length, at + 60)}`;
+    return { id: p.id, title: p.title, icon: p.icon, parent_id: p.parent_id, snippet };
+  }).filter(Boolean));
+}
 export async function setFavourite(id, on) {
   const p = findPage(id);
   const max = Math.max(0, ...pages.filter((x) => x.is_favourite).map((x) => x.favourite_pos ?? 0));

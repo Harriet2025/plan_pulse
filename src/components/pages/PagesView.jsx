@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronRight, FilePlus2, FileText, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { ChevronRight, FileText, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
 import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
 import { ancestors, childrenMap, dropPlace, favourites, nextPosition, pageTitle, trashEntries } from '../../lib/pages';
 import { cn, fmtWhen } from '../../lib/utils';
 import { TwoTapButton, cardShadow } from '../ui';
 import PageEditor from './PageEditor';
+import PagesHome from './PagesHome';
+
+/** Opens the Find anything box (CommandPalette listens for this). */
+export const openQuickFind = () => window.dispatchEvent(new Event('daylo:quickfind'));
 
 // Pages: your own nested pages (docs/pages-phase-1.md). Wide screens show the page list beside the open page;
 // phones show the list, then the page (its Back returns to the list).
@@ -124,11 +128,15 @@ export default function PagesView() {
 
   const toggle = (id) => setExpanded((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  const create = async (parentId = null) => {
+  /** A new page (from a template, if one is given), opened straight away. */
+  const create = async (parentId = null, template = null) => {
     if (busy || !list) return;
     setBusy(true);
     try {
-      const p = await api.createPage({ parent_id: parentId, position: nextPosition(list, parentId) });
+      const p = await api.createPage({
+        parent_id: parentId, position: nextPosition(list, parentId),
+        ...(template ? { title: template.title, icon: template.icon, blocks: template.blocks() } : {}),
+      });
       setList((l) => [...l, p]);
       if (parentId) setExpanded((s) => new Set([...s, parentId]));
       openPage(p.id);
@@ -235,21 +243,13 @@ export default function PagesView() {
         {list && <Trash list={list} onRestore={restore} onPurge={purge} />}
       </nav>
 
-      <div className={cn('min-w-0', !pageId && 'hidden lg:block')}>
+      <div className={cn('min-w-0', !pageId && 'max-lg:order-first')}>
         {pageId ? (
           <PageEditor key={pageId} id={pageId} list={list ?? []} onMeta={onMeta} onTrashed={onTrashed} onAddInside={create}
             onRestored={load} onCopyMade={(p) => setList((l) => [...(l ?? []), p])} onStar={star} onMoveTo={moveTo} />
-        ) : (
-          <section className="grid place-items-center rounded-3xl border-2 border-dashed border-blush/50 bg-ivory px-6 py-16 text-center">
-            <FilePlus2 className="h-8 w-8 text-faint" aria-hidden="true" />
-            <h2 className="mt-3 text-lg font-extrabold text-charcoal">{top.length ? 'Open a page, or start a new one' : 'Your first page'}</h2>
-            <p className="mt-1 max-w-sm text-sm text-muted">Notes, plans, recipes, lecture notes, a business idea. Put pages inside pages to keep things together.</p>
-            <button type="button" onClick={() => create(null)} disabled={busy || !list}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-rust px-4 py-2 text-sm font-bold text-white hover:bg-rust-strong disabled:opacity-60">
-              <Plus className="h-4 w-4" aria-hidden="true" />New page
-            </button>
-          </section>
-        )}
+        ) : list ? (
+          <PagesHome list={list} busy={busy} onCreate={(t) => create(null, t)} onOpen={openPage} onQuickFind={openQuickFind} />
+        ) : <p className="px-2 py-6 text-sm text-muted">Loading…</p>}
       </div>
     </div>
   );

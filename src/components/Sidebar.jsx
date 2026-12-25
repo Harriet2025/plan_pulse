@@ -17,7 +17,7 @@ export const TABS = [
 
 // A full-height menu down the left edge, like a business app: the mark, the sections, then you and Sign out at the foot
 export default function Sidebar() {
-  const { user, view, setView, signOut, slipped, unreadTotal } = useApp();
+  const { user, view, setView, signOut, slipped, unreadTotal, pageId, closePage } = useApp();
 
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-oat bg-soft md:flex lg:w-64" aria-label="Sidebar">
@@ -26,7 +26,7 @@ export default function Sidebar() {
       <nav className="grid shrink-0 gap-0.5 px-3 py-4" role="tablist" aria-orientation="vertical" aria-label="Sections">
         <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Workspace</p>
         {TABS.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : setView(id))}
             className="tab flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium">
             <SectionIcon id={id} />
             {label}

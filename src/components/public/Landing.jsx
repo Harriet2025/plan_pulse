@@ -618,6 +618,76 @@ function Partners() {
   );
 }
 
+// ---- Pages: the workspace -----------------------------------------------------------------------------------------
+
+const PAGE_POINTS = [
+  ['Pages inside pages', 'Keep a whole subject together: a course, a business, a project, with its notes inside it.'],
+  ['Write the way you think', 'Type / for headings, numbered lists, to-dos, toggles and code. Select words to make them bold or a link.'],
+  ['Start from a template', 'Study notes, meeting notes, a project plan, exam revision, a business idea. Change anything after.'],
+  ['Find anything in a second', 'Ctrl K searches the names of your pages, the words inside them, your goals and every part of Daylo.'],
+  ['Never lose a word', 'It saves as you type. If the internet drops, your changes wait on your device and save when you are back.'],
+  ['Make it yours', 'Star your favourites, drag pages into order, switch to a clean Document view, or export a page as Markdown.'],
+];
+
+function PagesSection() {
+  return (
+    <section id="pages" aria-labelledby="pagesTitle" className="canvas scroll-mt-16 overflow-hidden py-24 md:py-32">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Pages</p>
+          <h2 id="pagesTitle" className={cn(h2, 'mt-3')}>One place for everything you write, <Underlined>next to your goals</Underlined>.</h2>
+          <p className={cn(lead, 'mt-5')}>Lecture notes, a project plan, a business idea, the recipe your mum taught you. Pages is a workspace inside Daylo, so your notes live beside the goals and plans they belong to.</p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
+          <Reveal className="relative pb-10">
+            <Screen src="/shots/pages.webp" alt="A Daylo page called Data structures: a big heading, bold and italic text, a link, a numbered list with a nested step, a folded toggle and a code block, beside the list of pages." />
+            <img src="/shots/pages-find.webp" alt="Find anything: typing tree finds the Data structures page by a word inside it." loading="lazy" width="576" height="260"
+              className="absolute -bottom-2 right-2 w-[62%] max-w-sm rounded-2xl shadow-[0_24px_60px_-20px_rgba(10,25,60,0.45)] ring-1 ring-black/5 sm:right-6" />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <ul className="space-y-5">
+              {PAGE_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ---- Coming next: modules being built, clearly marked as not here yet ---------------------------------------------
+
+const NEXT = [
+  ['Habit tracker', 'Your own habits, daily, weekly or on the days you choose, with check-ins, streaks and charts.'],
+  ['One calendar', 'Month, week and day views of your plans, deadlines and events, with filters.'],
+  ['Projects', 'Milestones, subtasks, statuses and what depends on what, built on the goals you already have.'],
+  ['Money', 'Income, spending, budgets and savings goals, with a simple monthly summary.'],
+  ['Content planner', 'Ideas, scripts, a posting calendar and how each post did, for creators and small businesses.'],
+  ['Your own databases', 'Tables and boards you design yourself, for anything Daylo doesn\u2019t have a section for yet.'],
+];
+
+function ComingNext() {
+  return (
+    <section id="next" aria-labelledby="nextTitle" className="scroll-mt-16 bg-white py-20 md:py-28">
+      <div className={wrap}>
+        <Reveal className="max-w-2xl">
+          <h2 id="nextTitle" className={h2}>Coming next to Daylo.</h2>
+          <p className={cn(lead, 'mt-4')}>These are being built now. They will join your account as they are ready, at no extra cost.</p>
+        </Reveal>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {NEXT.map(([t, b], i) => (
+            <Reveal key={t} delay={0.04 * i} className="rounded-3xl border border-black/[.07] bg-[#F7F9FD] p-6">
+              <span className="inline-flex rounded-full bg-[#EAF0FC] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#1466D8]">Coming soon</span>
+              <h3 className="mt-3 font-display text-xl font-[800] tracking-[-0.02em] text-charcoal">{t}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-muted">{b}</p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ---- 6. Progress you can see -----------------------------------------------------------------------------------
 
 function Progress() {
@@ -785,10 +855,12 @@ export default function Landing() {
         <People />
         <How />
         <Moments />
+        <PagesSection />
         <Evening />
         <Partners />
         <Progress />
         <Yours />
+        <ComingNext />
         <Faq />
         <Closing />
       </PublicLayout>

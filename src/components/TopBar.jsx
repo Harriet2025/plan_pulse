@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Moon, MoonStar, Snowflake, Sun, Bell, Plus } from 'lucide-react';
+import { Moon, MoonStar, Snowflake, Sun, Bell, Plus, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../lib/theme';
 import NotifList, { useNotifCount } from './NotifList';
@@ -96,8 +96,14 @@ export default function TopBar() {
           badge={user.streak_freezes > 0 && (
             <span className="inline-flex items-center gap-0.5 rounded bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-muted" aria-label={`${user.streak_freezes} streak freezes`}><Snowflake className="h-2.5 w-2.5" aria-hidden="true" />{user.streak_freezes}</span>
           )} />
+        <button type="button" onClick={() => window.dispatchEvent(new Event('daylo:quickfind'))} aria-label="Find anything" title={`Find anything (${/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K)`}
+          className="relative inline-flex h-9 w-9 items-center justify-center gap-2 rounded-md border border-oat bg-soft text-muted hover:bg-panel hover:text-charcoal lg:w-auto lg:justify-start lg:px-3">
+          <Search className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden text-sm lg:inline">Find anything</span>
+          <kbd className="hidden rounded border border-oat px-1 text-[10px] font-semibold lg:inline">{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
+        </button>
         <NotificationBell />
-        <button type="button" className={iconBtn} onClick={theme.toggle}
+        <button type="button" className={`${iconBtn} max-sm:hidden`} onClick={theme.toggle}
           aria-label={theme.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme.theme === 'dark' ? 'Light mode' : 'Dark mode'}>
           {theme.theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <MoonStar className="h-4 w-4" aria-hidden="true" />}
         </button>

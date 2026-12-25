@@ -700,6 +700,15 @@ const pagesRpc = (name, args) => pq(supabase.rpc(name, args));
 export async function setFavourite(id, on) {
   return pq(supabase.from('pages').update({ is_favourite: !!on }).eq('id', id).select('is_favourite, favourite_pos').single());
 }
+/**
+ * Searches your live pages by title and text (words match from their start). Returns
+ * [{ id, title, icon, parent_id, snippet }]; the snippet marks matches with << and >> (show it as plain text).
+ */
+export async function searchPages(query, limit = 12) {
+  if (!String(query ?? '').trim()) return [];
+  const rows = await pagesRpc('search_pages', { p_query: String(query).slice(0, 200), p_limit: limit });
+  return (rows ?? []).filter((r) => !r.is_template);
+}
 /** Moves a page under another (null = top level) at `position`. The database refuses loops and over-deep nesting. */
 export const movePage = (id, parentId, position) => pagesRpc('move_page', { p_id: id, p_parent: parentId, p_position: position });
 /** "Keep mine" after a conflict: the newer copy is kept in the history first. Returns the new version. */
