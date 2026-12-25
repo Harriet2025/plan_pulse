@@ -39,7 +39,7 @@ export async function markDayPlan(id, date, state) {
 // screens can be tried and photographed without a database
 const now = () => new Date().toISOString();
 let pageSeq = 100;
-const P = (id, parent_id, position, title, icon, blocks = []) => ({ id, parent_id, position, title, icon, blocks, mode: 'blocks', version: 1, deleted_at: null, deleted_with: null, is_favourite: false, updated_at: now() });
+const P = (id, parent_id, position, title, icon, blocks = []) => ({ id, parent_id, position, title, icon, blocks, mode: 'blocks', version: 1, deleted_at: null, deleted_with: null, is_favourite: false, favourite_pos: null, updated_at: now() });
 const pages = [
   P(1, null, 1, 'Catering business', '🍲', [
     { id: 'c1', type: 'h', text: 'This month' }, { id: 'c2', type: 'todo', text: 'Price the jollof and waakye packs', done: true },
@@ -66,6 +66,18 @@ export const listPages = () => wait(pages.map(listRow));
 export async function getPage(id) { const p = findPage(id); if (!p) throw new Error('This page is no longer here.'); return wait(p); }
 export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [], mode = 'blocks' } = {}) {
   const p = { ...P(++pageSeq, parent_id, position, title, icon, blocks), mode }; pages.push(p); return wait(listRow(p));
+}
+export async function setFavourite(id, on) {
+  const p = findPage(id);
+  const max = Math.max(0, ...pages.filter((x) => x.is_favourite).map((x) => x.favourite_pos ?? 0));
+  Object.assign(p, { is_favourite: !!on, favourite_pos: on ? (p.is_favourite ? p.favourite_pos : max + 1) : null });
+  return wait({ is_favourite: p.is_favourite, favourite_pos: p.favourite_pos });
+}
+export async function movePage(id, parentId, position) {
+  let up = parentId;
+  while (up != null) { if (up === id) throw new Error('A page cannot be moved inside itself.'); up = findPage(up)?.parent_id ?? null; }
+  Object.assign(findPage(id), { parent_id: parentId, position });
+  return wait(null);
 }
 export async function savePage(id, fields, version) {
   if (typeof window !== 'undefined' && window.__dayloMockOffline) { await wait(null); throw new Error('Failed to fetch'); }   // a check script can go "offline"

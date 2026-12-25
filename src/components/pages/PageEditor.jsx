@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, FileDown, FilePlus2, FileText, RotateCcw, Rows3, SmilePlus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileDown, FilePlus2, FileText, FolderInput, RotateCcw, Rows3, SmilePlus, Star, Trash2, X } from 'lucide-react';
 import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
 import { clearDraft, readDraft, registerFlush, saveDraft } from '../../lib/drafts';
 import { blocksToMarkdown } from '../../lib/markdown';
-import { ancestors, nextPosition, pageTitle } from '../../lib/pages';
+import { ancestors, childrenMap, nextPosition, pageTitle } from '../../lib/pages';
 import { cn } from '../../lib/utils';
 import BlockEditor from '../BlockEditor';
 import EmojiPicker from '../EmojiPicker';
@@ -50,6 +50,31 @@ function ModeSwitch({ mode, onChange, disabled }) {
   );
 }
 
+/** "Move to": every place this page can go (not into itself or a page inside it), as an indented list. */
+function MoveTo({ id, list, parentId, onMove }) {
+  const kids = childrenMap(list);
+  const opts = [];
+  const walk = (pid, depth) => {
+    for (const p of kids.get(pid) ?? []) {
+      if (p.id === id) continue;   // skips this page and everything inside it
+      opts.push({ id: p.id, label: `${'\u00a0\u00a0\u00a0'.repeat(depth)}${p.icon ? `${p.icon} ` : ''}${pageTitle(p)}`, depth });
+      if (depth < 11) walk(p.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return (
+    <label className="relative inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-oat bg-soft px-3 py-1.5 text-sm font-semibold text-charcoal focus-within:border-rust hover:border-rust">
+      <FolderInput className="h-4 w-4 text-muted" aria-hidden="true" />Move to
+      <select value="" onChange={(e) => { const v = e.target.value; if (v) onMove(id, v === 'top' ? null : Number(v)); }} aria-label="Move this page to"
+        className="absolute inset-0 cursor-pointer opacity-0">
+        <option value="">Move to…</option>
+        <option value="top" disabled={parentId == null}>Top level{parentId == null ? ' (here now)' : ''}</option>
+        {opts.map((o) => <option key={o.id} value={o.id} disabled={o.id === parentId}>{o.label}{o.id === parentId ? ' (here now)' : ''}</option>)}
+      </select>
+    </label>
+  );
+}
+
 /** Saves the page as a Markdown file. */
 function downloadMarkdown(page) {
   const name = (pageTitle(page).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled');
@@ -75,7 +100,7 @@ function Conflict({ onKeepMine, onUseNewer, onKeepBoth, busy }) {
   );
 }
 
-export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, onRestored, onCopyMade }) {
+export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, onRestored, onCopyMade, onStar, onMoveTo }) {
   const { openPage, closePage, toast, user } = useApp();
   const uid = user?.id;
   const [page, setPage] = useState(null);       // { title, icon, blocks, deleted_at, parent_id }
@@ -245,6 +270,8 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
   };
 
   const up = ancestors(list, id);
+  const row = list.find((p) => p.id === id);
+  const starredNow = !!row?.is_favourite;
   const backButton = (
     <button type="button" onClick={closePage} className="-ml-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold text-charcoal hover:bg-panel lg:hidden">
       <ArrowLeft className="h-4 w-4" aria-hidden="true" />Pages
@@ -295,18 +322,27 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
         </div>
 
         <div className="mt-2 flex flex-wrap items-start gap-x-4 gap-y-3">
-          <h1 className="min-w-[12rem] flex-1">
-            <label htmlFor="pageTitle" className="sr-only">Page title</label>
-            <textarea id="pageTitle" value={page?.title ?? ''} disabled={!page || inTrash} maxLength={255} placeholder="Untitled" rows={1}
-              ref={titleRef} onChange={(e) => edit({ title: e.target.value.replace(/\n/g, ' ') })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#pageContent textarea, #pageContent [data-blocktext]')?.focus(); } }}
-              className="block w-full resize-none overflow-hidden bg-transparent text-2xl font-extrabold leading-tight tracking-tight text-charcoal outline-none [field-sizing:content] placeholder:text-faint md:text-[2rem]" />
-          </h1>
+          <div className="flex min-w-[12rem] flex-1 items-start gap-1">
+            <h1 className="min-w-0 flex-1">
+              <label htmlFor="pageTitle" className="sr-only">Page title</label>
+              <textarea id="pageTitle" value={page?.title ?? ''} disabled={!page || inTrash} maxLength={255} placeholder="Untitled" rows={1}
+                ref={titleRef} onChange={(e) => edit({ title: e.target.value.replace(/\n/g, ' ') })}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#pageContent textarea, #pageContent [data-blocktext]')?.focus(); } }}
+                className="block w-full resize-none overflow-hidden bg-transparent text-2xl font-extrabold leading-tight tracking-tight text-charcoal outline-none [field-sizing:content] placeholder:text-faint md:text-[2rem]" />
+            </h1>
+            {page && !inTrash && (
+              <button type="button" onClick={() => onStar(id, !starredNow)} aria-pressed={starredNow} aria-label={starredNow ? 'Remove from favourites' : 'Add to favourites'} title={starredNow ? 'Remove from favourites' : 'Add to favourites'}
+                className={cn('mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-panel', starredNow ? 'text-warning' : 'text-faint hover:text-charcoal')}>
+                <Star className="h-5 w-5" fill={starredNow ? 'currentColor' : 'none'} aria-hidden="true" />
+              </button>
+            )}
+          </div>
           {page && !inTrash && (
             <div className="flex max-w-full flex-wrap items-center gap-2">
               <ModeSwitch mode={page.mode} onChange={(mode) => edit({ mode })} />
               <ActionButton icon={FileDown} onClick={() => downloadMarkdown(page)} title="Save this page as a Markdown file">Export</ActionButton>
               <ActionButton icon={FilePlus2} onClick={() => onAddInside(id)}>Add a page inside</ActionButton>
+              <MoveTo id={id} list={list} parentId={row?.parent_id ?? null} onMove={onMoveTo} />
               <TwoTapButton onConfirm={trash} icon={Trash2} confirmText="Tap again to move to the trash" label="Move this page to the trash"
                 className="min-h-[36px] rounded-lg border border-oat bg-soft px-3 py-1.5 text-sm font-semibold text-charcoal hover:border-danger hover:text-danger">Delete</TwoTapButton>
             </div>

@@ -1,24 +1,40 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronRight, FilePlus2, FileText, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronRight, FilePlus2, FileText, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
 import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
-import { ancestors, childrenMap, nextPosition, pageTitle, trashEntries } from '../../lib/pages';
+import { ancestors, childrenMap, dropPlace, favourites, nextPosition, pageTitle, trashEntries } from '../../lib/pages';
 import { cn, fmtWhen } from '../../lib/utils';
 import { TwoTapButton, cardShadow } from '../ui';
 import PageEditor from './PageEditor';
 
 // Pages: your own nested pages (docs/pages-phase-1.md). Wide screens show the page list beside the open page;
 // phones show the list, then the page (its Back returns to the list).
+// Drag a page in the list to move it: onto the middle of another page puts it inside, near its top or bottom edge
+// puts it before or after. The page's own "Move to" does the same without dragging (phones, keyboard).
 
 /** One page in the tree, with its sub-pages under it when opened. */
-function TreeItem({ page, kids, depth, openId, expanded, onToggle, onOpen, onAdd }) {
+function TreeItem({ page, kids, depth, openId, expanded, onToggle, onOpen, onAdd, dnd }) {
   const children = kids.get(page.id) ?? [];
   const isOpen = expanded.has(page.id);
   const current = page.id === openId;
+  const over = dnd.over?.id === page.id ? dnd.over.where : null;
   return (
     <li>
-      <div className={cn('group flex min-h-[40px] items-center rounded-md pr-1 text-sm', current ? 'bg-rust/10 text-rust-dark' : 'text-charcoal hover:bg-panel')}
-        style={{ paddingLeft: `${depth * 14 + 2}px` }}>
+      <div className={cn('group relative flex min-h-[40px] items-center rounded-md pr-1 text-sm', current ? 'bg-rust/10 text-rust-dark' : 'text-charcoal hover:bg-panel',
+        over === 'inside' && 'bg-rust/15 ring-2 ring-inset ring-rust/60', dnd.drag === page.id && 'opacity-40')}
+        style={{ paddingLeft: `${depth * 14 + 2}px` }}
+        draggable
+        onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(page.id)); dnd.start(page.id); }}
+        onDragEnd={dnd.end}
+        onDragOver={(e) => {
+          if (dnd.drag == null || dnd.drag === page.id) return;
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          const y = (e.clientY - r.top) / r.height;
+          dnd.hover(page.id, y < 0.28 ? 'before' : y > 0.72 ? 'after' : 'inside');
+        }}
+        onDrop={(e) => { e.preventDefault(); dnd.drop(); }}>
+        {(over === 'before' || over === 'after') && <span className={cn('pointer-events-none absolute right-1 h-0.5 rounded-full bg-rust', over === 'before' ? '-top-px' : '-bottom-px')} style={{ left: `${depth * 14 + 6}px` }} aria-hidden="true" />}
         {children.length ? (
           <button type="button" onClick={() => onToggle(page.id)} aria-expanded={isOpen} aria-label={`${isOpen ? 'Hide' : 'Show'} pages inside ${pageTitle(page)}`}
             className="grid h-8 w-7 shrink-0 place-items-center rounded text-faint hover:text-charcoal">
@@ -38,7 +54,7 @@ function TreeItem({ page, kids, depth, openId, expanded, onToggle, onOpen, onAdd
       </div>
       {isOpen && children.length > 0 && (
         <ul>
-          {children.map((c) => <TreeItem key={c.id} page={c} kids={kids} depth={depth + 1} openId={openId} expanded={expanded} onToggle={onToggle} onOpen={onOpen} onAdd={onAdd} />)}
+          {children.map((c) => <TreeItem key={c.id} page={c} kids={kids} depth={depth + 1} openId={openId} expanded={expanded} onToggle={onToggle} onOpen={onOpen} onAdd={onAdd} dnd={dnd} />)}
         </ul>
       )}
     </li>
@@ -120,6 +136,42 @@ export default function PagesView() {
     setBusy(false);
   };
 
+  /** Moves a page (optimistic; on failure the list is reloaded and the reason shown). */
+  const move = async (id, parentId, position) => {
+    const before = list;
+    setList((l) => l.map((p) => (p.id === id ? { ...p, parent_id: parentId, position } : p)));
+    if (parentId) setExpanded((s) => new Set([...s, parentId]));
+    try { await api.movePage(id, parentId, position); }
+    catch (e) { setList(before); toast(e.message); load(); }
+  };
+  const moveTo = (id, parentId) => move(id, parentId, nextPosition(list.filter((p) => p.id !== id), parentId));
+
+  // Dragging in the tree
+  const [drag, setDrag] = useState(null);
+  const [over, setOver] = useState(null);   // { id, where: 'before' | 'after' | 'inside' }
+  const dnd = {
+    drag, over,
+    start: (id) => setDrag(id),
+    end: () => { setDrag(null); setOver(null); },
+    hover: (id, where) => { if (over?.id !== id || over.where !== where) setOver(dropPlace(list, drag, id, where) ? { id, where } : null); },
+    drop: () => {
+      const place = over && dropPlace(list, drag, over.id, over.where);
+      setDrag(null); setOver(null);
+      if (place) move(drag, place.parent_id, place.position);
+    },
+  };
+
+  /** Stars or unstars a page. */
+  const star = async (id, on) => {
+    setList((l) => l.map((p) => (p.id === id ? { ...p, is_favourite: on, favourite_pos: on ? Number.MAX_SAFE_INTEGER : null } : p)));
+    try {
+      const r = await api.setFavourite(id, on);
+      setList((l) => l.map((p) => (p.id === id ? { ...p, ...r } : p)));
+      toast(on ? 'Added to your favourites.' : 'Removed from your favourites.');
+    } catch (e) { toast(e.message); load(); }
+  };
+  const starred = useMemo(() => favourites(list ?? []), [list]);
+
   /** The open page changed its title or icon: keep the tree in step without reloading. */
   const onMeta = useCallback((id, patch) => setList((l) => l?.map((p) => (p.id === id ? { ...p, ...patch } : p))), []);
 
@@ -158,10 +210,26 @@ export default function PagesView() {
             <Plus className="h-4 w-4" aria-hidden="true" />New page
           </button>
         </div>
+        {starred.length > 0 && (
+          <div className="mb-2 border-b border-oat pb-2">
+            <h3 className="flex items-center gap-1.5 px-2 pb-1 pt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-muted"><Star className="h-3 w-3" aria-hidden="true" />Favourites</h3>
+            <ul className="grid">
+              {starred.map((p) => (
+                <li key={p.id}>
+                  <button type="button" onClick={() => openPage(p.id)} aria-current={p.id === pageId ? 'page' : undefined}
+                    className={cn('flex min-h-[38px] w-full items-center gap-2 rounded-md px-2 text-left text-sm', p.id === pageId ? 'bg-rust/10 font-semibold text-rust-dark' : 'text-charcoal hover:bg-panel')}>
+                    {p.icon ? <span className="w-4 shrink-0 text-center text-[15px] leading-none" aria-hidden="true">{p.icon}</span> : <FileText className="h-4 w-4 shrink-0 text-faint" aria-hidden="true" />}
+                    <span className="truncate">{pageTitle(p)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {!list ? <p className="px-2 py-4 text-sm text-muted">Loading…</p>
           : top.length ? (
             <ul className="grid">
-              {top.map((p) => <TreeItem key={p.id} page={p} kids={kids} depth={0} openId={pageId} expanded={expanded} onToggle={toggle} onOpen={openPage} onAdd={create} />)}
+              {top.map((p) => <TreeItem key={p.id} page={p} kids={kids} depth={0} openId={pageId} expanded={expanded} onToggle={toggle} onOpen={openPage} onAdd={create} dnd={dnd} />)}
             </ul>
           ) : <p className="px-2 py-3 text-sm text-muted">No pages yet.</p>}
         {list && <Trash list={list} onRestore={restore} onPurge={purge} />}
@@ -170,7 +238,7 @@ export default function PagesView() {
       <div className={cn('min-w-0', !pageId && 'hidden lg:block')}>
         {pageId ? (
           <PageEditor key={pageId} id={pageId} list={list ?? []} onMeta={onMeta} onTrashed={onTrashed} onAddInside={create}
-            onRestored={load} onCopyMade={(p) => setList((l) => [...(l ?? []), p])} />
+            onRestored={load} onCopyMade={(p) => setList((l) => [...(l ?? []), p])} onStar={star} onMoveTo={moveTo} />
         ) : (
           <section className="grid place-items-center rounded-3xl border-2 border-dashed border-blush/50 bg-ivory px-6 py-16 text-center">
             <FilePlus2 className="h-8 w-8 text-faint" aria-hidden="true" />

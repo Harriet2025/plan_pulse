@@ -650,7 +650,7 @@ export async function saveGoalPage(goalId, fields) {
 // Your own nested pages. Content uses the same block format as goal pages. Saving sends the version it started
 // from, so an edit made on another device is never overwritten without asking.
 
-const PAGE_LIST = 'id, parent_id, position, title, icon, is_favourite, deleted_at, deleted_with, updated_at';
+const PAGE_LIST = 'id, parent_id, position, title, icon, is_favourite, favourite_pos, deleted_at, deleted_with, updated_at';
 const PAGE_FULL = 'id, parent_id, position, title, icon, blocks, mode, version, deleted_at, deleted_with, updated_at';
 const pageErr = (error, status) => (/relation "?public\.pages|Could not find the table|page_refs|page_versions/i.test(error?.message ?? '') ? new PagesNotReady() : toError(error, status));
 async function pq(query) {
@@ -696,6 +696,12 @@ export async function savePage(id, fields, version) {
 }
 
 const pagesRpc = (name, args) => pq(supabase.rpc(name, args));
+/** Stars or unstars a page. Returns { is_favourite, favourite_pos } (a new star goes last). Doesn't change its version. */
+export async function setFavourite(id, on) {
+  return pq(supabase.from('pages').update({ is_favourite: !!on }).eq('id', id).select('is_favourite, favourite_pos').single());
+}
+/** Moves a page under another (null = top level) at `position`. The database refuses loops and over-deep nesting. */
+export const movePage = (id, parentId, position) => pagesRpc('move_page', { p_id: id, p_parent: parentId, p_position: position });
 /** "Keep mine" after a conflict: the newer copy is kept in the history first. Returns the new version. */
 export const overwritePage = (id, title, blocks) => pagesRpc('overwrite_page', { p_id: id, p_title: title, p_blocks: blocks });
 /** Moves a page and its sub-pages to the trash. Returns how many pages went. */

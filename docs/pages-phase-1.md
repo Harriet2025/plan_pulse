@@ -806,3 +806,43 @@ Section 6.1, built as written.
   the conflict back, because a scheduled draft write landed after the draft was discarded. Discarding now cancels
   the scheduled write.
 - **Not yet checked:** a signed-in run on your real account, including turning the network off in the browser.
+
+### Increment 3c, part 1: Pages on the Dashboard, favourites, moving pages (2026-12-25)
+
+Built after feedback that finished work inside Pages was hard to notice on the live site.
+
+**What you can do:**
+- **Dashboard:**
+  - A **Your pages** card under Today, with starred pages first and then the most recently edited ones. It has
+    New page and All pages buttons. It shows nothing if Pages can't be loaded.
+  - A one-time **New in Pages** banner near the top, beside the other Dashboard notes. "Try it" opens Pages; "Got it"
+    hides it for good on that device (`auragoal.seen.pagesEditor`).
+- **Favourites:** a star beside each page title. Starred pages are listed at the top of the page list in the order
+  they were starred. Starring doesn't change the page's version, so it can't cause a conflict.
+- **Moving pages:**
+  - Drag a page in the list. Dropping on the middle of another page puts it inside (shown by a ring); near the top
+    or bottom edge puts it before or after (shown by a line). A page can't be dropped into itself or a page inside it.
+  - **Move to** in the page header does the same without dragging (phones, keyboard), listing the top level and every
+    page except this one and the pages inside it.
+  - Moves are shown at once. If the database refuses one, the list reloads and says why.
+
+**Files:**
+- **New:** `src/components/pages/PagesCard.jsx` (the card and the banner).
+- **Changed:**
+  - `src/lib/pages.js`: `favourites`, `recentPages`, `isInside`, `dropPlace`, with 5 new tests in `pages.test.js`.
+  - `src/api/index.js`: `setFavourite`, `movePage`; `favourite_pos` added to the list columns.
+  - `src/components/pages/PagesView.jsx`: Favourites, dragging, the star and move handlers.
+  - `src/components/pages/PageEditor.jsx`: the star and Move to.
+  - `src/components/Dashboard.jsx`: the card and the banner.
+  - `scripts/shots/mock-api.js`: `setFavourite`, `movePage`.
+- **No database change:** `is_favourite`, `favourite_pos` and `move_page()` were already in part 11.
+
+**Tests:**
+- `npm test`: 98 passed.
+- **Browser:** 26 new checks passed: the card and banner (in view at 1366 × 900, shown once), Try it, starring
+  (Favourites list, the Dashboard card, version unchanged), dragging inside and before with their markers, a refused
+  drop into a page's own sub-page, Move to (choices, result, breadcrumbs), and a 360 px phone with no sideways
+  scrolling. The editor, drafts and Pages checks were run again and pass.
+
+**Still to do in 3c:** cover images (needs image upload to the `page-media` bucket) and dragging the order of
+favourites.

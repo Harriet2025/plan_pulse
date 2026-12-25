@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ancestors, childrenMap, nextPosition, pageTitle, trashEntries } from './pages';
+import { ancestors, childrenMap, dropPlace, favourites, isInside, nextPosition, pageTitle, recentPages, trashEntries } from './pages';
 
 const P = (id, parent_id, position, extra = {}) => ({ id, parent_id, position, title: `Page ${id}`, deleted_at: null, deleted_with: null, ...extra });
 
@@ -49,5 +49,39 @@ describe('pageTitle', () => {
   it('calls a page with no title Untitled', () => {
     expect(pageTitle({ title: '  ' })).toBe('Untitled');
     expect(pageTitle({ title: 'Recipes' })).toBe('Recipes');
+  });
+});
+
+describe('favourites, recent pages and moving', () => {
+  const L = [
+    { id: 1, parent_id: null, position: 1, title: 'A', is_favourite: true, favourite_pos: 2, updated_at: '2026-12-20T10:00:00Z' },
+    { id: 2, parent_id: 1, position: 1, title: 'A1', updated_at: '2026-12-24T10:00:00Z' },
+    { id: 3, parent_id: 2, position: 1, title: 'A1a', is_favourite: true, favourite_pos: 1, updated_at: '2026-12-22T10:00:00Z' },
+    { id: 4, parent_id: null, position: 2, title: 'B', updated_at: '2026-12-25T10:00:00Z' },
+    { id: 5, parent_id: null, position: 3, title: 'C', deleted_at: '2026-12-25T11:00:00Z', is_favourite: true, updated_at: '2026-12-26T10:00:00Z' },
+  ];
+  it('lists starred live pages in starring order', () => {
+    expect(favourites(L).map((p) => p.id)).toEqual([3, 1]);
+  });
+  it('lists recently edited live pages, newest first', () => {
+    expect(recentPages(L, 3).map((p) => p.id)).toEqual([4, 2, 3]);
+    expect(recentPages(L, 3, new Set([4])).map((p) => p.id)).toEqual([2, 3, 1]);
+  });
+  it('knows what is inside a page', () => {
+    expect(isInside(L, 3, 1)).toBe(true);
+    expect(isInside(L, 4, 1)).toBe(false);
+  });
+  it('drops before, after and inside', () => {
+    expect(dropPlace(L, 4, 1, 'before')).toEqual({ parent_id: null, position: 0 });
+    expect(dropPlace(L, 3, 1, 'after')).toEqual({ parent_id: null, position: 1.5 });
+    expect(dropPlace(L, 4, 2, 'inside')).toEqual({ parent_id: 2, position: 2 });
+  });
+  it('refuses moves into itself, into its own sub-pages, or to where it already is', () => {
+    expect(dropPlace(L, 1, 3, 'inside')).toBe(null);
+    expect(dropPlace(L, 1, 2, 'after')).toBe(null);
+    expect(dropPlace(L, 1, 1, 'inside')).toBe(null);
+    expect(dropPlace(L, 2, 1, 'inside')).toBe(null);
+    expect(dropPlace(L, 1, 4, 'before')).toBe(null);
+    expect(dropPlace(L, 4, 5, 'after')).toBe(null);   // the trash is not a place
   });
 });
