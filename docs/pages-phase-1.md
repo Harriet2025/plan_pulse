@@ -646,14 +646,13 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
   image folder when you delete it for good. Files from pages purged automatically after 30 days stay in the bucket.
   A small server cleanup can be added later; until then they are private, and they count towards storage.
 
-### Order change (agreed 2026-12-25, decision V6 in `docs/daylo-product-vision.md`)
+### Order: V6 not approved (2026-12-25)
 
-Increment 3 (Pages core) is built before increment 2 (editor upgrade), so the Pages section is usable sooner. It uses
-the current block editor unchanged. Increment 3 is split into three smaller releases:
+**The original order stands:** 0, 1, 2 (editor upgrade), then 3 (Pages workspace).
 
-- **3a:** the section and its basics.
-- **3b:** local drafts, sign-out cleanup and the unsaved-changes prompt (6.1).
-- **3c:** favourites, covers, drag to move, and recent pages.
+The section below (3a) was built and deployed early, because "go ahead" was taken as approval of V6. It was not
+approved. What happens to 3a (keep it, hide it, or remove it until increment 3) is waiting on your decision. No
+further Pages work is done until then.
 
 ### Increment 3a: Pages section (2026-12-25)
 
