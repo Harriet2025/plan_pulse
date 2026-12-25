@@ -651,8 +651,8 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
 **The original order stands:** 0, 1, 2 (editor upgrade), then 3 (Pages workspace).
 
 The section below (3a) was built and deployed early, because "go ahead" was taken as approval of V6. It was not
-approved. What happens to 3a (keep it, hide it, or remove it until increment 3) is waiting on your decision. No
-further Pages work is done until then.
+approved. **Decision (2026-12-25): keep 3a live.** Increment 2 (the editor upgrade) followed on top of it, and the rest
+of increment 3 (3b, 3c) comes next.
 
 ### Increment 3a: Pages section (2026-12-25)
 
@@ -713,3 +713,54 @@ to "Pa…". The desktop sidebar keeps Catch up unchanged.
   the report.
 - **Fixed along the way:** the screenshot sample data had no `devices` list, which made Settings fail there. The
   real app was not affected.
+
+### Increment 2: Editor upgrade (2026-12-25)
+
+Pages now uses the richer editor from section 4. Goal pages and shared goal pages are unchanged: the new abilities
+only switch on with `rich`, and the 26 format tests from increment 0 still pass untouched.
+
+**What you can do on a page:**
+- **Inline formatting:** bold, italic, underline, strike, inline code and links. Text is stored as light markup in
+  the same `text` field (`**b**`, `*i*`, `__u__`, `~~s~~`, `` `c` ``, `[label](url)`). A block shows its formatting
+  until you click into it, then shows the markup for typing.
+  - Select words for a small dark formatting bar, or use Ctrl/⌘ + B, I, U, E (code), Shift+X (strike), K (link).
+  - Links accept only web and email addresses (`http`, `https`, `mailto`; a bare `example.com` becomes `https://`).
+    They open in a new tab with `noopener noreferrer nofollow`. Nothing typed is ever turned into HTML.
+- **New block types:** big heading, small heading, numbered list, toggle and code (13 types in all). New
+  shortcuts: `# `, `## `, `### `, `1. `, `>> ` (toggle) and ` ``` ` (code).
+- **Nesting:** Tab and Shift+Tab, up to 3 levels and never more than one deeper than the block above. Numbers restart
+  under each level. A closed toggle folds away what is nested under it and says how many blocks are inside. On touch
+  screens, Indent and Outdent are in the block menu.
+- **Moving:** drag a block by its handle (what is nested under it moves too), or press Alt+Shift+↑/↓.
+- **Code blocks:** keep line breaks and spacing; Tab adds two spaces; Enter on an empty last line or Ctrl+Enter
+  leaves the block; a Copy button.
+- **Paste:** several lines of Markdown become blocks. A web address pasted over selected words links them.
+- **Blocks / Document:** two views of the same content, saved with the page (`pages.mode`). Document is one centred
+  sheet with a formatting bar (Turn into, the marks, link, indent) and no handles.
+- **Export:** saves the page as a `.md` file.
+
+**Design (Daylo, not a copy of another tool):** a big heading carries a short accent bar; small headings are spaced
+capitals in the accent colour; numbers are bold accent figures; bullets are small diamonds; toggles use a chevron in a
+bordered square; code sits on a dark card with a label.
+
+**Files:**
+- **New:** `src/lib/inline.js` (parse, safe links, toggle marks, set links), `src/lib/markdown.js` (blocks ↔ Markdown),
+  `src/components/editor/InlineText.jsx` (draws formatting as React elements, never HTML), with tests
+  `src/lib/inline.test.js`, `src/lib/markdown.test.js` and `src/components/BlockEditor.rich.test.jsx`.
+- **Changed:** `src/components/BlockEditor.jsx` (`rich`, `mode`, `RICH_TYPES`); `src/components/pages/PageEditor.jsx`
+  (view switch, Export, the richer editor); `src/api/index.js` (`mode` in `getPage`, `savePage`, `createPage`);
+  `scripts/shots/mock-api.js` (`mode`, and a sample page with every new block type).
+- **No database change:** `pages.mode` already existed in part 11, with insert and update grants.
+
+**Tests:**
+- `npm test`: 83 passed (26 goal-page format, 20 rich editor, 37 library).
+- **Browser:** 37 checks passed in headless Chrome against the sample-data build, using real keys and mouse clicks:
+  formatting drawn and opened, Ctrl+B, the selection bar keeping focus, shortcuts, Enter and Tab in lists, the toggle,
+  Markdown paste, dragging a toggle with its child, Document view (bar, saved mode, Turn into), Export, a goal page
+  still offering its 8 types with no formatting layer, a 360 px dark phone with no sideways scrolling, and no errors.
+- **Fixed along the way:** the new header buttons made the page header 613 px wide on a phone; the action row now
+  wraps. Nested blocks were indented twice as far in Blocks view; nesting now uses padding.
+- **Not yet checked:** a signed-in run on your real account.
+
+**Left for later increments (as planned):** mentions and live goal/task blocks (4), images, bookmarks and sub-page
+blocks (4–5), keyboard drag on phones beyond the menu, and syntax colouring in code blocks.

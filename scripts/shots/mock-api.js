@@ -39,7 +39,7 @@ export async function markDayPlan(id, date, state) {
 // screens can be tried and photographed without a database
 const now = () => new Date().toISOString();
 let pageSeq = 100;
-const P = (id, parent_id, position, title, icon, blocks = []) => ({ id, parent_id, position, title, icon, blocks, version: 1, deleted_at: null, deleted_with: null, is_favourite: false, updated_at: now() });
+const P = (id, parent_id, position, title, icon, blocks = []) => ({ id, parent_id, position, title, icon, blocks, mode: 'blocks', version: 1, deleted_at: null, deleted_with: null, is_favourite: false, updated_at: now() });
 const pages = [
   P(1, null, 1, 'Catering business', '🍲', [
     { id: 'c1', type: 'h', text: 'This month' }, { id: 'c2', type: 'todo', text: 'Price the jollof and waakye packs', done: true },
@@ -48,16 +48,24 @@ const pages = [
   P(2, 1, 1, 'Menu and prices', '📋', [{ id: 'm1', type: 'bullet', text: 'Jollof with chicken: GH₵ 60' }, { id: 'm2', type: 'bullet', text: 'Waakye special: GH₵ 45' }]),
   P(3, 1, 2, 'Suppliers', '🧺'),
   P(4, null, 2, 'Semester 2 revision', '📚', [{ id: 's1', type: 'p', text: 'Two hours a day, hardest course first.' }]),
-  P(5, 4, 1, 'Data structures', null),
+  P(5, 4, 1, 'Data structures', null, [
+    { id: 'd1', type: 'h1', text: 'Trees and graphs' },
+    { id: 'd2', type: 'p', text: 'Revise **binary search trees** first, then *graph traversal*. Notes on [the course site](https://example.com/ds).' },
+    { id: 'd3', type: 'h3', text: 'Order of work' },
+    { id: 'd4', type: 'numbered', text: 'Insert and delete in a BST' }, { id: 'd5', type: 'numbered', text: 'Balancing: __AVL__ rotations', indent: 1 },
+    { id: 'd6', type: 'numbered', text: 'BFS and DFS' },
+    { id: 'd7', type: 'toggle', text: 'Past exam questions', open: false }, { id: 'd8', type: 'bullet', text: '2024 Q3: shortest path', indent: 1 },
+    { id: 'd9', type: 'code', text: 'def bfs(g, s):\n    seen = {s}\n    queue = [s]' },
+    { id: 'd10', type: 'quote', text: '~~Cram~~ Little and often.' }]),
   P(6, null, 3, 'Reading list', '📖'),
 ];
 if (typeof window !== 'undefined') window.__dayloMockPages = pages;   // lets a check script act as "another device"
-const listRow = ({ blocks, version, ...rest }) => rest;
+const listRow = ({ blocks, version, mode, ...rest }) => rest;
 const findPage = (id) => pages.find((p) => p.id === id);
 export const listPages = () => wait(pages.map(listRow));
 export async function getPage(id) { const p = findPage(id); if (!p) throw new Error('This page is no longer here.'); return wait(p); }
-export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [] } = {}) {
-  const p = P(++pageSeq, parent_id, position, title, icon, blocks); pages.push(p); return wait(listRow(p));
+export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [], mode = 'blocks' } = {}) {
+  const p = { ...P(++pageSeq, parent_id, position, title, icon, blocks), mode }; pages.push(p); return wait(listRow(p));
 }
 export async function savePage(id, fields, version) {
   const p = findPage(id);

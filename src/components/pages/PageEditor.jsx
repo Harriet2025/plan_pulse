@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight, FilePlus2, RotateCcw, SmilePlus, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ChevronRight, FileDown, FilePlus2, FileText, RotateCcw, Rows3, SmilePlus, Trash2, X } from 'lucide-react';
 import * as api from '../../api';
 import { useApp } from '../../context/AppContext';
+import { blocksToMarkdown } from '../../lib/markdown';
 import { ancestors, nextPosition, pageTitle } from '../../lib/pages';
 import { cn } from '../../lib/utils';
 import BlockEditor from '../BlockEditor';
@@ -11,6 +12,8 @@ import { TwoTapButton, cardShadow } from '../ui';
 // One page: where it sits, its icon and title, and its content in the same block editor goal pages use.
 // It saves 0.9 s after you stop typing. Each save says which version it started from; if the page was changed
 // somewhere else first, nothing is overwritten and you choose what happens (docs/pages-phase-1.md, 6.1).
+// The editor runs with its fuller set (formatting, more block types, nesting); "Blocks" and "Document" are two
+// views of the same content, and the choice is saved with the page.
 
 /** "Saving…", "Saved", or what went wrong (the same wording as goal pages). */
 function SaveState({ state }) {
@@ -24,6 +27,29 @@ const ActionButton = ({ icon: Icon, children, ...rest }) => (
     <Icon className="h-4 w-4 text-muted" aria-hidden="true" />{children}
   </button>
 );
+
+/** Blocks or Document: two ways to look at the same page. */
+function ModeSwitch({ mode, onChange, disabled }) {
+  return (
+    <div role="radiogroup" aria-label="View" className="inline-flex min-h-[36px] items-center rounded-lg border border-oat bg-panel p-0.5">
+      {[['blocks', Rows3, 'Blocks'], ['document', FileText, 'Document']].map(([m, Icon, name]) => (
+        <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} onClick={() => onChange(m)}
+          className={cn('inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-semibold transition-colors', mode === m ? 'bg-soft text-charcoal shadow-sm' : 'text-muted hover:text-charcoal')}>
+          <Icon className={cn('h-4 w-4', mode === m ? 'text-rust' : '')} aria-hidden="true" />{name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Saves the page as a Markdown file. */
+function downloadMarkdown(page) {
+  const name = (pageTitle(page).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Untitled');
+  const url = URL.createObjectURL(new Blob([blocksToMarkdown(page.blocks, pageTitle(page))], { type: 'text/markdown;charset=utf-8' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.md` });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** Shown when the page was changed on another device or tab while you were editing it here. */
 function Conflict({ onKeepMine, onUseNewer, onKeepBoth, busy }) {
@@ -73,7 +99,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     try {
       const p = await api.getPage(id);
       version.current = p.version;
-      setPage({ title: p.title, icon: p.icon, blocks: p.blocks, deleted_at: p.deleted_at, parent_id: p.parent_id });
+      setPage({ title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode, deleted_at: p.deleted_at, parent_id: p.parent_id });
       setState('idle');
     } catch (e) { if (/no longer here/.test(e.message)) setMissing(true); else toast(e.message); }
   }, [id, toast]);
@@ -90,7 +116,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     if (!p || p.deleted_at || stateRef.current !== 'dirty') return;
     setState('saving');
     try {
-      const r = await api.savePage(id, { title: p.title, icon: p.icon, blocks: p.blocks }, version.current);
+      const r = await api.savePage(id, { title: p.title, icon: p.icon, blocks: p.blocks, mode: p.mode }, version.current);
       if (r.conflict) { setState('conflict'); return; }
       version.current = r.version;
       // Typing during the save leaves it dirty, and the next pause saves again
@@ -110,7 +136,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     setBusy(true);
     try {
       version.current = await api.overwritePage(id, page.title, page.blocks);
-      const r = await api.savePage(id, { icon: page.icon }, version.current);   // the icon is not part of overwrite_page
+      const r = await api.savePage(id, { icon: page.icon, mode: page.mode }, version.current);   // not part of overwrite_page
       if (!r.conflict) version.current = r.version;
       setState('saved');
     } catch (e) { toast(e.message); }
@@ -122,7 +148,7 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
     try {
       const copy = await api.createPage({
         parent_id: page.parent_id, position: nextPosition(list, page.parent_id),
-        title: `${pageTitle(page)} (my copy)`, icon: page.icon, blocks: page.blocks,
+        title: `${pageTitle(page)} (my copy)`, icon: page.icon, blocks: page.blocks, mode: page.mode,
       });
       onCopyMade(copy);
       await load();
@@ -198,11 +224,13 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
             <label htmlFor="pageTitle" className="sr-only">Page title</label>
             <textarea id="pageTitle" value={page?.title ?? ''} disabled={!page || inTrash} maxLength={255} placeholder="Untitled" rows={1}
               ref={titleRef} onChange={(e) => edit({ title: e.target.value.replace(/\n/g, ' ') })}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#pageContent textarea')?.focus(); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.querySelector('#pageContent textarea, #pageContent [data-blocktext]')?.focus(); } }}
               className="block w-full resize-none overflow-hidden bg-transparent text-2xl font-extrabold leading-tight tracking-tight text-charcoal outline-none [field-sizing:content] placeholder:text-faint md:text-[2rem]" />
           </h1>
           {page && !inTrash && (
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              <ModeSwitch mode={page.mode} onChange={(mode) => edit({ mode })} />
+              <ActionButton icon={FileDown} onClick={() => downloadMarkdown(page)} title="Save this page as a Markdown file">Export</ActionButton>
               <ActionButton icon={FilePlus2} onClick={() => onAddInside(id)}>Add a page inside</ActionButton>
               <TwoTapButton onConfirm={trash} icon={Trash2} confirmText="Tap again to move to the trash" label="Move this page to the trash"
                 className="min-h-[36px] rounded-lg border border-oat bg-soft px-3 py-1.5 text-sm font-semibold text-charcoal hover:border-danger hover:text-danger">Delete</TwoTapButton>
@@ -219,8 +247,12 @@ export default function PageEditor({ id, list, onMeta, onTrashed, onAddInside, o
         </div>
       )}
 
-      <div id="pageContent" className="px-5 py-5 md:px-8">
-        {page ? <BlockEditor blocks={page.blocks} readOnly={inTrash} onChange={(blocks) => edit({ blocks })} label={`Content of ${pageTitle(page)}`} />
+      <div id="pageContent" className={cn('px-5 py-5 md:px-8', page?.mode === 'document' && 'md:py-8')}>
+        {page ? (
+          <div className={cn(page.mode === 'document' && 'mx-auto max-w-[46rem]')}>
+            <BlockEditor rich mode={page.mode} blocks={page.blocks} readOnly={inTrash} onChange={(blocks) => edit({ blocks })} label={`Content of ${pageTitle(page)}`} />
+          </div>
+        )
           : <p className="text-sm text-muted">Loading…</p>}
       </div>
     </article>

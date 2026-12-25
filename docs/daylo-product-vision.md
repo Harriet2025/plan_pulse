@@ -665,4 +665,4 @@ Three points are recorded here for the stages that will need them:
 | V3 | Habits as day plans with `kind = 'habit'`, or a separate table | **Day plans**: streaks, points, reminders and the calendar come for free, with no duplication |
 | V4 | Records as rows in `pages`, or a separate records table | **`pages`**: records get the editor, history, trash, links and search for free |
 | V5 | Chart library for stage 7 and later | Decide in stage 7, by size and accessibility |
-| V6 | The proposed Phase 1 swap: Pages core (increment 3) before the editor upgrade (increment 2) | **Not approved (2026-12-25).** The original Phase 1 order stands: 0, 1, 2 (editor upgrade), then 3 (Pages workspace) |
+| V6 | The proposed Phase 1 swap: Pages core (increment 3) before the editor upgrade (increment 2) | **Not approved (2026-12-25).** The original order stands. The Pages screens already built (3a) are kept live by decision; increment 2 was built next, then the rest of 3 |

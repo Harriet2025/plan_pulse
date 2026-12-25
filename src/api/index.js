@@ -651,7 +651,7 @@ export async function saveGoalPage(goalId, fields) {
 // from, so an edit made on another device is never overwritten without asking.
 
 const PAGE_LIST = 'id, parent_id, position, title, icon, is_favourite, deleted_at, deleted_with, updated_at';
-const PAGE_FULL = 'id, parent_id, position, title, icon, blocks, version, deleted_at, deleted_with, updated_at';
+const PAGE_FULL = 'id, parent_id, position, title, icon, blocks, mode, version, deleted_at, deleted_with, updated_at';
 const pageErr = (error, status) => (/relation "?public\.pages|Could not find the table|page_refs|page_versions/i.test(error?.message ?? '') ? new PagesNotReady() : toError(error, status));
 async function pq(query) {
   const { data, error, status } = await query;
@@ -673,16 +673,16 @@ export async function listPages() {
 export async function getPage(id) {
   const p = await pq(supabase.from('pages').select(PAGE_FULL).eq('id', id).maybeSingle());
   if (!p) throw new Error('This page is no longer here.');
-  return { ...p, blocks: Array.isArray(p.blocks) ? p.blocks : [] };
+  return { ...p, blocks: Array.isArray(p.blocks) ? p.blocks : [], mode: p.mode === 'document' ? 'document' : 'blocks' };
 }
 
-/** A new page: { parent_id?, position, title?, icon?, blocks? }. Returns its list row. */
-export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [] } = {}) {
-  return pq(supabase.from('pages').insert({ parent_id, position, title: title.slice(0, 255), icon, blocks }).select(PAGE_LIST).single());
+/** A new page: { parent_id?, position, title?, icon?, blocks?, mode? }. Returns its list row. */
+export async function createPage({ parent_id = null, position = 0, title = '', icon = null, blocks = [], mode = 'blocks' } = {}) {
+  return pq(supabase.from('pages').insert({ parent_id, position, title: title.slice(0, 255), icon, blocks, mode: mode === 'document' ? 'document' : 'blocks' }).select(PAGE_LIST).single());
 }
 
 /**
- * Saves { title?, icon?, blocks? } if the page is still at `version`. Returns { version, updated_at }, or
+ * Saves { title?, icon?, blocks?, mode? } if the page is still at `version`. Returns { version, updated_at }, or
  * { conflict: true } when it was changed somewhere else first (or moved to the trash).
  */
 export async function savePage(id, fields, version) {
@@ -690,6 +690,7 @@ export async function savePage(id, fields, version) {
   if ('title' in fields) changes.title = String(fields.title ?? '').slice(0, 255);
   if ('icon' in fields) changes.icon = fields.icon || null;
   if ('blocks' in fields) changes.blocks = fields.blocks;
+  if ('mode' in fields) changes.mode = fields.mode === 'document' ? 'document' : 'blocks';
   const rows = await pq(supabase.from('pages').update(changes).eq('id', id).eq('version', version).select('version, updated_at'));
   return rows?.length ? rows[0] : { conflict: true };
 }
