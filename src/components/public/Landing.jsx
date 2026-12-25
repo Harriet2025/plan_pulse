@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, MotionConfig, motion, useInView, useScroll, useTransform, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Check, Lock, Moon, Plus } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion, useInView, useMotionValueEvent, useScroll, useTransform, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Check, Moon, Plus } from 'lucide-react';
 import { Link } from '../../lib/route';
 import { APP_NAME } from '../../lib/brand';
 import { cn } from '../../lib/utils';
@@ -14,7 +14,6 @@ const wrap = 'mx-auto w-full max-w-6xl px-5 sm:px-6';
 const h2 = 'font-display text-[2.15rem] font-[800] leading-[1.06] tracking-[-0.035em] text-charcoal text-balance sm:text-5xl';
 const lead = 'text-pretty text-lg leading-relaxed text-muted';
 const ease = [0.22, 1, 0.36, 1];
-const SITE = 'daylo.mhdigilab.com';
 
 /** Rises into place the first time it scrolls into view. */
 function Reveal({ as = 'div', delay = 0, y = 22, className, children, ...rest }) {
@@ -52,36 +51,33 @@ function Sparks({ className, delay = 1.2 }) {
   );
 }
 
-/** A screenshot of the app in a plain browser window, with the real address in the bar. */
-function Browser({ src, alt, className, eager = false, children }) {
+/** A screenshot of the app: just the screen, with soft edges. */
+function Screen({ src, alt, className, w = 1184, h = 740, children }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-[14px] border border-[#0E1E4E]/12 bg-white shadow-[0_1px_2px_rgba(14,30,78,.06),0_30px_70px_-30px_rgba(14,30,78,.45)]', className)}>
-      <div className="flex h-8 items-center gap-3 border-b border-[#0E1E4E]/[.08] bg-[#F6F4EE] px-3.5" aria-hidden="true">
-        <span className="flex gap-1.5">{[0, 1, 2].map((i) => <span key={i} className="h-2.5 w-2.5 rounded-full bg-[#0E1E4E]/15" />)}</span>
-        <span className="mx-auto flex min-w-0 items-center gap-1.5 truncate rounded-md bg-white px-3 py-[3px] text-[11px] font-medium text-faint ring-1 ring-[#0E1E4E]/[.08]"><Lock className="h-2.5 w-2.5" />{SITE}</span>
-        <span className="w-10" />
-      </div>
-      {children ?? <img src={src} alt={alt} width="1440" height="900" loading={eager ? 'eager' : 'lazy'} decoding="async" className="block h-auto w-full" />}
+    <div className={cn('overflow-hidden rounded-[18px] bg-white ring-1 ring-[#0E1E4E]/10 shadow-[0_1px_2px_rgba(14,30,78,.06),0_30px_60px_-30px_rgba(14,30,78,.45)]', className)}>
+      {children ?? <img src={src} alt={alt} width={w} height={h} loading="lazy" decoding="async" className="block h-auto w-full" />}
     </div>
   );
 }
 
 /** A screenshot taken on a phone, in a navy phone body. */
-function PhoneFrame({ src, alt, className, eager = false }) {
+function PhoneFrame({ src, alt, className }) {
   return (
     <div className={cn('rounded-[2.1rem] bg-[#0E1E4E] p-[6px] shadow-[0_30px_60px_-24px_rgba(14,30,78,.6)]', className)}>
       <div className="overflow-hidden rounded-[1.7rem] bg-white">
-        <img src={src} alt={alt} width="390" height="844" loading={eager ? 'eager' : 'lazy'} decoding="async" className="block h-auto w-full" />
+        <img src={src} alt={alt} width="390" height="844" loading="lazy" decoding="async" className="block h-auto w-full" />
       </div>
     </div>
   );
 }
 
-const Tick = () => <span className="mt-[3px] grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#1466D8] text-white"><Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /></span>;
+const Tick = ({ light = false }) => (
+  <span className={cn('mt-[3px] grid h-5 w-5 shrink-0 place-items-center rounded-full', light ? 'bg-[#1673F2] text-white' : 'bg-[#1466D8] text-white')}>
+    <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
+  </span>
+);
 
-// ---- 1. The first screen ---------------------------------------------------------------------------------------
-
-/** Runs `next` every `ms` while `on` is true: the slideshows below only move while they can be seen. */
+/** Runs `next` after `ms` while `on` is true: the slideshows below only move while they can be seen. */
 function useTicker(on, ms, next) {
   const saved = useRef(next);
   saved.current = next;
@@ -92,160 +88,162 @@ function useTicker(on, ms, next) {
   });
 }
 
-// The headline's three words take turns being marked, the way the planner zooms from the year to the day
+// ---- 1. The first screen: scroll and it zooms from the year, into this week, into today ----------------------------
 
-function Marked({ word, active, children }) {
-  return (
-    <span className="relative inline-block">
-      {active && <motion.span layoutId="heroMark" className="absolute -inset-x-[0.1em] bottom-[0.04em] top-[0.14em] -z-10 rounded-[0.16em] bg-[#DCE6FA]" transition={{ type: 'spring', stiffness: 260, damping: 30 }} aria-hidden="true" />}
-      <span className={cn('transition-colors duration-500', active && 'text-[#1466D8]')}>{children ?? word}</span>
-    </span>
-  );
-}
-
-function Headline() {
-  const reduce = useReducedMotion();
-  const [mark, setMark] = useState(-1);
-  useEffect(() => { if (!reduce) { const t = setTimeout(() => setMark(0), 1500); return () => clearTimeout(t); } return undefined; }, [reduce]);
-  useTicker(mark >= 0, mark === 2 ? 3600 : 2200, () => setMark((m) => (m + 1) % 3));
-  const line = (i, children) => (
-    <motion.span className="block" initial={reduce ? false : { opacity: 0, y: '0.45em', filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ duration: 0.9, delay: 0.1 + i * 0.16, ease }}>{children}</motion.span>
-  );
-  return (
-    <h1 id="heroTitle" className="isolate font-display text-[2.9rem] font-[800] leading-[1.02] tracking-[-0.038em] text-charcoal sm:text-7xl lg:text-[5.6rem]">
-      {line(0, <>Plan the <Marked word="year" active={mark === 0} />.</>)}
-      {line(1, <>Win the <Marked word="week" active={mark === 1} />.</>)}
-      {line(2, (
-        <span className="relative inline-block pr-1">Finish <Marked word="today" active={mark === 2}><Underlined delay={1}>today</Underlined></Marked>.
-          <Sparks delay={1.5} className="absolute -right-[0.6em] top-[0.06em] h-[0.42em] w-[0.5em]" />
-        </span>
-      ))}
-    </h1>
-  );
-}
-
-// What the laptop in the first screen shows, one part of the app after another
-const DESK = [
-  { label: 'Today', src: '/shots/dashboard.webp', alt: `The ${APP_NAME} dashboard: good morning, this week's progress at 57%, today's plans by the hour and the goals for the week.` },
-  { label: 'Planner', src: '/shots/planner-week.webp', alt: "The planner on Week: the seven days with today highlighted, and this week's goals with their steps." },
-  { label: 'Partners', src: '/shots/partners.webp', alt: 'Partners: chatting with Kofi, a 6-day chat streak, and this week’s challenge, 11 plans done against 9.' },
-  { label: 'Progress', src: '/shots/history.webp', alt: 'History: level 4, points, perfect days, weekly medals and progress by category.' },
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const NOW_MONTH = 10;
+// Ama's year, from the same sample data as the screenshots (her categories' colours)
+const YEAR = [
+  { t: 'Lead the youth choir', c: '#5E5A85', from: 0, to: 12 },
+  { t: 'Launch my catering side business', c: '#2F4A6D', from: 2, to: 12 },
+  { t: 'Read two books every month', c: '#2F7470', from: 0, to: 12 },
+  { t: 'Save GH₵ 2,000 for a new laptop', c: '#6F6A3C', from: 5, to: 12 },
+  { t: 'Pass my final exams with a First Class', c: '#3B6690', from: 8, to: 11 },
+  { t: 'Run 5 km', c: '#4A7A58', from: 9, to: 11 },
 ];
-const DESK_MS = 4200;
+const WEEK = [
+  ['Mon', 9, [['Lecture: Auditing', '#3B6690'], ['3 km easy run', '#4A7A58'], ['Price the menu', '#2F4A6D']]],
+  ['Tue', 10, [['Group study with Kofi', '#3B6690'], ['Pick the songs', '#5E5A85']]],
+  ['Wed', 11, [['Revise Statistics', '#3B6690'], ['Lecture: Auditing', '#3B6690'], ['Photograph dishes', '#2F4A6D'], ['Reply to enquiries', '#2F4A6D'], ['Read 20 pages', '#2F7470']]],
+  ['Thu', 12, [['Past paper', '#3B6690'], ['GH₵ 100 aside', '#6F6A3C']]],
+  ['Fri', 13, [['4 km steady', '#4A7A58'], ['Choir rehearsal', '#5E5A85']]],
+  ['Sat', 14, [['Mock exam', '#3B6690'], ['Tasting for friends', '#2F4A6D']]],
+  ['Sun', 15, [['Plan next week', '#1466D8'], ['Rest', '#8A6440']]],
+];
+const TODAY_COL = 2;
+const STAGES = [
+  { tab: 'Year', note: 'Six goals for 2026, from exams to savings.' },
+  { tab: 'Week', note: 'This week: their steps, spread over the days you are free.' },
+  { tab: 'Today', note: 'Today: five plans, hour by hour. Start with the first.' },
+];
 
-function LiveBrowser({ play }) {
-  const [i, setI] = useState(0);
-  useTicker(play, DESK_MS, () => setI((n) => (n + 1) % DESK.length));
+function YearView() {
   return (
-    <div>
-      <Browser>
-        <div className="relative aspect-[16/10] overflow-hidden bg-white">
-          <AnimatePresence initial={false}>
-            <motion.img key={DESK[i].src} src={DESK[i].src} alt={DESK[i].alt} width="1440" height="900" loading={i === 0 ? 'eager' : 'lazy'} decoding="async"
-              initial={{ opacity: 0, x: '6%' }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: '-6%' }} transition={{ duration: 0.7, ease }}
-              className="absolute inset-0 h-full w-full object-cover object-top" />
-          </AnimatePresence>
-        </div>
-      </Browser>
-      {/* Which part is showing, with a line that fills until the next one */}
-      <div role="group" aria-label="Show a part of the app" className="mx-auto mt-5 flex w-fit gap-1 rounded-full bg-white/80 p-1 ring-1 ring-[#0E1E4E]/[.08] backdrop-blur">
-        {DESK.map((d, n) => (
-          <button key={d.label} type="button" aria-pressed={i === n} onClick={() => setI(n)}
-            className={cn('relative overflow-hidden rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors', i === n ? 'bg-[#EAF0FC] text-[#0E1E4E]' : 'text-muted hover:text-charcoal')}>
-            {d.label}
-            {i === n && play && <motion.span key={i} className="absolute inset-x-3 bottom-[3px] h-[2px] origin-left rounded bg-[#1466D8]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: DESK_MS / 1000, ease: 'linear' }} aria-hidden="true" />}
-          </button>
-        ))}
+    <div className="flex h-full flex-col p-4 sm:p-6">
+      <div className="flex items-baseline justify-between">
+        <p className="font-display text-xl font-[800] tracking-[-0.02em] text-charcoal sm:text-2xl">2026</p>
+        <p className="text-xs font-semibold text-faint sm:text-sm">6 goals</p>
       </div>
-      <div hidden>{DESK.slice(1).map((d) => <img key={d.src} src={d.src} alt="" loading="lazy" />)}</div>
+      <div className="relative mt-3 flex-1 sm:mt-4">
+        <div className="absolute inset-0 grid grid-cols-12" aria-hidden="true">
+          {MONTHS.map((m, i) => (
+            <div key={m} className={cn('border-l border-[#0E1E4E]/[.06] text-center', i === NOW_MONTH && 'rounded-md bg-[#1466D8]/[.08]')}>
+              <span className={cn('text-[10px] font-semibold sm:text-[11px]', i === NOW_MONTH ? 'text-[#1466D8]' : 'text-faint')}>{m.slice(0, 1)}<span className="hidden sm:inline">{m.slice(1)}</span></span>
+            </div>
+          ))}
+        </div>
+        <div className="relative grid grid-cols-12 gap-y-2 pt-7 sm:pt-8 xl:gap-y-2.5">
+          {YEAR.map((g) => (
+            <div key={g.t} className="truncate rounded-md border-l-[3px] px-2 py-1 text-[10px] font-semibold sm:text-[12px] xl:py-1.5"
+              style={{ gridColumn: `${g.from + 1} / ${g.to + 1}`, borderColor: g.c, background: `${g.c}1F`, color: g.c }}>{g.t}</div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-// The phone moves through the app as someone would: scrolls down the home screen, then taps through the bottom bar
-const PHONE_TALL = 2600;   // height of phone-tall.webp at 390 wide
-const PHONE = [
-  { tab: 0, ms: 7600, src: '/shots/phone-tall.webp', tall: true, alt: `${APP_NAME} on a phone: good morning, the week at 57%, today's plans and this week's goals.` },
-  { tab: 1, ms: 3600, src: '/shots/phone-planner.webp', alt: 'The planner on a phone, showing today hour by hour.' },
-  { tab: 2, ms: 3600, src: '/shots/phone-partners.webp', alt: 'Partners on a phone: chatting with Kofi.' },
-  { tab: 3, ms: 3600, src: '/shots/phone-catchup.webp', alt: "Catch up on a phone: the plans that slipped and where to move them." },
-];
-
-function LivePhone({ play, className }) {
-  const [i, setI] = useState(0);
-  const [tap, setTap] = useState(null);
-  const s = PHONE[i];
-  useTicker(play, s.ms - 650, () => setTap(PHONE[(i + 1) % PHONE.length].tab));
-  useTicker(play && tap !== null, 650, () => { setTap(null); setI((n) => (n + 1) % PHONE.length); });
-  const shift = `-${((PHONE_TALL - 844) / PHONE_TALL) * 100}%`;
+function WeekView() {
   return (
-    <div className={cn('rounded-[2.2rem] bg-[#0E1E4E] p-[6px] shadow-[0_30px_60px_-24px_rgba(14,30,78,.6)]', className)}>
-      <div className="relative aspect-[390/844] overflow-hidden rounded-[1.8rem] bg-white">
-        <AnimatePresence initial={false}>
-          <motion.div key={i} className="absolute inset-0 bg-white" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '-28%', opacity: 0.4 }} transition={{ duration: 0.55, ease }}>
-            {s.tall ? (
-              <>
-                <motion.img src={s.src} alt={s.alt} width="390" height={PHONE_TALL} decoding="async" className="block h-auto w-full"
-                  animate={play ? { y: ['0%', '0%', shift, shift, '0%'] } : { y: '0%' }} transition={{ duration: s.ms / 1000, times: [0, 0.12, 0.62, 0.8, 0.97], ease: 'easeInOut' }} />
-                <img src="/shots/phone-nav.webp" alt="" className="absolute inset-x-0 bottom-0 block h-auto w-full" />
-              </>
-            ) : <img src={s.src} alt={s.alt} width="390" height="844" decoding="async" className="block h-auto w-full" />}
-          </motion.div>
-        </AnimatePresence>
-        {/* A fingertip on the next tab in the bottom bar */}
-        <AnimatePresence>
-          {tap !== null && (
-            <motion.span key={tap} className="absolute bottom-[2.6%] h-9 w-9 -translate-x-1/2 rounded-full bg-[#1466D8]/30 ring-2 ring-[#1466D8]/50" style={{ left: `${((tap + 0.5) / 6) * 100}%` }}
-              initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.35 }} aria-hidden="true" />
-          )}
-        </AnimatePresence>
+    <div className="flex h-full flex-col p-4 sm:p-6">
+      <div className="flex items-baseline justify-between">
+        <p className="font-display text-xl font-[800] tracking-[-0.02em] text-charcoal sm:text-2xl">9 – 15 November</p>
+        <p className="text-xs font-semibold text-faint sm:text-sm">18 plans</p>
       </div>
-      <div hidden>{PHONE.slice(1).map((p) => <img key={p.src} src={p.src} alt="" loading="lazy" />)}</div>
+      <div className="mt-3 grid flex-1 grid-cols-7 gap-1 sm:mt-4 sm:gap-1.5">
+        {WEEK.map(([d, n, plans], i) => (
+          <div key={d} className={cn('rounded-lg p-1 sm:p-1.5', i === TODAY_COL ? 'bg-[#1466D8]/[.08] ring-1 ring-[#1466D8]/40' : 'bg-[#0E1E4E]/[.03]')}>
+            <p className={cn('text-center text-[10px] font-semibold sm:text-[11px]', i === TODAY_COL ? 'text-[#1466D8]' : 'text-faint')}>{d}</p>
+            <p className={cn('text-center font-display text-sm font-[800] sm:text-base', i === TODAY_COL ? 'text-[#1466D8]' : 'text-charcoal')}>{n}</p>
+            <div className="mt-1.5 space-y-1">
+              {plans.map(([t, c]) => (
+                <div key={t} className="h-2 rounded-sm border-l-2 sm:h-auto sm:truncate sm:rounded sm:px-1 sm:py-0.5 sm:text-[9.5px] sm:font-semibold lg:text-[10px]"
+                  style={{ borderColor: c, background: `${c}22`, color: c }}><span className="hidden sm:inline">{t}</span></div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
 
 function Hero() {
+  const ref = useRef(null);
   const reduce = useReducedMotion();
-  const stage = useRef(null);
-  const inView = useInView(stage, { amount: 0.25 });
-  const play = inView && !reduce;
-  // The laptop tips up and grows as it scrolls in; the phone and the timer drift in from the sides
-  const { scrollYProgress: p } = useScroll({ target: stage, offset: ['start end', 'start 25%'] });
-  const tilt = useTransform(p, [0, 1], [reduce ? 0 : 16, 0]);
-  const grow = useTransform(p, [0, 1], [reduce ? 1 : 0.92, 1]);
-  const phoneX = useTransform(p, [0, 1], [reduce ? 0 : 90, 0]);
-  const phoneY = useTransform(p, [0, 1], [reduce ? 0 : 60, 0]);
-  const timerX = useTransform(p, [0.2, 1], [reduce ? 0 : -120, 0]);
-  const timerO = useTransform(p, [0.2, 0.7], [reduce ? 1 : 0, 1]);
-  return (
-    <section aria-labelledby="heroTitle" className="paper relative overflow-hidden">
-      <div className={cn(wrap, 'relative pb-24 pt-12 sm:pt-16 lg:pb-32 lg:pt-20')}>
-        <div className="grid items-end gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
-          <Headline />
-          <motion.div initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.6, ease }} className="lg:pb-4">
-            <p className="max-w-sm text-pretty text-xl leading-snug text-muted">Write a goal. {APP_NAME} breaks it into steps and puts them in your day.</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link to="/start" className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#1466D8] px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,102,216,.8)] transition-colors hover:bg-[#0E1E4E]">
-                Start planning<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-              <a href="#how" className="inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold text-charcoal ring-1 ring-[#0E1E4E]/15 transition-colors hover:bg-white">See how it works</a>
-            </div>
-          </motion.div>
-        </div>
+  const [stage, setStage] = useState(0);
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  useMotionValueEvent(p, 'change', (v) => { if (!reduce) setStage(v < 0.36 ? 0 : v < 0.68 ? 1 : 2); });
+  // The year grows past November and fades; the week grows out of it, then past Wednesday into today
+  const yearScale = useTransform(p, [0.2, 0.38], [1, 7]);
+  const yearOpacity = useTransform(p, [0.26, 0.36], [1, 0]);
+  const weekScale = useTransform(p, [0.22, 0.38, 0.54, 0.72], [0.14, 1, 1, 6]);
+  const weekOpacity = useTransform(p, [0.24, 0.34, 0.6, 0.7], [0, 1, 1, 0]);
+  const weekOriginX = useTransform(p, [0.44, 0.46], [(NOW_MONTH + 0.5) / 12, (TODAY_COL + 0.5) / 7]);
+  const dayScale = useTransform(p, [0.54, 0.72], [0.16, 1]);
+  const dayOpacity = useTransform(p, [0.58, 0.68], [0, 1]);
+  const still = (k) => ({ opacity: stage === k ? 1 : 0, transition: 'opacity .5s' });
+  const go = (k) => {
+    if (reduce) { setStage(k); return; }
+    const el = ref.current;
+    const top = el.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({ top: top + (el.offsetHeight - window.innerHeight) * [0.06, 0.48, 0.94][k], behavior: 'smooth' });
+  };
 
-        <div ref={stage} className="relative mt-14 sm:mt-16 [perspective:1600px]">
-          <LivePhone play={play} className="mx-auto w-[74%] max-w-[300px] sm:hidden" />
-          <motion.div style={{ rotateX: tilt, scale: grow, transformOrigin: '50% 100%' }} className="hidden sm:block">
-            <LiveBrowser play={play} />
-          </motion.div>
-          <motion.div style={{ x: phoneX, y: phoneY }} className="absolute -bottom-12 -right-1 hidden w-[22%] max-w-[230px] sm:block lg:-right-8">
-            <LivePhone play={play} />
-          </motion.div>
-          <motion.div style={{ x: timerX, opacity: timerO }} className="absolute -bottom-6 -left-6 hidden w-[26%] max-w-[300px] md:block">
-            <img src="/shots/focus.webp" alt="The focus timer: focusing on Meet Dr. Owusu about the project chapter, 29 minutes 56 left." width="352" height="139"
-              className="block h-auto w-full rounded-[12px]" style={{ filter: 'drop-shadow(0 22px 30px rgba(14,30,78,.28))' }} />
+  return (
+    <section ref={ref} aria-labelledby="heroTitle" className={cn('canvas relative -mt-16', !reduce && 'h-[250vh] lg:h-[290vh]')}>
+      <div className={cn('relative overflow-hidden', !reduce && 'sticky top-0 h-[100svh]')}>
+        <div className="glow" aria-hidden="true" />
+        <div className={cn(wrap, 'flex h-full flex-col justify-center gap-6 pb-6 pt-20 sm:gap-8 lg:grid lg:grid-cols-2 lg:items-center lg:gap-14 lg:pb-10 lg:pt-16', reduce && 'py-16')}>
+          <div>
+            <motion.h1 id="heroTitle" initial={reduce ? false : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease }}
+              className="isolate font-display text-[2.6rem] font-[800] leading-[1.02] tracking-[-0.04em] text-charcoal sm:text-6xl lg:text-[4.1rem] xl:text-[4.5rem]">
+              <span className="block">Plan the <Marked active={stage === 0}>year</Marked>.</span>
+              <span className="block">Win the <Marked active={stage === 1}>week</Marked>.</span>
+              <span className="relative block w-fit pr-1">Finish <Marked active={stage === 2}><Underlined delay={0.8}>today</Underlined></Marked>.
+                <Sparks delay={1.3} className="absolute -right-[0.6em] top-[0.06em] h-[0.42em] w-[0.5em]" />
+              </span>
+            </motion.h1>
+            <motion.div initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.25, ease }}>
+              <p className="mt-4 max-w-md text-pretty text-[17px] leading-snug text-muted sm:mt-6 sm:text-xl">Write a goal. {APP_NAME} breaks it into steps and puts them in your day.</p>
+              <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
+                <Link to="/start" className="group inline-flex h-12 items-center gap-2 rounded-full bg-[#1466D8] px-6 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,102,216,.8)] transition-colors hover:bg-[#0E1E4E]">
+                  Start planning<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+                <a href="#how" className="hidden h-12 items-center rounded-full bg-white/60 px-5 text-[15px] font-semibold text-charcoal ring-1 ring-[#0E1E4E]/15 transition-colors hover:bg-white sm:inline-flex">See how it works</a>
+              </div>
+            </motion.div>
+          </div>
+
+          <motion.div initial={reduce ? false : { opacity: 0, y: 40, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, delay: 0.2, ease }}>
+            {/* The lens: one plan seen at three distances */}
+            <div className="relative aspect-[10/9] overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(14,30,78,.06),0_40px_80px_-40px_rgba(14,30,78,.5)] ring-1 ring-[#0E1E4E]/10 sm:aspect-[4/3] xl:aspect-[16/11]">
+              <motion.div className="absolute inset-0" style={reduce ? still(0) : { scale: yearScale, opacity: yearOpacity, originX: (NOW_MONTH + 0.5) / 12, originY: 0.55 }} aria-hidden={stage !== 0}>
+                <YearView />
+              </motion.div>
+              <motion.div className="absolute inset-0" style={reduce ? still(1) : { scale: weekScale, opacity: weekOpacity, originX: weekOriginX, originY: 0.5 }} aria-hidden={stage !== 1}>
+                <WeekView />
+              </motion.div>
+              <motion.div className="absolute inset-0" style={reduce ? still(2) : { scale: dayScale, opacity: dayOpacity, originX: (TODAY_COL + 0.5) / 7, originY: 0.5 }} aria-hidden={stage !== 2}>
+                <img src="/shots/planner-day.webp" width="1184" height="740" decoding="async" className="h-full w-full object-cover object-left-top"
+                  alt="The planner on Wednesday: plans laid out by the hour, with a red line at the current time." />
+              </motion.div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div role="group" aria-label="Zoom to" className="flex gap-1 rounded-full bg-white/80 p-1 ring-1 ring-[#0E1E4E]/[.08] backdrop-blur">
+                {STAGES.map((s, k) => (
+                  <button key={s.tab} type="button" aria-pressed={stage === k} onClick={() => go(k)}
+                    className={cn('relative rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors', stage === k ? 'text-white' : 'text-muted hover:text-charcoal')}>
+                    {stage === k && <motion.span layoutId="lensTab" className="absolute inset-0 rounded-full bg-[#1466D8]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                    <span className="relative">{s.tab}</span>
+                  </button>
+                ))}
+              </div>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p key={stage} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }}
+                  className="hidden min-h-[2.5rem] min-w-0 flex-1 text-sm leading-5 text-muted sm:block">{STAGES[stage].note}</motion.p>
+              </AnimatePresence>
+            </div>
           </motion.div>
         </div>
       </div>
@@ -253,17 +251,27 @@ function Hero() {
   );
 }
 
+/** A word of the headline with the soft blue marker behind it, which slides to the next word as the lens zooms. */
+function Marked({ active, children }) {
+  return (
+    <span className="relative inline-block">
+      {active && <motion.span layoutId="heroMark" className="absolute -inset-x-[0.1em] bottom-[0.04em] top-[0.14em] -z-10 rounded-[0.16em] bg-[#DCE6FA]" transition={{ type: 'spring', stiffness: 260, damping: 30 }} aria-hidden="true" />}
+      <span className={cn('transition-colors duration-500', active && 'text-[#1466D8]')}>{children}</span>
+    </span>
+  );
+}
+
 // ---- 2. Who it is for ------------------------------------------------------------------------------------------
 
 const PEOPLE = [
-  { who: 'Students', img: '/images/student.webp', pos: 'object-[center_25%]', card: '/shots/goal-school.webp',
+  { who: 'Students', img: '/images/student.webp', pos: 'object-[38%_center]', card: '/shots/goal-school.webp',
     line: 'Lectures, revision, past papers and the project chapter, in one plan that knows when your exams are.',
     alt: 'A goal in Daylo: Pass my final exams with a First Class, with its steps and progress.' },
-  { who: 'Working people', img: '/images/work.webp', pos: 'object-center', card: '/shots/goal-work.webp',
+  { who: 'Working people', img: '/images/office.jpg', pos: 'object-[72%_center]', card: '/shots/goal-work.webp',
     line: 'A full-time job and a side business, with the savings goal still moving every week.',
     alt: 'A goal in Daylo: Launch my catering side business, with its steps and progress.' },
-  { who: 'Church and family', img: '/images/church.webp', pos: 'object-center', card: '/shots/goal-church.webp',
-    line: 'Choir rehearsal, the Bible reading plan and Sunday lunch get their place in the week too.',
+  { who: 'Church and family', img: '/images/family.jpg', pos: 'object-[55%_center]', card: '/shots/goal-church.webp',
+    line: 'Choir rehearsal, the Bible reading plan and time with the family get their place in the week too.',
     alt: 'A goal in Daylo: Lead the youth choir rehearsal, with its steps and progress.' },
 ];
 const PEOPLE_MS = 6000;
@@ -327,7 +335,7 @@ function People() {
           {/* That person's goal, as it looks in the app */}
           <div className="absolute bottom-0 left-0 w-[70%] max-w-[400px] sm:w-[58%]">
             <AnimatePresence mode="wait" initial={false}>
-              <motion.img key={p.card} src={p.card} alt={p.alt} loading="lazy" className="block h-auto w-full"
+              <motion.img key={p.card} src={p.card} alt={p.alt} loading="lazy" className="block h-auto w-full rounded-[18px]"
                 style={{ filter: 'drop-shadow(0 24px 34px rgba(14,30,78,.25))' }}
                 initial={{ opacity: 0, y: 40, rotate: -2 }} animate={{ opacity: 1, y: 0, rotate: 0 }} exit={{ opacity: 0, y: -20 }} transition={{ duration: 0.55, ease }} />
             </AnimatePresence>
@@ -339,24 +347,37 @@ function People() {
   );
 }
 
-// ---- 3. How it works: one goal, from the year down to today -----------------------------------------------------
+// ---- 3. How it works: from a goal to today's plan ----------------------------------------------------------------
 
-const ZOOM = [
-  { tab: 'Year', title: 'Say what this year is for.', img: '/shots/planner-year.webp',
-    body: 'Write your big goals once: launch the business, pass the finals. Each one gets a reason, a deadline and the steps that will get you there.',
-    alt: 'The planner on Year: the goals for this year and the smaller ones inside it, each with its progress.' },
-  { tab: 'Month', title: 'Break it into this month.', img: '/shots/planner-month.webp',
-    body: "Every month gets its own goals, pulled from the year. Tick steps off as you go and watch each goal's bar fill up.",
-    alt: "The planner on Month: this month's goals with their step checklists and how much of each is done." },
-  { tab: 'Week', title: 'Plan the week on Sunday.', img: '/shots/planner-week.webp',
+// `fit: 'card'` pictures (a form, one goal) sit whole on a tinted panel; the others are full screens
+const STEPS = [
+  { tab: 'Goal', title: 'Write down what you want.', img: '/shots/newgoal.webp', fit: 'card', w: 576, h: 828,
+    body: 'For a week, a month or the whole year. Give it a deadline and list the plans that will get you there, one per line.',
+    alt: 'The New goal form: a goal for this week, Get my driving licence, with three plans and a finish date.' },
+  { tab: 'Category', title: 'Put it where it belongs.', img: '/shots/categories.webp', fit: 'screen',
+    body: 'School, Work, Church, Family, Health, Finance and Personal are ready for you. Missing one? Make your own, like Catering business, in your own colour.',
+    alt: 'Categories: making a new one called Catering business with a colour, above the built-in categories and their progress.' },
+  { tab: 'Steps', title: 'Tick it off, step by step.', img: '/shots/goal-work.webp', fit: 'card', w: 588, h: 567,
+    body: "Every plan you finish fills the goal's bar, so you always know how far along you are and what is next.",
+    alt: 'A goal, Launch my catering side business: 2 of 6 plans done, with the rest listed.' },
+  { tab: 'Week', title: 'Plan the week on Sunday.', img: '/shots/planner-week.webp', fit: 'screen',
     body: 'A short weekly planning ritual: choose the goals to focus on, then put their steps on the days you can do them.',
     alt: "The planner on Week: the seven days with today highlighted, and this week's goals with their steps." },
-  { tab: 'Day', title: 'Know exactly what today holds.', img: '/shots/planner-day.webp',
+  { tab: 'Today', title: 'Know exactly what today holds.', img: '/shots/planner-day.webp', fit: 'screen',
     body: 'Your day, hour by hour: classes, work, the steps you planned, and how full the day is before you add more.',
     alt: 'The planner on Day: plans laid out by the hour with a red line at the current time, and how full the day is.' },
 ];
 
-function Zoom() {
+function StepPicture({ s, className }) {
+  if (s.fit === 'screen') return <Screen src={s.img} alt={s.alt} className={className} />;
+  return (
+    <div className={cn('grid place-items-center rounded-[18px] bg-[#E4EBF8] px-6 py-8 ring-1 ring-[#0E1E4E]/[.06] sm:px-10', className)}>
+      <img src={s.img} alt={s.alt} width={s.w} height={s.h} loading="lazy" className="block h-auto max-h-[420px] w-auto max-w-full rounded-[16px]" style={{ filter: 'drop-shadow(0 20px 30px rgba(14,30,78,.22))' }} />
+    </div>
+  );
+}
+
+function How() {
   const [active, setActive] = useState(0);
   const steps = useRef([]);
   useEffect(() => {
@@ -366,9 +387,10 @@ function Zoom() {
     steps.current.forEach((el) => el && io.observe(el));
     return () => io.disconnect();
   }, []);
+  const s = STEPS[active];
 
   return (
-    <section id="how" aria-labelledby="howTitle" className="paper-soft scroll-mt-16 py-24 md:py-32">
+    <section id="how" aria-labelledby="howTitle" className="canvas scroll-mt-16 py-24 md:py-32">
       <div className={wrap}>
         <Reveal className="max-w-3xl">
           <h2 id="howTitle" className={h2}>One goal, from <Underlined>this year</Underlined> down to today.</h2>
@@ -377,39 +399,41 @@ function Zoom() {
 
         <div className="mt-14 lg:grid lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.45fr)] lg:gap-14">
           <ol className="space-y-16 lg:space-y-0">
-            {ZOOM.map((z, i) => (
-              <li key={z.tab} ref={(el) => { steps.current[i] = el; }} data-i={i} className="lg:flex lg:min-h-[78vh] lg:items-center">
+            {STEPS.map((z, i) => (
+              <li key={z.tab} ref={(el) => { steps.current[i] = el; }} data-i={i} className="lg:flex lg:min-h-[72vh] lg:items-center">
                 <div className={cn('transition-opacity duration-500', active === i ? 'lg:opacity-100' : 'lg:opacity-35')}>
                   <p className="flex items-center gap-3 text-sm font-semibold text-[#1466D8]">
                     <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-[#1466D8] font-display text-[13px] font-[800]">{i + 1}</span>{z.tab}
                   </p>
                   <h3 className="mt-4 font-display text-3xl font-[800] leading-tight tracking-[-0.03em] text-charcoal">{z.title}</h3>
                   <p className="mt-3 max-w-md text-pretty text-[17px] leading-relaxed text-muted">{z.body}</p>
-                  <Browser src={z.img} alt={z.alt} className="mt-8 lg:hidden" />
+                  <StepPicture s={z} className="mt-8 lg:hidden" />
                 </div>
               </li>
             ))}
           </ol>
           <div className="hidden lg:block">
             <div className="sticky top-[calc(50vh-17rem)]">
-              {/* The same tabs as the planner in the app, following the step being read */}
               <div className="mb-4 inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-[#0E1E4E]/[.08]" aria-hidden="true">
-                {['Year', 'Month', 'Week', 'Day'].map((t, i) => (
-                  <span key={t} className={cn('relative rounded-full px-4 py-1.5 text-sm font-semibold transition-colors', active === i ? 'text-white' : 'text-muted')}>
-                    {active === i && <motion.span layoutId="zoomTab" className="absolute inset-0 rounded-full bg-[#1466D8]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
-                    <span className="relative">{t}</span>
+                {STEPS.map((t, i) => (
+                  <span key={t.tab} className={cn('relative rounded-full px-4 py-1.5 text-sm font-semibold transition-colors', active === i ? 'text-white' : 'text-muted')}>
+                    {active === i && <motion.span layoutId="howTab" className="absolute inset-0 rounded-full bg-[#1466D8]" transition={{ type: 'spring', stiffness: 380, damping: 32 }} />}
+                    <span className="relative">{t.tab}</span>
                   </span>
                 ))}
               </div>
-              <Browser>
-                <div className="relative aspect-[16/10] bg-white">
-                  <AnimatePresence initial={false}>
-                    <motion.img key={ZOOM[active].img} src={ZOOM[active].img} alt={ZOOM[active].alt} width="1440" height="900"
-                      initial={{ opacity: 0, scale: 1.035 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.55, ease }}
-                      className="absolute inset-0 h-full w-full object-cover object-top" />
-                  </AnimatePresence>
-                </div>
-              </Browser>
+              <div className="relative aspect-[16/10]">
+                <AnimatePresence initial={false}>
+                  <motion.div key={s.img} className="absolute inset-0" initial={{ opacity: 0, y: 24, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.55, ease }}>
+                    {s.fit === 'screen'
+                      ? <Screen className="h-full"><img src={s.img} alt={s.alt} width="1184" height="740" className="h-full w-full object-cover object-top" /></Screen>
+                      : <div className="relative h-full rounded-[18px] bg-[#E4EBF8] ring-1 ring-[#0E1E4E]/[.06]">
+                          <img src={s.img} alt={s.alt} width={s.w} height={s.h} className="absolute inset-0 m-auto block h-[86%] w-auto max-w-[86%] rounded-[16px] object-contain" style={{ filter: 'drop-shadow(0 24px 34px rgba(14,30,78,.25))' }} />
+                        </div>}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+              <div hidden>{STEPS.map((x) => <img key={x.img} src={x.img} alt="" loading="lazy" />)}</div>
             </div>
           </div>
         </div>
@@ -445,7 +469,7 @@ const yOf = (h) => (h - FIRST_HOUR) * HOUR_PX;
 
 function MomentMedia({ m }) {
   if (m.kind === 'phone') return <PhoneFrame src={m.img} alt={m.alt} className="mx-auto w-[56%] max-w-[250px]" />;
-  if (m.kind === 'browser') return <Browser src={m.img} alt={m.alt} />;
+  if (m.kind === 'browser') return <Screen src={m.img} alt={m.alt} />;
   return (
     <div className="grid place-items-center rounded-[22px] bg-[#EAF0FC] px-6 py-10 sm:px-10">
       <img src={m.img} alt={m.alt} width={m.w} height={m.h2} loading="lazy" className="block h-auto w-full max-w-[420px] rounded-2xl" style={{ filter: 'drop-shadow(0 20px 28px rgba(14,30,78,.22))' }} />
@@ -466,7 +490,7 @@ function Moments() {
   const hours = Array.from({ length: LAST_HOUR - FIRST_HOUR }, (_, k) => FIRST_HOUR + k);
 
   return (
-    <section id="day" aria-labelledby="dayTitle" className="scroll-mt-16 bg-white py-24 md:py-32">
+    <section id="day" aria-labelledby="dayTitle" className="scroll-mt-16 py-24 md:py-32">
       <div className={wrap}>
         <Reveal className="max-w-2xl">
           <h2 id="dayTitle" className={h2}>It shows up when the day <Underlined>gets real</Underlined>.</h2>
@@ -528,11 +552,47 @@ function Moments() {
   );
 }
 
-// ---- 5. Partners -----------------------------------------------------------------------------------------------
+// ---- 5. In the evening: the journal and reflections ----------------------------------------------------------------
+
+function Evening() {
+  const points = [
+    ['A journal for every day', 'A few lines and a mood, kept on the date. Scroll back and see how far you have come.'],
+    ['Reflect on each goal', 'How did it go? The ups, the downs, what helped and what you would do differently next time.'],
+    ['Two minutes to close the day', 'See what got done, move the rest to tomorrow, and sleep with a clear head.'],
+  ];
+  return (
+    <section id="journal" aria-labelledby="eveTitle" className="night scroll-mt-16 overflow-hidden py-24 md:py-32">
+      <div className={cn(wrap, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16')}>
+        <Reveal>
+          <p className="flex items-center gap-2 text-sm font-semibold text-[#A9B8E8]"><Moon className="h-4 w-4" aria-hidden="true" />When the day is done</p>
+          <h2 id="eveTitle" className="mt-4 font-display text-[2.15rem] font-[800] leading-[1.06] tracking-[-0.035em] text-white text-balance sm:text-5xl">
+            Look back, so you can <Underlined>go further</Underlined>.
+          </h2>
+          <p className="mt-5 text-pretty text-lg leading-relaxed text-white/75">Planning is half of it. The other half is noticing what worked. {APP_NAME} gives you a quiet place to write it down.</p>
+          <ul className="mt-9 space-y-5">
+            {points.map(([t, b]) => (
+              <li key={t} className="flex gap-3"><Tick light /><p className="text-[16px] leading-relaxed text-white/70"><strong className="font-semibold text-white">{t}.</strong> {b}</p></li>
+            ))}
+          </ul>
+        </Reveal>
+        <Reveal delay={0.1} className="relative pb-28 sm:pb-20 lg:pb-12">
+          <Screen src="/shots/journal.webp" className="w-[92%] ring-white/10"
+            alt="The journal: entries by date with a mood for each, including First catering order!" />
+          <motion.img src="/shots/reflect.webp" width="576" height="828" loading="lazy"
+            alt="Reflecting on Run 5 km without stopping: how it felt, how it went, the ups, the downs and lessons learnt."
+            initial={{ opacity: 0, y: 60, rotate: 3 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '0px 0px -15% 0px' }} transition={{ duration: 0.9, delay: 0.25, ease }}
+            className="absolute bottom-0 right-0 block h-auto w-[44%] max-w-[300px] rounded-[16px] shadow-[0_40px_60px_-20px_rgba(0,0,0,.55)]" />
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+// ---- 6. Partners -----------------------------------------------------------------------------------------------
 
 function Partners() {
   return (
-    <section id="partners" aria-labelledby="partnersTitle" className="scroll-mt-16 overflow-hidden bg-[#EAF0FC] py-24 md:py-32">
+    <section id="partners" aria-labelledby="partnersTitle" className="scroll-mt-16 overflow-hidden bg-white py-24 md:py-32">
       <div className={cn(wrap, 'grid items-center gap-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]')}>
         <Reveal>
           <h2 id="partnersTitle" className={h2}>Goals are easier with someone in your corner.</h2>
@@ -546,12 +606,12 @@ function Partners() {
             ].map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
           </ul>
         </Reveal>
-        <Reveal delay={0.1} className="relative pb-24 sm:pb-32 lg:pb-16">
-          <div className="ml-auto w-[62%] overflow-hidden rounded-[24px] sm:w-[52%]">
-            <img src="/images/partners.webp" alt="Two friends studying together at a table." loading="lazy" className="aspect-[4/5] w-full object-cover" />
+        <Reveal delay={0.1} className="relative">
+          <div className="ml-auto w-[86%] overflow-hidden rounded-[24px]">
+            <img src="/images/partners.webp" alt="Two friends studying together in a library." loading="lazy" className="aspect-[4/3] w-full object-cover object-[center_42%]" />
           </div>
-          <Browser src="/shots/partners.webp" alt="Partners: chatting with Kofi, a 6-day chat streak, and this week's challenge, 11 plans done against 9."
-            className="absolute bottom-0 left-0 w-[88%] lg:-left-8" />
+          <Screen src="/shots/partners.webp" alt="Partners: chatting with Kofi, a 6-day chat streak, and this week's challenge, 11 plans done against 9."
+            className="relative -mt-20 w-[88%] sm:-mt-28 lg:-ml-8" />
         </Reveal>
       </div>
     </section>
@@ -568,10 +628,10 @@ function Progress() {
     [<span key="c" className="font-display text-[13px] font-[800] text-[#1466D8]">%</span>, 'Progress by area', 'School, work, church, health: see where your time really goes.'],
   ];
   return (
-    <section id="progress" aria-labelledby="progressTitle" className="scroll-mt-16 bg-white py-24 md:py-32">
+    <section id="progress" aria-labelledby="progressTitle" className="scroll-mt-16 py-24 md:py-32">
       <div className={cn(wrap, 'grid items-center gap-14 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]')}>
         <Reveal className="order-2 lg:order-1">
-          <Browser src="/shots/history.webp" alt="History and analytics: level 4, points, perfect days, weekly medals, the badge gallery and progress by category." />
+          <Screen src="/shots/history.webp" alt="History and analytics: level 4, points, perfect days, weekly medals, the badge gallery and progress by category." />
         </Reveal>
         <Reveal className="order-1 lg:order-2">
           <h2 id="progressTitle" className={h2}>Watch the effort add up.</h2>
@@ -604,7 +664,7 @@ const LOOKS = [
 function Yours() {
   const [look, setLook] = useState(LOOKS[0]);
   return (
-    <section id="yours" aria-labelledby="yoursTitle" className="paper-soft scroll-mt-16 py-24 md:py-32">
+    <section id="yours" aria-labelledby="yoursTitle" className="canvas scroll-mt-16 py-24 md:py-32">
       <div className={wrap}>
         <div className="grid items-end gap-6 lg:grid-cols-2 lg:gap-12">
           <Reveal>
@@ -629,7 +689,7 @@ function Yours() {
           </div>
         </Reveal>
         <Reveal delay={0.15} className="mt-8">
-          <Browser>
+          <Screen>
             <div className="relative aspect-[16/10] bg-white">
               <AnimatePresence initial={false}>
                 <motion.img key={look.img} src={look.img} width="1280" height="800" loading="lazy"
@@ -638,7 +698,7 @@ function Yours() {
                   className="absolute inset-0 h-full w-full object-cover object-top" />
               </AnimatePresence>
             </div>
-          </Browser>
+          </Screen>
         </Reveal>
         {/* Fetch the other looks ahead of the click, once this section is near */}
         <div hidden>{LOOKS.slice(1).map((l) => <img key={l.id} src={l.img} alt="" loading="lazy" />)}</div>
@@ -695,7 +755,7 @@ function Faq() {
 
 function Closing() {
   return (
-    <section aria-labelledby="ctaTitle" className="bg-white px-4 pb-24 sm:px-6 md:pb-32">
+    <section aria-labelledby="ctaTitle" className="px-4 pb-24 sm:px-6 md:pb-32">
       <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-[32px] bg-[#0E1E4E]">
         <img src="/images/graduate.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[center_30%]" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#0E1E4E] via-[#0E1E4E]/85 to-[#1466D8]/25" />
@@ -723,8 +783,9 @@ export default function Landing() {
       <PublicLayout>
         <Hero />
         <People />
-        <Zoom />
+        <How />
         <Moments />
+        <Evening />
         <Partners />
         <Progress />
         <Yours />

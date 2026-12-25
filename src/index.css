@@ -205,11 +205,11 @@
    colours are for the app itself). Values set on .site win inside it, since colour variables are inherited from the
    nearest element that sets them; the selectors below outrank the dark theme's. */
 .site, :root[data-theme] .site, :root[data-accent] .site {
-  --ivory: 251 249 244;       /* #FBF9F4 paper */
+  --ivory: 243 246 251;       /* #F3F6FB mist: a cool, quiet page */
   --soft: 255 255 255;
-  --panel: 245 242 234;       /* #F5F2EA */
-  --raised: 237 233 223;
-  --oat: 228 223 211;         /* warm hairlines */
+  --panel: 236 240 247;
+  --raised: 228 233 242;
+  --oat: 218 225 237;         /* cool hairlines */
   --blush: 120 111 96;
   --blush-dark: 92 84 72;
   --charcoal: 14 30 78;       /* #0E1E4E the logo's navy: on paper 15.4:1 */
@@ -227,25 +227,39 @@
   --hero-to: 10 22 58;
   color-scheme: light;
 }
-:root:has(> body .site) { background: rgb(251 249 244); color-scheme: light; }
+:root:has(> body .site) { background: rgb(243 246 251); color-scheme: light; }
 
 /* The wordmark beside the logo: the logo's navy, or the light text colour in the app's dark theme */
 .brand-word { color: #0E1E4E; }
 :root[data-theme="dark"] .brand-word { color: rgb(var(--charcoal)); }
 .site .brand-word { color: #0E1E4E; }
 
-/* Planner paper for the home page: faint ruled lines like a notebook page, and a blue margin line on wide screens.
-   .paper-soft is the same paper without the margin, for later sections. */
-.paper, .paper-soft {
-  background-color: rgb(251 249 244);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 37px, rgb(14 30 78 / .055) 37px 38px);
+/* The home page's surface: the dot grid of a planner notebook, faint, and fading out towards the edges of each
+   section so it never competes with the content. */
+.canvas { position: relative; isolation: isolate; }
+.canvas::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(rgb(14 30 78 / .16) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 35%, transparent 100%);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 35%, transparent 100%);
 }
-@media (min-width: 1280px) {
-  .paper {
-    background-image:
-      linear-gradient(to right, transparent calc(50% - 616px), rgb(22 115 242 / .35) calc(50% - 616px), rgb(22 115 242 / .35) calc(50% - 614px), transparent calc(50% - 614px)),
-      repeating-linear-gradient(to bottom, transparent 0 37px, rgb(14 30 78 / .055) 37px 38px);
-  }
+/* Light behind the first screen: the logo's blue and lavender, very soft, drifting slowly */
+.glow { position: absolute; inset: -10% -5% auto; height: 120%; z-index: -1; pointer-events: none; overflow: hidden; }
+.glow::before, .glow::after { content: ''; position: absolute; border-radius: 50%; filter: blur(80px); }
+.glow::before { width: 46vw; height: 46vw; right: 2%; top: 6%; background: rgb(22 115 242 / .16); animation: glow-a 22s ease-in-out infinite alternate; }
+.glow::after { width: 40vw; height: 40vw; left: -6%; top: 28%; background: rgb(151 166 214 / .28); animation: glow-b 26s ease-in-out infinite alternate; }
+@keyframes glow-a { to { transform: translate(-9vw, 8vh) scale(1.12); } }
+@keyframes glow-b { to { transform: translate(8vw, -6vh) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .glow::before, .glow::after { animation: none; } }
+/* The evening: the logo's navy, lit from one corner, with the dot grid in light */
+.night { position: relative; isolation: isolate; background: #0B1A45; color: #fff; }
+.night::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 55% at 85% 0%, rgb(22 115 242 / .35), transparent 70%),
+    radial-gradient(45% 50% at 0% 100%, rgb(151 166 214 / .18), transparent 70%),
+    radial-gradient(rgb(255 255 255 / .09) 1px, transparent 1.4px) 0 0 / 26px 26px;
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:has(> body .site) { scroll-behavior: smooth; }

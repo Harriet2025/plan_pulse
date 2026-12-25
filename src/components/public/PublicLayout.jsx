@@ -13,7 +13,7 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
@@ -69,7 +69,7 @@ export function PublicHeader({ minimal = false }) {
   }, [open]);
 
   return (
-    <header className={cn('sticky top-0 z-40 transition-[background-color,box-shadow] duration-300', scrolled || open ? 'bg-[#FBF9F4]/[.92] shadow-[0_1px_0_rgba(14,30,78,.08)] backdrop-blur-md' : 'bg-transparent')}>
+    <header className={cn('sticky top-0 z-40 transition-[background-color,box-shadow] duration-300', scrolled || open ? 'bg-[#F3F6FB]/[.88] shadow-[0_1px_0_rgba(14,30,78,.08)] backdrop-blur-md' : 'bg-transparent')}>
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-5 sm:px-6">
         <Link to="/" aria-label={`${APP_NAME} home`} className="rounded-md"><Logo /></Link>
         {!minimal && (
@@ -125,7 +125,7 @@ export function PublicFooter() {
   const link = 'rounded text-sm text-muted transition-colors hover:text-charcoal';
   const head = 'font-display text-sm font-[800] text-charcoal';
   return (
-    <footer className="border-t border-oat bg-[#FBF9F4]">
+    <footer className="border-t border-oat bg-white">
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-5 py-14 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
         <div className="max-w-xs">
           <Logo />

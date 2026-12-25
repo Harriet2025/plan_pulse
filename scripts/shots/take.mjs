@@ -76,7 +76,7 @@ const dialogBox = () => js(`(() => {
   let el = d; const vw = innerWidth, vh = innerHeight;
   // a full-screen backdrop: step into the child that holds the content
   while (el && el.getBoundingClientRect().width >= vw - 2 && el.children.length) el = [...el.children].sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
-  const r = el.getBoundingClientRect(); return { x: r.x - 16, y: r.y - 16, width: r.width + 32, height: r.height + 32 };
+  const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, innerHeight - r.y) };
 })()`);
 const boxOf = (sel, pad = 0) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x - ${pad}, y: r.y - ${pad}, width: r.width + ${pad * 2}, height: Math.min(r.height + ${pad * 2}, innerHeight - r.y + ${pad}) }; })()`);
 
@@ -113,6 +113,37 @@ for (const [label, name] of [['/^Catch up/', 'catchup'], ['/^History/', 'history
   if (!want(name)) continue;
   await open(); await click(label); await sleep(800);
   await save(name, MAIN);
+}
+
+/** Types into a form field the way React expects (sets the value, then fires the event it listens for). */
+const fill = (sel, val) => js(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false;
+  const proto = e.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : e.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(e, ${JSON.stringify(val)});
+  e.dispatchEvent(new Event(e.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); return true; })()`);
+
+// Categories: the built-in ones, and making your own
+if (want('categories')) {
+  await open(); await click('/^Categories$/'); await click('/^New category$/');
+  await fill('input[maxlength="40"]', 'Catering business'); await sleep(500);
+  await save('categories', MAIN);
+}
+
+// A new goal, with its area of life being one the person adds there and then
+if (want('newgoal')) {
+  await open(); await click('/^New goal$/'); await sleep(600);
+  await fill('#gTitle', 'Get my driving licence');
+  await fill('#gTasks', 'Book the theory test\nTen lessons with Uncle Yaw\nPractise parking on Saturdays');
+  await fill('#gCategory', 'new'); await sleep(500);
+  await fill('[role=dialog] input[maxlength="40"]', 'Driving'); await sleep(500);
+  await save('newgoal', await dialogBox());
+}
+
+// Reflecting on a goal
+if (want('reflect')) {
+  await open(); await click('/^Planner$/'); await click('/^Week$/'); await click('/^Reflect$/'); await sleep(600);
+  await js(`(() => { const t = document.querySelector('[role=dialog] textarea'); if (t) { Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(t, 'Running with Kofi on Monday made it easy. Wednesday was harder, but I still went.'); t.dispatchEvent(new Event('input', { bubbles: true })); } })()`);
+  await sleep(500);
+  await save('reflect', await dialogBox());
 }
 
 // Reviewing the day (the wind-down)
