@@ -11,7 +11,9 @@ import GoalCard from './GoalCard';
 import NotifList from './NotifList';
 import { InstallNudge } from './AppStatus';
 import { FocusCard, WeekNudge } from './WeeklyPlan';
-import PagesCard, { WhatsNew } from './pages/PagesCard';
+import PagesCard from './pages/PagesCard';
+import HabitsCard from './habits/HabitsCard';
+import WhatsNew from './WhatsNew';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
 const getReviewed = () => { try { return new Set(JSON.parse(localStorage.getItem(REVIEWED_KEY) || '[]')); } catch { return new Set(); } };
@@ -432,6 +434,7 @@ function RightRail() {
   return (
     <aside className="contents md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:gap-6 xl:order-last" aria-label="Streak, reminders and motivation">
       <LoadCard />
+      <div className="max-md:order-1 md:contents"><HabitsCard /></div>
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
       <div className="max-md:order-1 md:contents"><FocusCard /></div>
       <div className="max-md:order-2 md:contents"><WeekStrip /></div>

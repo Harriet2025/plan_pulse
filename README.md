@@ -166,6 +166,15 @@ already saved, so past work counts and unticking something takes its points back
 - The dashboard ring shows **this week / month / year so far** (switch under the ring, shared with Your goals): only the steps of that period's own goals (yours, and your part of shared ones). Each period stands on its own: weekly goals never count toward the month or year, and day plans are not part of it. Goal badges
   (Bronze / Silver / Gold when a goal is reviewed) are unchanged.
 
+## Habits
+
+**Habits** in the menu (and **Habits today** on the Dashboard). A habit repeats every day, on chosen weekdays, or a
+number of times a week on any days. Tick it off to check in; each habit has its own streak (days, or weeks for a
+times-a-week habit), best streak, last-30-days rate, a 12-week grid where a forgotten day can be tapped, week-by-week
+bars and milestones. A habit is a day plan with `kind = 'habit'` (`supabase/habits.sql`, part 12), so a check-in is the
+plan's DONE mark: it earns the usual 10 points, keeps the Daylo streak, shows in the day's plans and can have a reminder
+time. The maths is in `src/lib/habits.js`. More in `docs/habits.md`.
+
 ## Goal pages
 
 Every goal opens into its own page (tap its title, or the page icon on its card). The page shows the goal's details as a tidy list (status, period, due date, category, priority, progress, who can see it), then **Why it matters**, the **Steps**, and **Notes**, with an **Activity** timeline alongside (created, steps finished, badges, reflection, completed). It is private, like the goal.
@@ -212,6 +221,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/weekly_planning.sql` | The weekly planning ritual: planning day, focus goals, and day plans linked to a goal's plans |
 | `supabase/partner_sharing.sql` | Every goal private until shared: which partner sees which goal (`goal_shares`) |
 | `supabase/together.sql` | Shared goals two partners own, and the weekly challenge |
+| `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |
 | `public/sw.js` | The service worker: offline page, and showing push notifications |
 | `legacy/index.old.html` | The previous single-file front end. Safe to delete. |

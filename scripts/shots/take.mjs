@@ -193,6 +193,14 @@ if (want('pages-find')) {
   await save('pages-find', await boxOf('[role=dialog]', 0));
 }
 
+// Habits: today's check-ins beside one habit's streaks, 12-week grid and weekly bars
+if (want('habits')) {
+  await open(); await click('/^Habits$/'); await sleep(900);
+  await click('/^Tick off Drink 8 glasses of water for today/'); await sleep(300);   // the morning's first tick
+  await js(`document.activeElement?.blur()`);
+  await save('habits', MAIN);
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);

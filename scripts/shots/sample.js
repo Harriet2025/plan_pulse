@@ -38,7 +38,7 @@ export function sample() {
   const stat = goals[0].sub_plans[3], photos = goals[1].sub_plans[2], friday = goals[2].sub_plans[2];
 
   let pid = 500;
-  const plan = (f) => ({ id: ++pid, start: null, minutes: 30, repeat: 'NONE', days: [], until: null, private: false, subPlanId: null, marks: {}, ...f });
+  const plan = (f) => ({ id: ++pid, start: null, minutes: 30, repeat: 'NONE', days: [], until: null, private: false, subPlanId: null, marks: {}, kind: 'plan', icon: null, perWeek: null, ...f });
   const doneOn = (...ns) => Object.fromEntries(ns.map((n) => [day(n), 'DONE']));
   const dayPlans = [
     plan({ title: 'Morning run', date: day(-30), start: '05:45', minutes: 35, repeat: 'WEEKLY', days: [1, 3, 5], marks: doneOn(-2, 0, -5, -7, -9, -12) }),
@@ -57,6 +57,13 @@ export function sample() {
     plan({ title: 'Past paper: Taxation', date: day(-2), start: '13:00', minutes: 120, marks: doneOn(-2) }),
     plan({ title: 'Call Dr. Owusu\'s office', date: day(-1), start: '11:00', minutes: 15 }),
     plan({ title: 'Buy packaging samples', date: day(-2), start: '16:00', minutes: 45 }),
+    // Habits (supabase/habits.sql): repeating plans marked as habits
+    plan({ kind: 'habit', icon: '💧', title: 'Drink 8 glasses of water', date: day(-70), minutes: null, repeat: 'DAILY',
+      marks: doneOn(...Array.from({ length: 60 }, (_, i) => -i - 1).filter((n) => ![-9, -23, -24, -41, -55].includes(n))) }),
+    plan({ kind: 'habit', icon: '🏋️', title: 'Gym', date: day(-70), minutes: 60, repeat: 'DAILY', perWeek: 3,
+      marks: doneOn(-1, -3, -6, -8, -10, -12, -15, -16, -19, -22, -24, -26, -29, -31, -36, -38, -40, -43, -45, -47) }),
+    plan({ kind: 'habit', icon: '📵', title: 'No social media before 9 am', date: day(-35), minutes: null, repeat: 'WEEKLY', days: [1, 2, 3, 4, 5],
+      marks: doneOn(...Array.from({ length: 34 }, (_, i) => -i - 1)) }),
   ];
 
   const journal = [

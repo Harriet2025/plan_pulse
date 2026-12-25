@@ -59,7 +59,7 @@ const pages = [
     { id: 'd10', type: 'quote', text: '~~Cram~~ Little and often.' }]),
   P(6, null, 3, 'Reading list', '📖'),
 ];
-if (typeof window !== 'undefined') window.__dayloMockPages = pages;   // lets a check script act as "another device"
+if (typeof window !== 'undefined') { window.__dayloMockPages = pages; window.__dayloMockDb = db; }   // lets a check script act as "another device"
 const listRow = ({ blocks, version, mode, ...rest }) => rest;
 const findPage = (id) => pages.find((p) => p.id === id);
 export const listPages = () => wait(pages.map(listRow));
@@ -120,7 +120,19 @@ export async function purgePage(id) {
 const noop = () => ok();
 export const signup = noop, login = noop, googleSignIn = noop, logout = noop, requestPasswordReset = noop, resetPassword = noop;
 export const uploadAvatar = noop, deleteAvatar = noop, createGoal = noop, setGoalStatus = noop, reschedule = noop, addTask = noop;
-export const createDayPlan = noop, updateDayPlan = noop, deleteDayPlan = noop, planWeek = noop, updateGoal = noop;
+let planSeq = 9000;
+export async function createDayPlan(f) {
+  const p = { id: ++planSeq, title: f.title, date: f.date, start: f.start ?? null, minutes: f.minutes ?? null, repeat: f.repeat ?? 'NONE', days: f.days ?? [], until: f.until ?? null,
+    private: !!f.private, subPlanId: null, marks: {}, kind: f.kind === 'habit' ? 'habit' : 'plan', icon: f.icon ?? null, perWeek: f.perWeek ?? null };
+  db.dayPlans.push(p); return wait(p);
+}
+export async function updateDayPlan(id, f) {
+  const p = db.dayPlans.find((x) => x.id === id);
+  if (p) { const { kind, ...rest } = f; Object.assign(p, rest); }   // kind is fixed once made, as in the database
+  return wait(p);
+}
+export async function deleteDayPlan(id) { const i = db.dayPlans.findIndex((x) => x.id === id); if (i >= 0) db.dayPlans.splice(i, 1); return wait(null); }
+export const planWeek = noop, updateGoal = noop;
 export const setTaskEstimate = noop, renameTask = noop, createCategory = noop, updateCategory = noop, deleteCategory = noop;
 export const saveJournal = noop, deleteJournal = noop, deleteGoal = noop, deleteTask = noop, shareGoal = noop;
 export const setChatWallpaper = noop, setPartnerPrefs = noop, uploadWallpaper = noop, removeWallpaperPhoto = noop;

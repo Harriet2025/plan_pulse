@@ -78,12 +78,14 @@ const fromGoal = (g) => ({
 const fetchGoal = async (id) => fromGoal(await q(supabase.from('goals').select(GOAL_COLUMNS).eq('id', id).single()));
 
 // A day plan: { id, title, date, start: 'HH:MM' | null, minutes, repeat: NONE|DAILY|WEEKLY|MONTHLY, days: [1..7], until,
-// private, subPlanId (the goal's plan it was scheduled for, or null), marks: { 'YYYY-MM-DD': 'DONE' | 'SKIPPED' } }
-const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, day_plan_marks(on_date, state)';
+// private, subPlanId (the goal's plan it was scheduled for, or null), marks: { 'YYYY-MM-DD': 'DONE' | 'SKIPPED' },
+// kind: 'plan' | 'habit', icon (habits), perWeek (habits done "N times a week", else null) }
+const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, day_plan_marks(on_date, state)';
 const fromDayPlan = (p) => ({
   id: p.id, title: p.title, date: p.plan_date, start: hhmm(p.start_time), minutes: p.duration_min, repeat: p.repeat_rule,
   days: daysFromMask(p.repeat_days), until: p.repeat_until, private: !!p.is_private, subPlanId: p.sub_plan_id,
   marks: Object.fromEntries((p.day_plan_marks ?? []).map((m) => [m.on_date, m.state])),
+  kind: p.kind === 'habit' ? 'habit' : 'plan', icon: p.icon ?? null, perWeek: p.per_week ?? null,
 });
 const fetchDayPlan = async (id) => fromDayPlan(await q(supabase.from('day_plans').select(PLAN_COLUMNS).eq('id', id).single()));
 
@@ -358,13 +360,20 @@ function planColumns(f) {
   if ('days' in f) out.repeat_days = maskFromDays(f.days);
   if ('until' in f) out.repeat_until = f.until || null;
   if ('private' in f) out.is_private = !!f.private;
+  if ('icon' in f) out.icon = f.icon ? String(f.icon).slice(0, 16) : null;
+  if ('perWeek' in f) {
+    if (f.perWeek != null && !(Number.isInteger(f.perWeek) && f.perWeek >= 1 && f.perWeek <= 7)) throw new Error('Choose between 1 and 7 times a week.');
+    out.per_week = f.perWeek ?? null;
+  }
   return out;
 }
 
-/** { title, date, start?, minutes?, repeat?, days?, until? }. Returns the new plan. */
+/** { title, date, start?, minutes?, repeat?, days?, until?, kind?, icon?, perWeek? }. Returns the new plan. */
 export async function createDayPlan(fields) {
   if (!fields.date) throw new Error('Pick the day for this plan.');
-  const row = await q(supabase.from('day_plans').insert(planColumns({ title: '', ...fields })).select('id').single());
+  const cols = planColumns({ title: '', ...fields });
+  if (fields.kind === 'habit') cols.kind = 'habit';   // set once, when it is made
+  const row = await q(supabase.from('day_plans').insert(cols).select('id').single());
   return fetchDayPlan(row.id);
 }
 /** Any of the create fields. Returns the updated plan. */

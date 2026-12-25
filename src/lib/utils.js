@@ -191,7 +191,8 @@ export function occursOn(plan, key) {
  */
 export function plansOn(dayPlans, key) {
   return dayPlans
-    .filter((p) => occursOn(p, key) && p.marks[key] !== 'SKIPPED')
+    // A habit done "N times a week" can be done any day, so it only counts on a day it was done
+    .filter((p) => occursOn(p, key) && p.marks[key] !== 'SKIPPED' && !(p.perWeek && p.marks[key] !== 'DONE'))
     .map((p) => ({ plan: p, key, done: p.marks[key] === 'DONE', start: p.start, minutes: p.minutes }))
     .sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99') || a.plan.id - b.plan.id);
 }

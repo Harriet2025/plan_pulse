@@ -268,7 +268,7 @@ export function AppProvider({ children }) {
 
   // ---- Day plans. Each returns true when it worked.
   const addDayPlan = (fields, message = 'Added to your day.') => run(async () => { await api.createDayPlan(fields); await refresh(); playSound('check'); toast(message); return true; });
-  const editDayPlan = (id, fields) => run(async () => { await api.updateDayPlan(id, fields); await refresh(); toast('Plan updated.'); return true; });
+  const editDayPlan = (id, fields, message = 'Plan updated.') => run(async () => { await api.updateDayPlan(id, fields); await refresh(); toast(message); return true; });
   /** Ticks one day of a plan off (or back on). Finishing one keeps the streak going, like a goal's plan. */
   const toggleDayPlan = (id, date, done) => run(async () => {
     const res = await api.markDayPlan(id, date, done ? 'DONE' : null);
@@ -284,7 +284,7 @@ export function AppProvider({ children }) {
     toast('Removed from this day.', { action: { label: 'Undo', onClick: () => run(async () => { await api.markDayPlan(id, date, null); await refresh(); }) } });
     return true;
   });
-  const deleteDayPlan = (id) => run(async () => { await api.deleteDayPlan(id); await refresh(); toast('Plan deleted.'); return true; });
+  const deleteDayPlan = (id, message = 'Plan deleted.') => run(async () => { await api.deleteDayPlan(id); await refresh(); toast(message); return true; });
   /** Saves the weekly planning ritual: focus goals and their plans' days. */
   const planWeek = (monday, focus, plans) => run(async () => {
     const n = await api.planWeek(monday, focus, plans);

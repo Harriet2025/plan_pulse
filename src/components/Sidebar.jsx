@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, ClipboardList, FileText, LayoutDashboard, LifeBuoy, NotebookPen, Tags, BarChart3, Settings, LogOut, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, FileText, Flame, LayoutDashboard, LifeBuoy, NotebookPen, Tags, BarChart3, Settings, LogOut, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Avatar, Logo, SectionIcon } from './ui';
 
@@ -8,6 +8,7 @@ export const TABS = [
   { id: 'partners', label: 'Partners', icon: Users },
   { id: 'journal', label: 'Journal', icon: NotebookPen },
   { id: 'pages', label: 'Pages', icon: FileText },
+  { id: 'habits', label: 'Habits', icon: Flame },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'catchup', label: 'Catch up', icon: LifeBuoy },
   { id: 'categories', label: 'Categories', icon: Tags },

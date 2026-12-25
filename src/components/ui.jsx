@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, FileText, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy } from 'lucide-react';
+import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, FileText, Flame, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy } from 'lucide-react';
 import { avatarUrl } from '../api';
 import { APP_NAME } from '../lib/brand';
 import { RING } from '../lib/constants';
@@ -12,7 +12,7 @@ const EMOJI_FILES = { '🥉': 'bronze', '🥈': 'silver', '🥇': 'gold', '🏆'
 // selected), so the menu reads as one calm list rather than a row of colours.
 const SECTIONS = {
   active: House, planner: ClipboardList, partners: Handshake, journal: NotebookPen, calendar: CalendarDays,
-  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText,
+  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText, habits: Flame,
 };
 /** A section's icon. `tile` draws it on a light square (page headers); otherwise it is bare (menus). */
 export function SectionIcon({ id, className = 'h-5 w-5', iconClassName = 'h-[18px] w-[18px]', tile = false }) {

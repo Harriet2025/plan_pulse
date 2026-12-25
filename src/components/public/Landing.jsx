@@ -655,10 +655,43 @@ function PagesSection() {
   );
 }
 
+// ---- Habits ---------------------------------------------------------------------------------------------------------
+
+const HABIT_POINTS = [
+  ['As often as you mean it', 'Every day, on the days you choose, or a number of times a week on any days you like.'],
+  ['One tap to tick it off', 'From the Habits page or straight from your Dashboard. Forgot yesterday? Tap the day in your history.'],
+  ['Streaks for each habit', 'Your current and best streak, in days, or in weeks for a few-times-a-week habit. Rest days never break it.'],
+  ['See the pattern', 'Twelve weeks of check-ins at a glance, week-by-week bars, your last 30 days and milestones at 7, 30, 100 and 365.'],
+  ['Part of your day, not another app', 'Habits sit in your day\u2019s plans, can remind you at a set time, earn points and keep your Daylo streak going.'],
+];
+
+function HabitsSection() {
+  return (
+    <section id="habits" aria-labelledby="habitsTitle" className="scroll-mt-16 overflow-hidden bg-white py-24 md:py-32">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Habits</p>
+          <h2 id="habitsTitle" className={cn(h2, 'mt-3')}>Small things, done often, <Underlined>add up</Underlined>.</h2>
+          <p className={cn(lead, 'mt-5')}>Drink water, read, pray, go to the gym three times a week. Add the habits you want to keep, tick them off as you go, and watch each one grow its own streak.</p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
+          <Reveal className="lg:order-last">
+            <Screen src="/shots/habits.webp" alt="Daylo's Habits page: one of three habits done today, and for Drink 8 glasses of water a 9-day streak, a 16-day best, 90% over 30 days, a 12-week grid of check-ins and week-by-week bars." />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <ul className="space-y-5">
+              {HABIT_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ---- Coming next: modules being built, clearly marked as not here yet ---------------------------------------------
 
 const NEXT = [
-  ['Habit tracker', 'Your own habits, daily, weekly or on the days you choose, with check-ins, streaks and charts.'],
   ['One calendar', 'Month, week and day views of your plans, deadlines and events, with filters.'],
   ['Projects', 'Milestones, subtasks, statuses and what depends on what, built on the goals you already have.'],
   ['Money', 'Income, spending, budgets and savings goals, with a simple monthly summary.'],
@@ -856,6 +889,7 @@ export default function Landing() {
         <How />
         <Moments />
         <PagesSection />
+        <HabitsSection />
         <Evening />
         <Partners />
         <Progress />

@@ -13,7 +13,7 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
@@ -77,7 +77,7 @@ export function PublicHeader({ minimal = false }) {
             <nav aria-label="Sections" className="hidden items-center lg:flex">
               {SECTIONS.map(([id, label]) => (
                 <SectionLink key={id} id={id} aria-current={current === id ? 'location' : undefined}
-                  className={cn('relative rounded-full px-3 py-2 text-sm transition-colors', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
+                  className={cn('relative whitespace-nowrap rounded-full px-2 py-2 text-sm transition-colors xl:px-3', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
                   {label}
                   {current === id && <Underline />}
                 </SectionLink>
