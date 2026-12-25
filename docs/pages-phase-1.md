@@ -607,13 +607,21 @@ src/lib/usePages.js       the Pages section's data: tree list, open page, autosa
   functions. That is the same pattern as the existing functions, and each one checks `auth.uid()`. Anon can't call
   any of them.
 - **The app is unchanged.** Nothing in the app uses these tables yet.
+- **`pages_down.sql`, tested on the live project inside a transaction that was rolled back.** The first run found
+  two problems:
+  - `private.my_page()` returns the `pages` row type, so it has to be dropped before the table. The order is now
+    fixed.
+  - Supabase blocks `delete from storage.buckets`, so deleting the bucket is now a dashboard step.
+  
+  After the fixes, it removes every part 11 table, function, policy and the cron job. `goal_pages` and
+  `auragoal-worker` are left untouched.
 
 **Files:**
 
 | File | What it is |
 |---|---|
 | `supabase/pages.sql` | Part 11, after `google_sign_in.sql`, which is part 10. It runs as one transaction, so it either completes or creates nothing |
-| `supabase/pages_down.sql` | Removes everything in part 11. The `page-media` bucket must be emptied in the dashboard first, because Supabase doesn't allow deleting files with SQL |
+| `supabase/pages_down.sql` | Removes everything in part 11. Afterwards, delete the `page-media` bucket in the dashboard, because Supabase refuses to delete files or buckets with SQL |
 | `supabase/tests/pages_rls.sql` | About 50 checks, rolled back at the end. They cover ownership, grants, loops, depth, versions and conflicts, link validation, backlinks, search, trash and nested recovery (including independent sub-pages), retention, and signed-out visitors |
 | `supabase/tests/pages_storage.sql` | Bucket settings and file-access rules for A, B and signed-out visitors, rolled back at the end |
 
