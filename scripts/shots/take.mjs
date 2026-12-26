@@ -217,6 +217,21 @@ if (want('calendar-year')) {
   await save('calendar-year', MAIN);
 }
 
+// Projects: the final year project's board; and My tasks across every project and goal
+if (want('projects')) {
+  await open(); await click('/^Projects$/'); await sleep(900);
+  await click('/Final year project/'); await sleep(900);
+  await click('/^Board$/'); await sleep(600);
+  await js(`document.activeElement?.blur()`);
+  await save('projects', MAIN);
+}
+if (want('projects-tasks')) {
+  await open(); await click('/^Projects$/'); await sleep(900);
+  await click('/My tasks/'); await sleep(800);
+  await js(`document.activeElement?.blur()`);
+  await save('projects-tasks', MAIN);
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);

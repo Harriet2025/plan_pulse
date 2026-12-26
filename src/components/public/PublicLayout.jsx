@@ -13,7 +13,9 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+// The desktop bar leaves out the two the page itself walks you through first, so the bar fits; the menu has them all
+const BAR_SKIP = ['how', 'yours'];
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['projects', 'Projects'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
@@ -75,7 +77,7 @@ export function PublicHeader({ minimal = false }) {
         {!minimal && (
           <>
             <nav aria-label="Sections" className="hidden items-center xl:flex">
-              {SECTIONS.map(([id, label]) => (
+              {SECTIONS.filter(([id]) => !BAR_SKIP.includes(id)).map(([id, label]) => (
                 <SectionLink key={id} id={id} aria-current={current === id ? 'location' : undefined}
                   className={cn('relative whitespace-nowrap rounded-full px-2 py-2 text-sm transition-colors xl:px-3', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
                   {label}
@@ -88,8 +90,8 @@ export function PublicHeader({ minimal = false }) {
               </Link>
             </nav>
             <div className="flex items-center gap-1 sm:gap-2">
-              <Link to="/start?mode=signin" className="hidden rounded-full px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-white sm:inline-flex">Sign in</Link>
-              <Link to="/start" className={primaryBtn}>Get started</Link>
+              <Link to="/start?mode=signin" className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-white sm:inline-flex">Sign in</Link>
+              <Link to="/start" className={cn(primaryBtn, 'whitespace-nowrap')}>Get started</Link>
               <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="siteMenu" aria-label={open ? 'Close menu' : 'Open menu'}
                 className="grid h-10 w-10 place-items-center rounded-full text-charcoal hover:bg-white xl:hidden">
                 {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}

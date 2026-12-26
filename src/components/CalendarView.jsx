@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Gauge, ListChecks, MapPin, Repeat, Target } from 'lucide-react';
+import { ArrowRight, CalendarDays, CalendarPlus, Check, ChevronLeft, ChevronRight, Diamond, Gauge, ListChecks, MapPin, Repeat, SquareCheck, Target } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { horizonOf } from '../lib/constants';
-import { KINDS, clock, itemsOn, minutesClock, monthWeeks, shiftAnchor, viewTitle, weekOf } from '../lib/calendar';
+import { FIRST_KINDS, KINDS, clock, itemsOn, minutesClock, monthWeeks, shiftAnchor, viewTitle, weekOf } from '../lib/calendar';
 import { cn, dayLoad, fmtMinutes, localDate, parseDay } from '../lib/utils';
 import EventForm from './calendar/EventForm';
 import TimeGrid, { ItemChip } from './calendar/TimeGrid';
@@ -16,24 +16,31 @@ const LOAD_FILL = { ok: 'bg-success', tight: 'bg-warning', over: 'bg-danger', re
 const LOAD_TEXT = { ok: 'text-success', tight: 'text-warning', over: 'text-danger', rest: 'text-muted' };
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const VIEWS = [['year', 'Year'], ['month', 'Month'], ['week', 'Week'], ['day', 'Day']];
-const KIND_DOT = { event: '#0E7C86', plan: '#4A78D4', habit: '#16A34A', goal: '#B45309' };
+const KIND_DOT = { event: '#0E7C86', plan: '#4A78D4', habit: '#16A34A', goal: '#B45309', task: '#C2410C' };
 const MAX_CHIPS = 3;
 
 const PREFS_KEY = 'auragoal.calendar';
 const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch { return {}; } };
+// Saved kinds, plus any kind added since they were saved (switched on)
+const savedKinds = () => {
+  const p = readPrefs();
+  if (!Array.isArray(p.kinds)) return new Set(KINDS.map((k) => k.id));
+  const known = Array.isArray(p.known) ? p.known : FIRST_KINDS;
+  return new Set([...p.kinds, ...KINDS.map((k) => k.id).filter((id) => !known.includes(id))]);
+};
 const savePrefs = (p) => { try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch { /* fine */ } };
 
 export default function CalendarView() {
-  const { goals, dayPlans, events, categories, user, now, openGoal, openDay, openLighten, calendarFocus, consumeCalendarFocus } = useApp();
+  const { goals, dayPlans, events, categories, user, now, openGoal, openProject, openDay, openLighten, calendarFocus, consumeCalendarFocus } = useApp();
   const todayKey = localDate(now);
   const [view, setView] = useState(() => (VIEWS.some(([v]) => v === readPrefs().view) ? readPrefs().view : 'month'));
-  const [kinds, setKinds] = useState(() => new Set(Array.isArray(readPrefs().kinds) ? readPrefs().kinds : KINDS.map((k) => k.id)));
+  const [kinds, setKinds] = useState(savedKinds);
   const [category, setCategory] = useState(null);
   const [anchor, setAnchor] = useState(() => parseDay(todayKey));
   const [selected, setSelected] = useState(todayKey);
   const [form, setForm] = useState(null);   // null | { event } | { at: { date, time? } }
 
-  useEffect(() => { savePrefs({ view, kinds: [...kinds] }); }, [view, kinds]);
+  useEffect(() => { savePrefs({ view, kinds: [...kinds], known: KINDS.map((k) => k.id) }); }, [view, kinds]);
 
   // Jumped here from elsewhere (the dashboard's heads-up, a reminder): show that day
   useEffect(() => {
@@ -59,8 +66,9 @@ export default function CalendarView() {
   const openItem = useCallback((it) => {
     if (it.kind === 'event') setForm({ event: it.event });
     else if (it.kind === 'goal') { if (it.goal.status === 'ACTIVE') openGoal(it.goal.id); else select(it.goal.due_date); }
+    else if (it.kind === 'task') { if (it.goal.kind === 'project') openProject(it.goal.id); else if (it.goal.status === 'ACTIVE') openGoal(it.goal.id); else select(it.task.due); }
     else openDay(it.id.split('@')[1]);
-  }, [openGoal, openDay]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [openGoal, openProject, openDay]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggleKind = (id) => setKinds((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   // Keys: T today, Y M W D views, ← → move, N new event (not while typing or with a dialog open)
@@ -164,7 +172,7 @@ function YearView({ year, itemsFor, todayKey, selected, onSelect, onMonth }) {
     for (let d = new Date(year, 0, 1); d.getFullYear() === year; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
       const items = itemsFor(localDate(d));
       ev += items.filter((i) => i.kind === 'event' && i.first).length;
-      deadlines += items.filter((i) => i.kind === 'goal').length;
+      deadlines += items.filter((i) => i.kind === 'goal' || i.milestone).length;
       if (items.length) busy += 1;
     }
     return { ev, deadlines, busy };
@@ -199,7 +207,7 @@ function MiniMonth({ year, month, itemsFor, todayKey, selected, onSelect, onMont
           const key = localDate(d);
           if (d.getMonth() !== month) return <span key={key} />;
           const items = itemsFor(key);
-          const deadline = items.some((i) => i.kind === 'goal');
+          const deadline = items.some((i) => i.kind === 'goal' || i.milestone);
           return (
             <button key={key} type="button" onClick={() => onSelect(key)} aria-pressed={selected === key} aria-current={key === todayKey ? 'date' : undefined}
               aria-label={`${d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}${items.length ? `, ${items.length} item${items.length === 1 ? '' : 's'}` : ''}`}
@@ -215,7 +223,8 @@ function MiniMonth({ year, month, itemsFor, todayKey, selected, onSelect, onMont
   );
 }
 
-const cellRank = (it) => (it.kind === 'goal' ? 0 : it.kind === 'event' ? 1 : it.kind === 'plan' && !it.allDay ? 2 : it.kind === 'plan' ? 3 : 4);
+// In a month cell: goal deadlines, then events, then task deadlines (milestones first), then plans and habits
+const cellRank = (it) => (it.kind === 'goal' ? 0 : it.kind === 'event' ? 1 : it.kind === 'task' ? (it.milestone ? 1.4 : 1.6) : it.kind === 'plan' && !it.allDay ? 2 : it.kind === 'plan' ? 3 : 4);
 
 // ---- Month --------------------------------------------------------------------------------------------------------
 
@@ -344,10 +353,11 @@ function DayPanel({ dayKey, todayKey, items, load, view, onOpen, onNewEvent, onP
 }
 
 function AgendaItem({ it, onOpen }) {
-  const Icon = it.kind === 'goal' ? Target : it.kind === 'event' ? CalendarDays : ListChecks;
+  const Icon = it.kind === 'goal' ? Target : it.kind === 'event' ? CalendarDays : it.kind === 'task' ? (it.milestone ? Diamond : SquareCheck) : ListChecks;
   const time = it.allDay ? (it.kind === 'event' && it.days > 1 ? `All day · day ${it.dayNo} of ${it.days}` : 'All day') : `${minutesClock(it.from)} – ${minutesClock(it.to)}`;
   const sub = it.kind === 'goal'
     ? `${horizonOf(it.goal.timeframe).label} goal ends${it.category ? ` · ${it.category}` : ''}${it.done ? ' · completed' : ''}`
+    : it.kind === 'task' ? `${it.milestone ? 'Milestone' : 'Task due'} · ${it.goal.title}${it.done ? ' · done' : ''}`
     : it.kind === 'event' ? [it.event.startTime ? `${clock(it.event.startTime)}${it.event.endTime ? ` – ${clock(it.event.endTime)}` : ''}` : time, it.category].filter(Boolean).join(' · ')
     : [it.allDay ? 'Any time' : time, it.kind === 'habit' ? 'habit' : it.repeats && 'repeats'].filter(Boolean).join(' · ');
   return (
@@ -357,8 +367,8 @@ function AgendaItem({ it, onOpen }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className={cn('block break-words text-sm font-bold leading-snug', it.done ? 'text-muted line-through' : 'text-charcoal')}>{it.title}</span>
-        <span className={cn('block text-xs', it.overdue && it.kind === 'goal' ? 'font-semibold text-danger' : 'text-muted')}>
-          {it.overdue && it.kind === 'goal' ? `Overdue · ${sub}` : sub}
+        <span className={cn('block text-xs', it.overdue && (it.kind === 'goal' || it.kind === 'task') ? 'font-semibold text-danger' : 'text-muted')}>
+          {it.overdue && (it.kind === 'goal' || it.kind === 'task') ? `Overdue · ${sub}` : sub}
           {it.kind === 'event' && it.event.repeat !== 'NONE' && <Repeat className="ml-1 inline h-3 w-3" aria-label="repeats" />}
         </span>
         {it.kind === 'event' && it.event.location && <span className="mt-0.5 flex items-center gap-1 text-xs text-muted"><MapPin className="h-3 w-3" aria-hidden="true" />{it.event.location}</span>}

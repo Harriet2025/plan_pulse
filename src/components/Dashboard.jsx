@@ -14,6 +14,7 @@ import { FocusCard, WeekNudge } from './WeeklyPlan';
 import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
+import ProjectsCard from './projects/ProjectsCard';
 import WhatsNew from './WhatsNew';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
@@ -119,7 +120,8 @@ function Hero() {
   // The ring: this week / month / year so far (follows the period chosen under Your goals). It counts the steps of
   // that period's goals and the day plans from the start of the period up to today.
   const period = HORIZONS.find((h) => h.id === horizonFilter) ?? HORIZONS[0];
-  const own = activeGoals.filter((g) => g.timeframe === period.id);
+  // Projects have their own card and progress, so the ring and the sentence are about goals only
+  const own = activeGoals.filter((g) => g.timeframe === period.id && g.kind !== 'project');
   const sharedNow = sharedGoals.filter((g) => g.timeframe === period.id);
   const ownSteps = taskTotals(own);
   // Steps of this period's goals: yours, and your part of the ones shared with a partner
@@ -436,6 +438,7 @@ function RightRail() {
     <aside className="contents md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:gap-6 xl:order-last" aria-label="Streak, reminders and motivation">
       <LoadCard />
       <div className="max-md:order-1 md:contents"><UpcomingCard /></div>
+      <div className="max-md:order-1 md:contents"><ProjectsCard /></div>
       <div className="max-md:order-1 md:contents"><HabitsCard /></div>
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
       <div className="max-md:order-1 md:contents"><FocusCard /></div>

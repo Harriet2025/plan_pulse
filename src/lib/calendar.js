@@ -65,7 +65,10 @@ export const KINDS = [
   { id: 'plan', label: 'Plans' },
   { id: 'habit', label: 'Habits' },
   { id: 'goal', label: 'Goal deadlines' },
+  { id: 'task', label: 'Tasks & milestones' },
 ];
+/** The kinds the calendar had before tasks were added: saved filters from then get the new kinds switched on. */
+export const FIRST_KINDS = ['event', 'plan', 'habit', 'goal'];
 
 /**
  * Everything on a day, as calendar items: { id, kind, title, color, allDay, from, to, done, ... }.
@@ -103,7 +106,18 @@ export function itemsOn({ key, goals, dayPlans, events, categories, kinds, categ
         done, overdue: !done && key < localDate(now), goal: g });
     }
   }
-  const rank = { goal: 0, event: 1, plan: 2, habit: 3 };
+  // Goal and project tasks with a due date (supabase/projects.sql); milestones are marked
+  if (kinds.has('task')) {
+    for (const g of goals) {
+      if (g.status === 'ARCHIVED' || !keepCat(g.category_id)) continue;
+      for (const t of g.sub_plans ?? []) {
+        if (t.due !== key) continue;
+        out.push({ id: `t${t.id}`, kind: 'task', title: t.text, color: t.milestone ? '#7C3AED' : '#C2410C', allDay: true, from: null, to: null,
+          done: t.done, overdue: !t.done && key < localDate(now), task: t, goal: g, milestone: t.milestone });
+      }
+    }
+  }
+  const rank = { goal: 0, task: 1, event: 2, plan: 3, habit: 4 };
   return out.sort((a, b) => (a.allDay === b.allDay ? (a.from ?? 0) - (b.from ?? 0) || rank[a.kind] - rank[b.kind] : a.allDay ? -1 : 1));
 }
 

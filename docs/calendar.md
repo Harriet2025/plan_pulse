@@ -20,6 +20,7 @@ everything, shown by **year, month, week or day**, and adds **events**.
 | Plans | `day_plans` (kind `plan`), on every day they happen | Blue |
 | Habits | `day_plans` (kind `habit`), on the days they are due | Green |
 | Goal deadlines | `goals.due_date` | The goal's category colour |
+| Tasks & milestones | `sub_plans.due_date` (part 14) | Orange; milestones purple |
 
 - **Filters:**
   - a chip for each kind (the choice is remembered on this device);
@@ -39,7 +40,7 @@ everything, shown by **year, month, week or day**, and adds **events**.
   - a plan or habit opens that day in the Planner;
   - a goal deadline opens the goal.
 
-**Milestones:** goal steps have no dates of their own, so they show when they are scheduled as plans. Dated milestones come with the Projects module.
+**Tasks and milestones (added with Projects, `docs/projects.md`):** a goal or project task with a due date shows on that day under the **Tasks & milestones** filter. Milestones are marked ◆ and count as deadlines in the year view. Clicking one opens its project or goal. Filters saved before this kind existed get it switched on.
 
 ## Events (`supabase/calendar_events.sql`, part 13)
 

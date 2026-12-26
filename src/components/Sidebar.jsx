@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, ClipboardList, FileText, Flame, LayoutDashboard, LifeBuoy, NotebookPen, Tags, BarChart3, Settings, LogOut, Users } from 'lucide-react';
+import { CalendarDays, ChevronRight, ClipboardList, FileText, Flame, FolderKanban, LayoutDashboard, LifeBuoy, NotebookPen, Tags, BarChart3, Settings, LogOut, Users } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Avatar, Logo, SectionIcon } from './ui';
 
@@ -8,6 +8,7 @@ export const TABS = [
   { id: 'partners', label: 'Partners', icon: Users },
   { id: 'journal', label: 'Journal', icon: NotebookPen },
   { id: 'pages', label: 'Pages', icon: FileText },
+  { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'habits', label: 'Habits', icon: Flame },
   { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'catchup', label: 'Catch up', icon: LifeBuoy },
@@ -18,7 +19,7 @@ export const TABS = [
 
 // A full-height menu down the left edge, like a business app: the mark, the sections, then you and Sign out at the foot
 export default function Sidebar() {
-  const { user, view, setView, signOut, slipped, unreadTotal, pageId, closePage } = useApp();
+  const { user, view, setView, signOut, slipped, unreadTotal, pageId, closePage, projectId, closeProject } = useApp();
 
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-oat bg-soft md:flex lg:w-64" aria-label="Sidebar">
@@ -27,7 +28,7 @@ export default function Sidebar() {
       <nav className="grid shrink-0 gap-0.5 px-3 py-4" role="tablist" aria-orientation="vertical" aria-label="Sections">
         <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Workspace</p>
         {TABS.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : setView(id))}
+          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : id === 'projects' && view === 'projects' && projectId ? closeProject() : setView(id))}
             className="tab flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium">
             <SectionIcon id={id} />
             {label}

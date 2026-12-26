@@ -136,6 +136,10 @@ Only accepted partners can read a chat, see shared goals or load each other's ph
 
 The **Calendar** shows your **events**, day plans, habits and goal deadlines together, by **year, month, week or day** (keys T, Y, M, W, D, ← →, N). Events can be all-day or timed, last several days, and repeat weekly, monthly or yearly, with a place, notes, a category and a reminder; they are in `supabase/calendar_events.sql` (part 13). Filter by kind or category; click an empty slot in the week or day to add an event there. The Dashboard's **Coming up** card lists the next 7 days. Details in `docs/calendar.md`.
 
+## Projects and tasks
+
+**Projects** are goals with more room (`goals.kind = 'project'`, `supabase/projects.sql`, part 14). The steps become tasks with a stage (To do, Doing, Stuck), a priority, a due date, a milestone flag and one level of subtasks. A project can be shown as a **Board** (drag cards between columns), a **List** or its **Milestones**. **My tasks** gathers every dated task across projects and goals. Ticking a task works like ticking a goal step (points, streak, badges, completion). Task due dates and milestones show on the Calendar. Any goal can become a project and back. Details in `docs/projects.md`.
+
 ## Catch up, rest days and streak freezes
 
 **Catch up** (sidebar) gathers everything that slipped: goals past their end date and one-off day plans from an earlier day that were not done (a missed day of a repeating plan does not count). Each can be done, moved (tomorrow, the weekend, next week, or any date; a goal moves to "this" or "next" week, month or year instead), or let go, one tap at a time. "Move everything" and "Spread them out" (two a day, skipping rest days) handle the lot at once, and every change has an **Undo**. Nothing that is only late *today* appears here.
@@ -221,6 +225,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/weekly_planning.sql` | The weekly planning ritual: planning day, focus goals, and day plans linked to a goal's plans |
 | `supabase/partner_sharing.sql` | Every goal private until shared: which partner sees which goal (`goal_shares`) |
 | `supabase/together.sql` | Shared goals two partners own, and the weekly challenge |
+| `supabase/projects.sql` | Projects and task fields on goal steps (undo: `projects_down.sql`, tests: `tests/projects.sql`) |
 | `supabase/calendar_events.sql` | Calendar events (undo: `calendar_events_down.sql`, tests: `tests/calendar_events.sql`) |
 | `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |

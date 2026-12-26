@@ -63,12 +63,17 @@ const TIER_RANK = { NONE: 0, BRONZE: 1, SILVER: 2, GOLD: 3, PLATINUM: 4 };
 
 // A goal's plan: one step in its checklist
 // `estimate` is how long it takes in minutes (null when not known), used by "What should I do now?"
-const fromTask = (t) => ({ id: t.id, text: t.task_description, done: !!t.is_completed, estimate: t.estimate_min ?? null, doneAt: t.completed_at ?? null });
+// Project fields (supabase/projects.sql): stage TODO|DOING|BLOCKED while not done, priority HIGH|MEDIUM|LOW|null,
+// due 'YYYY-MM-DD'|null, milestone, parentId (a subtask's main task)|null
+const fromTask = (t) => ({
+  id: t.id, text: t.task_description, done: !!t.is_completed, estimate: t.estimate_min ?? null, doneAt: t.completed_at ?? null,
+  stage: t.stage ?? 'TODO', priority: t.priority ?? null, due: t.due_date ?? null, milestone: !!t.is_milestone, parentId: t.parent_id ?? null,
+});
 
 // `shared_with` lists the partnerships (partner ids) that can see the goal; a goal no one was given is private
-const GOAL_COLUMNS = 'id, title, category_id, priority, timeframe, due_date, quote, status, focus_week, completed_at, created_at, updated_at, sub_plans(id, task_description, is_completed, estimate_min, completed_at), reviews(reward_badge_tier), goal_shares(partnership_id)';
+const GOAL_COLUMNS = 'id, kind, title, category_id, priority, timeframe, due_date, quote, status, focus_week, completed_at, created_at, updated_at, sub_plans(id, task_description, is_completed, estimate_min, completed_at, stage, priority, due_date, is_milestone, parent_id), reviews(reward_badge_tier), goal_shares(partnership_id)';
 const fromGoal = (g) => ({
-  id: g.id, title: g.title, category_id: g.category_id, priority: g.priority, timeframe: g.timeframe,
+  id: g.id, kind: g.kind ?? 'goal', title: g.title, category_id: g.category_id, priority: g.priority, timeframe: g.timeframe,
   due_date: g.due_date, quote: g.quote, status: g.status, focus_week: g.focus_week,
   shared_with: (g.goal_shares ?? []).map((s) => s.partnership_id).sort((a, b) => a - b),
   best_tier_rank: Math.max(0, ...(g.reviews ?? []).map((r) => TIER_RANK[r.reward_badge_tier] ?? 0)),
@@ -327,7 +332,7 @@ export async function createGoal(input) {
   const id = await rpc('create_goal', {
     p_goal: {
       title, category_id: input.category_id || null, priority: input.priority, timeframe: input.timeframe,
-      due_date: input.due_date || null, quote: input.quote || null,
+      due_date: input.due_date || null, quote: input.quote || null, kind: input.kind === 'project' ? 'project' : 'goal',
     },
     p_tasks: tasks,
   });
@@ -359,10 +364,30 @@ export async function reschedule(actions) {
   await rpc('reschedule', { p_actions: actions });
 }
 
-export async function addTask(goalId, text) {
+export async function addTask(goalId, text, extra = {}) {
   const task_description = text.trim();
   if (!task_description || task_description.length > 500) throw new Error('A plan is 1 to 500 characters.');
-  await q(supabase.from('sub_plans').insert({ goal_id: goalId, task_description }));
+  await q(supabase.from('sub_plans').insert({ goal_id: goalId, task_description, ...taskColumns(extra) }));
+}
+
+// A task's project fields as columns; only the ones given
+const taskColumns = (f) => {
+  const c = {};
+  if ('text' in f) c.task_description = String(f.text).trim();
+  if ('stage' in f) c.stage = f.stage;
+  if ('priority' in f) c.priority = f.priority || null;
+  if ('due' in f) c.due_date = f.due || null;
+  if ('milestone' in f) c.is_milestone = !!f.milestone;
+  if ('parentId' in f) c.parent_id = f.parentId || null;
+  if ('estimate' in f) c.estimate_min = f.estimate ?? null;
+  return c;
+};
+
+/** Changes a task: any of { text, stage, priority, due, milestone, parentId, estimate }. Ticking it done goes through setTaskDone. */
+export async function updateTask(taskId, fields) {
+  const c = taskColumns(fields);
+  if ('task_description' in c && (!c.task_description || c.task_description.length > 500)) throw new Error('A task is 1 to 500 characters.');
+  await q(supabase.from('sub_plans').update(c).eq('id', taskId));
 }
 
 // ---- Day plans ---------------------------------------------------------

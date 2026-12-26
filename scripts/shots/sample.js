@@ -7,8 +7,15 @@ const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.
 const at = (n, h = 9) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return d.toISOString(); };
 
 let tid = 100;
-const steps = (list) => list.map(([text, done, estimate = null]) => ({ id: ++tid, text, done, estimate, doneAt: done ? at(-2) : null }));
-const goal = (id, f) => ({ id, priority: 'MEDIUM', quote: null, status: 'ACTIVE', focus_week: null, shared_with: [], best_tier_rank: 0,
+const steps = (list) => list.map(([text, done, estimate = null, extra = {}]) => ({ id: ++tid, text, done, estimate, doneAt: done ? at(-2) : null,
+  stage: 'TODO', priority: null, due: null, milestone: false, parentId: null, ...extra }));
+// A project's tasks: [text, done, { stage, priority, due, milestone, sub: [[text, done], ...] }]; subtasks follow their main task
+const tasks = (list) => list.flatMap(([text, done, f = {}]) => {
+  const { sub = [], ...extra } = f;
+  const [main] = steps([[text, done, null, extra]]);
+  return [main, ...steps(sub.map(([t, d]) => [t, d, null, { parentId: main.id }]))];
+});
+const goal = (id, f) => ({ id, kind: 'goal', priority: 'MEDIUM', quote: null, status: 'ACTIVE', focus_week: null, shared_with: [], best_tier_rank: 0,
   completed_at: null, created_at: at(-20), updated_at: at(-1), due_date: null, ...f });
 
 export function sample() {
@@ -33,6 +40,34 @@ export function sample() {
       sub_plans: steps([['Pick the three songs for Sunday', true, 20], ['Share the parts on the group chat', true, 10], ['Run Friday rehearsal', false, 90]]) }),
     goal(9, { title: 'Finish the 30-day Bible reading plan', category_id: 3, timeframe: 'MONTHLY', status: 'COMPLETED', completed_at: at(-6), best_tier_rank: 3,
       sub_plans: steps([['Days 1 to 10', true], ['Days 11 to 20', true], ['Days 21 to 30', true]]) }),
+    // Projects (kind 'project'): the board, list and milestones in the screenshots
+    goal(10, { kind: 'project', title: 'Final year project: mobile money and small traders', category_id: 1, priority: 'HIGH', timeframe: 'YEARLY', due_date: day(52),
+      quote: 'Graduate on time with work I am proud of.',
+      sub_plans: tasks([
+        ['Agree the topic with Dr. Owusu', true, { milestone: true, due: day(-20) }],
+        ['Write the proposal', true, { due: day(-9), sub: [['Background and aims', true], ['Method', true]] }],
+        ['Proposal approved', true, { milestone: true, due: day(-6) }],
+        ['Read and summarise 10 sources', false, { stage: 'DOING', priority: 'HIGH', due: day(2), sub: [['Find 5 journal articles', true], ['Summarise the World Bank report', true], ['Summarise 3 local studies', false]] }],
+        ['Design the trader questionnaire', false, { stage: 'DOING', priority: 'MEDIUM', due: day(4) }],
+        ['Get ethics approval', false, { stage: 'BLOCKED', priority: 'HIGH', due: day(-1) }],
+        ['Interview 30 traders at Makola', false, { priority: 'HIGH', due: day(16) }],
+        ['Data collected', false, { milestone: true, due: day(21) }],
+        ['Analyse the results', false, { priority: 'MEDIUM', due: day(30) }],
+        ['Write chapters 4 and 5', false, { due: day(40) }],
+        ['Final copy submitted', false, { milestone: true, due: day(52) }],
+      ]) }),
+    goal(11, { kind: 'project', title: "Kofi's surprise birthday", category_id: 8, timeframe: 'WEEKLY', due_date: day(3),
+      sub_plans: tasks([
+        ['Book a table at Buka', true, { due: day(-3) }],
+        ['Collect money from the group', false, { stage: 'DOING', due: day(1), priority: 'HIGH' }],
+        ['Order the cake', false, { due: day(1), priority: 'HIGH' }],
+        ['Make the playlist', false, { priority: 'LOW' }],
+      ]) }),
+    goal(12, { kind: 'project', title: 'Set up the catering website', category_id: 2, timeframe: 'MONTHLY', due_date: day(19),
+      sub_plans: tasks([
+        ['Buy the domain', true], ['Choose a simple template', true, { stage: 'DOING' }], ['Write the About page', false, { due: day(6) }],
+        ['Add the menu and prices', false, { due: day(9) }], ['Website live', false, { milestone: true, due: day(14) }],
+      ]) }),
   ];
   // Wire one of Ama's steps to a plan in her day (that is how "scheduled from a goal" shows)
   const stat = goals[0].sub_plans[3], photos = goals[1].sub_plans[2], friday = goals[2].sub_plans[2];

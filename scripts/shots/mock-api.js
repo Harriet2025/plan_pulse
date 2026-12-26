@@ -23,12 +23,57 @@ export const getChatWallpaper = () => wait({ wallpaper: null, set_by: null });
 export const getGoalPage = (id) => wait(db.pages[id] ?? { blocks: [], updated_at: null });
 export const getNotifyConfig = () => wait({ push: false, email: true, devices: [] });
 
+// Goals, projects and their tasks, in memory: the same rules as supabase/schema.sql and projects.sql
+const pctOf = (g) => (g.sub_plans.length ? Math.round((100 * g.sub_plans.filter((t) => t.done).length) / g.sub_plans.length) : 0);
+const syncGoal = (g) => {
+  if (!g || g.status === 'ARCHIVED') return;
+  const pct = pctOf(g);
+  if (g.sub_plans.length && pct === 100) { g.status = 'COMPLETED'; g.completed_at = g.completed_at ?? now(); } else if (pct < 100) { g.status = 'ACTIVE'; g.completed_at = null; }
+};
+const goalOfTask = (taskId) => db.goals.find((g) => g.sub_plans.some((t) => t.id === taskId));
 export async function setTaskDone(goalId, taskId, done) {
   const g = db.goals.find((x) => x.id === goalId);
   const t = g?.sub_plans.find((x) => x.id === taskId);
-  if (t) t.done = done;
-  return wait({ goal_id: goalId, goal_status: g?.status, streak: null, progress: 0 });
+  if (t) { t.done = done; t.doneAt = done ? now() : null; }
+  syncGoal(g);
+  return wait({ goal_id: goalId, goal_status: g?.status, streak: null, progress: { percentage: g ? pctOf(g) : 0 } });
 }
+let goalSeq = 700, taskSeq = 7000;
+const newTask = (text, f = {}) => ({ id: ++taskSeq, text: text.trim(), done: false, estimate: f.estimate ?? null, doneAt: null, stage: f.stage ?? 'TODO',
+  priority: f.priority ?? null, due: f.due ?? null, milestone: !!f.milestone, parentId: f.parentId ?? null });
+export async function createGoal(input) {
+  const g = { id: ++goalSeq, kind: input.kind === 'project' ? 'project' : 'goal', title: input.title.trim(), category_id: input.category_id ?? null, priority: input.priority ?? 'MEDIUM',
+    timeframe: input.timeframe ?? 'WEEKLY', due_date: input.due_date ?? null, quote: input.quote ?? null, status: 'ACTIVE', focus_week: null, shared_with: [], best_tier_rank: 0,
+    completed_at: null, created_at: now(), updated_at: now(), sub_plans: (input.tasks ?? []).map((t) => newTask(t)) };
+  db.goals.unshift(g);
+  return wait(g);
+}
+export async function updateGoal(id, fields) { const g = db.goals.find((x) => x.id === id); if (g) Object.assign(g, fields); return wait(g); }
+export async function setGoalStatus(id, status) { const g = db.goals.find((x) => x.id === id); if (g) { g.status = status; if (status === 'ACTIVE') syncGoal(g); } return wait(g); }
+export async function deleteGoal(id) { const i = db.goals.findIndex((x) => x.id === id); if (i >= 0) db.goals.splice(i, 1); return wait(null); }
+export async function addTask(goalId, text, extra = {}) {
+  const g = db.goals.find((x) => x.id === goalId);
+  if (extra.parentId && !g.sub_plans.some((t) => t.id === extra.parentId && !t.parentId)) throw new Error('A subtask goes under a main task of the same project.');
+  g.sub_plans.push(newTask(text, extra)); syncGoal(g);
+  return wait(null);
+}
+export async function updateTask(taskId, f) {
+  const g = goalOfTask(taskId);
+  const t = g?.sub_plans.find((x) => x.id === taskId);
+  if (!t) throw new Error('Task not found.');
+  if (f.parentId && g.sub_plans.some((x) => x.parentId === taskId)) throw new Error('This task has subtasks of its own, so it cannot become a subtask.');
+  if ((f.milestone ?? t.milestone) && (('parentId' in f) ? f.parentId : t.parentId)) throw new Error('A subtask cannot be a milestone.');
+  Object.assign(t, f);
+  return wait(null);
+}
+export async function deleteTask(taskId) {
+  const g = goalOfTask(taskId);
+  g.sub_plans = g.sub_plans.filter((t) => t.id !== taskId && t.parentId !== taskId); syncGoal(g);
+  return wait({ goal_status: g.status });
+}
+export async function renameTask(taskId, text) { return updateTask(taskId, { text }); }
+export async function setTaskEstimate(taskId, minutes) { return updateTask(taskId, { estimate: minutes === '' ? null : minutes }); }
+export const awardBadge = () => wait({ created: false });
 export async function markDayPlan(id, date, state) {
   const p = db.dayPlans.find((x) => x.id === id);
   if (p) { if (state) p.marks[date] = state; else delete p.marks[date]; }
@@ -119,7 +164,7 @@ export async function purgePage(id) {
 // Everything else changes nothing
 const noop = () => ok();
 export const signup = noop, login = noop, googleSignIn = noop, logout = noop, requestPasswordReset = noop, resetPassword = noop;
-export const uploadAvatar = noop, deleteAvatar = noop, createGoal = noop, setGoalStatus = noop, reschedule = noop, addTask = noop;
+export const uploadAvatar = noop, deleteAvatar = noop, reschedule = noop;
 let eventSeq = 8000;
 export async function createEvent(f) { const e = { id: ++eventSeq, ...f }; db.events.push(e); return wait(e); }
 export async function updateEvent(id, f) { const e = db.events.find((x) => x.id === id); if (e) Object.assign(e, f); return wait(e); }
@@ -136,13 +181,12 @@ export async function updateDayPlan(id, f) {
   return wait(p);
 }
 export async function deleteDayPlan(id) { const i = db.dayPlans.findIndex((x) => x.id === id); if (i >= 0) db.dayPlans.splice(i, 1); return wait(null); }
-export const planWeek = noop, updateGoal = noop;
-export const setTaskEstimate = noop, renameTask = noop, createCategory = noop, updateCategory = noop, deleteCategory = noop;
-export const saveJournal = noop, deleteJournal = noop, deleteGoal = noop, deleteTask = noop, shareGoal = noop;
+export const planWeek = noop;
+export const createCategory = noop, updateCategory = noop, deleteCategory = noop;
+export const saveJournal = noop, deleteJournal = noop, shareGoal = noop;
 export const setChatWallpaper = noop, setPartnerPrefs = noop, uploadWallpaper = noop, removeWallpaperPhoto = noop;
 export const wallpaperUrl = async () => null, partnerAction = () => wait(db.partners), saveGoalPage = noop;
 export const getTeamGoalPage = noop, saveTeamPage = noop, addTeamComment = noop, deleteTeamComment = noop, reactToComment = noop;
 export const liveTeamGoal = () => () => {};
 export const saveTeamGoal = noop, markTeamPlan = noop, setTeamGoal = noop, setChallenge = noop, clearChallenge = noop, challengeCheckin = noop;
 export const sendMessage = noop, sendMedia = noop, subscribePush = noop, unsubscribePush = noop, testPush = noop, sendDigestPreview = noop;
-export const awardBadge = () => wait(null);

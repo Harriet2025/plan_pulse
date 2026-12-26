@@ -72,6 +72,10 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   useEffect(() => { if (view !== 'pages') { setPageId(null); clearPageHash(); } }, [view]);
+  // The open project in Projects (null = the list); leaving the section closes it
+  const [projectId, setProjectId] = useState(null);
+  const openProject = (id) => { setGoalPage(null); setView('projects'); setProjectId(id); window.scrollTo({ top: 0 }); };
+  useEffect(() => { if (view !== 'projects') setProjectId(null); }, [view]);
   const [activeCat, setActiveCat] = useState('all');
   // The goals list shows one period at a time (WEEKLY / MONTHLY / YEARLY), never all mixed together. Remembered per device.
   const [horizonFilter, setHorizonState] = useState(() => {
@@ -230,7 +234,7 @@ export function AppProvider({ children }) {
     if (res.goal_status === 'COMPLETED') {
       // A finished goal moves to History; the card leaves the feed after a short moment
       setLinger((s) => new Set(s).add(goalId));
-      messages.push('Goal complete! It now lives in History.');
+      messages.push(goals.find((g) => g.id === goalId)?.kind === 'project' ? 'Project complete! Well done.' : 'Goal complete! It now lives in History.');
       setTimeout(() => setLinger((s) => { const n = new Set(s); n.delete(goalId); return n; }), 2200);
     }
     messages.push(...streakMessages(res.streak));
@@ -266,7 +270,24 @@ export function AppProvider({ children }) {
     return true;
   });
 
-  const addTask = (goalId, text) => run(async () => { await api.addTask(goalId, text); await refresh(); playSound('check'); return true; });
+  const addTask = (goalId, text, extra = {}) => run(async () => { await api.addTask(goalId, text, extra); await refresh(); playSound('check'); return true; });
+
+  // ---- Projects (goals with kind 'project'; their tasks are the goal's steps). Each returns true (or the id) when it worked.
+  const createProject = (fields, tasks = []) => run(async () => {
+    const g = await api.createGoal({ ...fields, kind: 'project', tasks });
+    await refresh(); playSound('check'); toast('Project created.');
+    openProject(g.id);
+    return g.id;
+  });
+  const updateProject = (id, fields, message = 'Project updated.') => run(async () => { await api.updateGoal(id, fields); await refresh(); if (message) toast(message); return true; });
+  /** Changes a task's name, stage, priority, due date, milestone flag, main task or estimate (not its tick). */
+  const updateTask = (taskId, fields, message = null) => run(async () => { await api.updateTask(taskId, fields); await refresh(); if (message) toast(message); return true; });
+  /** Moves a task to a board column; Done ticks it (points, streak), leaving Done unticks it. */
+  const moveTask = async (goalId, task, column) => {
+    if (column === 'DONE') { if (!task.done) await toggleTask(goalId, task.id, true); return; }
+    if (task.stage !== column) await run(async () => { await api.updateTask(task.id, { stage: column }); if (!task.done) await refresh(); });
+    if (task.done) await toggleTask(goalId, task.id, false);
+  };
 
   // ---- Day plans. Each returns true when it worked.
   const addDayPlan = (fields, message = 'Added to your day.') => run(async () => { await api.createDayPlan(fields); await refresh(); playSound('check'); toast(message); return true; });
@@ -411,6 +432,7 @@ export function AppProvider({ children }) {
   const visibleGoals = useMemo(() => {
     const q = search.trim().toLowerCase();
     return activeGoals.filter((g) => {
+      if (g.kind === 'project') return false;   // projects have their own section and Dashboard card
       if (activeCat !== 'all' && g.category_id !== Number(activeCat)) return false;
       if (g.timeframe !== horizonFilter) return false;
       if (prio !== 'all' && g.priority !== prio) return false;
@@ -557,6 +579,7 @@ export function AppProvider({ children }) {
   const openGoal = (id) => {
     const goal = activeGoals.find((g) => g.id === id);
     if (!goal) { toast('That goal is not in your active list.'); return; }
+    if (goal.kind === 'project') { openProject(id); return; }
     setSearch(''); setPrio('all'); setActiveCat('all'); setHorizonFilter(goal.timeframe); setView('active');
     setFocusReq({ id, n: Date.now() });
   };
@@ -569,6 +592,7 @@ export function AppProvider({ children }) {
     openGoalEditor: (goal) => setGoalModal({ draft: { edit: goal } }),
     view, setView, activeCat, setActiveCat, horizonFilter, setHorizonFilter, search, setSearch, prio, setPrio,
     soundOn, setSoundOn, goalModal, openGoalModal: (draft = null) => setGoalModal({ draft }), closeGoalModal: () => setGoalModal(null),
+    projectId, openProject, closeProject: () => setProjectId(null), createProject, updateProject, updateTask, moveTask,
     freshId, focusReq, consumeFocus: () => setFocusReq(null), openGoal, goalPage, openGoalPage, closeGoalPage, pageId, openPage, closePage,
     windDown, openWindDown: (horizon, key) => setWindDown({ horizon, key }), closeWindDown: () => setWindDown(null),
     lighten, openLighten: (date) => setLighten({ date }), closeLighten: () => setLighten(null),
