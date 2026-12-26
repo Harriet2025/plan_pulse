@@ -70,6 +70,41 @@ function money() {
   };
 }
 
+// Content planner: Ama's catering page. c(title, stage, platform, format, dayOffset, extra)
+function content() {
+  let id = 900;
+  const c = (title, stage, platform, format, offset, f = {}) => ({
+    id: ++id, title, stage, platform, format, date: offset === null ? null : day(offset), time: null, pillar: null, script: '', caption: '', hashtags: '',
+    notes: '', link: null, goalId: null, postedOn: stage === 'POSTED' && offset !== null ? day(offset) : null,
+    views: null, likes: null, comments: null, shares: null, saves: null, createdAt: at(-30), updatedAt: at(-1), ...f,
+  });
+  const r = (views, likes, comments, shares, saves) => ({ views, likes, comments, shares, saves });
+  return [
+    c('Jollof for 20 people, start to finish', 'READY', 'TIKTOK', 'VIDEO', 0, { time: '20:00', pillar: 'Recipes', goalId: 2,
+      script: 'Hook: "This pot feeds 20 people and costs less than you think."\nShow the rice, tomatoes and pepper.\nCut to the smoky bottom.\nCall to action: order for your party on WhatsApp.',
+      caption: 'Party jollof for 20, the smoky way 🔥 Orders open for December.', hashtags: '#jollof #accrafood #ghanafood #partyjollof' }),
+    c('Menu prices for December', 'MAKING', 'INSTAGRAM', 'CAROUSEL', 1, { pillar: 'Offers', goalId: 2, notes: 'Use the new photos from Saturday.' }),
+    c('A day of cooking for a wedding', 'SCRIPT', 'YOUTUBE', 'VIDEO', 3, { pillar: 'Day in my life', script: 'Open at 4am in the kitchen.\nMarket run.\nThe team arrives.\nService at the venue.' }),
+    c('Answering your questions about small chops', 'SCRIPT', 'INSTAGRAM', 'REEL', 4, { pillar: 'Questions & answers' }),
+    c('Customer story: Efua\'s graduation party', 'MAKING', 'FACEBOOK', 'POST', 6, { pillar: 'Customer stories' }),
+    c('Why we never reuse frying oil', 'READY', 'INSTAGRAM', 'REEL', -1, { pillar: 'Behind the scenes', time: '19:00' }),
+    c('Shito: the family recipe', 'IDEA', 'TIKTOK', 'VIDEO', null, { pillar: 'Recipes' }),
+    c('How I price a catering order', 'IDEA', 'LINKEDIN', 'POST', null, { pillar: 'Tips' }),
+    c('Packing 50 lunch boxes in an hour', 'IDEA', 'INSTAGRAM', 'REEL', null),
+    c('Taste test with my lecturers', 'IDEA', 'TIKTOK', 'VIDEO', null),
+    c('Waakye vs jollof: you decide', 'POSTED', 'TIKTOK', 'VIDEO', -2, { pillar: 'Questions & answers', ...r(12400, 1310, 220, 140, 95) }),
+    c('Behind the scenes: Saturday market run', 'POSTED', 'INSTAGRAM', 'REEL', -5, { pillar: 'Behind the scenes', ...r(3200, 260, 31, 22, 40) }),
+    c('First order of the month 🎉', 'POSTED', 'INSTAGRAM', 'POST', -9, { pillar: 'Customer stories', ...r(980, 120, 18, 3, 6) }),
+    c('Small chops platter in 60 seconds', 'POSTED', 'TIKTOK', 'VIDEO', -12, { pillar: 'Recipes', ...r(8700, 760, 85, 110, 210) }),
+    c('Our December menu is coming', 'POSTED', 'WHATSAPP', 'STORY', -16, { pillar: 'Offers' }),
+    c('How to keep jollof from burning', 'POSTED', 'YOUTUBE', 'SHORT', -20, { pillar: 'Tips', ...r(5400, 410, 60, 35, 120) }),
+    c('Meet the team', 'POSTED', 'INSTAGRAM', 'CAROUSEL', -26, { pillar: 'Behind the scenes', ...r(1500, 190, 25, 6, 12) }),
+    c('Kelewele for a rainy day', 'POSTED', 'TIKTOK', 'VIDEO', -33, { pillar: 'Recipes', ...r(6100, 520, 48, 60, 150) }),
+    c('Thank you for 1,000 followers', 'POSTED', 'INSTAGRAM', 'POST', -40, { ...r(2100, 300, 70, 8, 4) }),
+    c('Plating like a restaurant at home', 'POSTED', 'INSTAGRAM', 'REEL', -47, { pillar: 'Tips', ...r(4300, 390, 40, 30, 160) }),
+  ];
+}
+
 export function sample() {
   const today = day(0);
   // Wednesday in the week the page shows: Monday is -2
@@ -220,5 +255,6 @@ export function sample() {
     pages: {},
     avatars: {},
     money: money(),
+    content: content(),
   };
 }

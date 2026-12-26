@@ -66,6 +66,7 @@ export const KINDS = [
   { id: 'habit', label: 'Habits' },
   { id: 'goal', label: 'Goal deadlines' },
   { id: 'task', label: 'Tasks & milestones' },
+  { id: 'content', label: 'Content' },
 ];
 /** The kinds the calendar had before tasks were added: saved filters from then get the new kinds switched on. */
 export const FIRST_KINDS = ['event', 'plan', 'habit', 'goal'];
@@ -74,7 +75,7 @@ export const FIRST_KINDS = ['event', 'plan', 'habit', 'goal'];
  * Everything on a day, as calendar items: { id, kind, title, color, allDay, from, to, done, ... }.
  * kinds: a Set of KINDS ids to include. category: a category id to keep (goals and events), or null for all.
  */
-export function itemsOn({ key, goals, dayPlans, events, categories, kinds, category = null, now = new Date() }) {
+export function itemsOn({ key, goals, dayPlans, events, categories, kinds, category = null, now = new Date(), content = [] }) {
   const out = [];
   const catOf = (id) => categories.find((c) => c.id === id);
   const keepCat = (id) => category === null || id === category;
@@ -117,7 +118,17 @@ export function itemsOn({ key, goals, dayPlans, events, categories, kinds, categ
       }
     }
   }
-  const rank = { goal: 0, task: 1, event: 2, plan: 3, habit: 4 };
+  // Planned posts from the content planner (supabase/content.sql), on their day; posted ones on the day they went out
+  if (kinds.has('content') && category === null) {
+    for (const c of content ?? []) {
+      const posted = c.stage === 'POSTED';
+      if ((posted ? (c.postedOn ?? c.date) : c.date) !== key) continue;
+      const from = c.time && !posted ? clockToMinutes(c.time) : null;
+      out.push({ id: `c${c.id}`, kind: 'content', title: c.title, color: '#DB2777', allDay: from === null, from, to: from === null ? null : Math.min(24 * 60, from + 30),
+        done: posted, overdue: !posted && key < localDate(now), content: c });
+    }
+  }
+  const rank = { goal: 0, task: 1, content: 1.5, event: 2, plan: 3, habit: 4 };
   return out.sort((a, b) => (a.allDay === b.allDay ? (a.from ?? 0) - (b.from ?? 0) || rank[a.kind] - rank[b.kind] : a.allDay ? -1 : 1));
 }
 

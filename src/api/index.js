@@ -268,7 +268,7 @@ export async function avatarUrl(user) {
 
 /** The signed-in user's profile, every goal (newest first), every day plan and every badge earned. */
 export async function snapshot() {
-  const [user, goals, dayPlans, categories, journal, reviews, events, money] = await Promise.all([
+  const [user, goals, dayPlans, categories, journal, reviews, events, money, content] = await Promise.all([
     rpc('my_profile'),
     all(() => supabase.from('goals').select(GOAL_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('day_plans').select(PLAN_COLUMNS).order('plan_date').order('start_time', { nullsFirst: false }).order('id')),
@@ -279,6 +279,8 @@ export async function snapshot() {
     all(() => supabase.from('calendar_events').select(EVENT_COLUMNS).order('starts_on').order('id')).catch(() => []),
     // Money (supabase/money.sql). Same: if it isn't set up, Money says so and everything else still works
     getMoney().catch(() => EMPTY_MONEY),
+    // The content planner (supabase/content.sql). null when it isn't set up
+    all(() => supabase.from('content_items').select(CONTENT_COLUMNS).order('publish_on', { nullsFirst: false }).order('id')).catch(() => null),
   ]);
   if (!user) throw Object.assign(new Error('Please sign in to continue.'), { auth: true });
   return {
@@ -287,6 +289,7 @@ export async function snapshot() {
     dayPlans: dayPlans.map(fromDayPlan),
     events: events.map(fromEvent),
     money,
+    content: content ? content.map(fromContent) : null,
     categories,   // built-in plus the user's own: [{ id, name, color, personal }]
     journal: journal.map(fromEntry),
     reviews: reviews.map((r) => ({
@@ -454,6 +457,60 @@ export async function saveBudget(id, fields) {
 }
 export async function deleteBudget(id) {
   await mq(supabase.from('money_budgets').delete().eq('id', id));
+}
+
+// ---- Content planner (supabase/content.sql) ----------------------------
+
+const CONTENT_COLUMNS = 'id, title, stage, platform, format, publish_on, publish_time, pillar, script, caption, hashtags, notes, link, goal_id, posted_on, views, likes, comments, shares, saves, created_at, updated_at';
+const STAT_KEYS = ['views', 'likes', 'comments', 'shares', 'saves'];
+const fromContent = (c) => ({
+  id: c.id, title: c.title, stage: c.stage, platform: c.platform, format: c.format, date: c.publish_on,
+  time: c.publish_time ? c.publish_time.slice(0, 5) : null, pillar: c.pillar, script: c.script ?? '', caption: c.caption ?? '',
+  hashtags: c.hashtags ?? '', notes: c.notes ?? '', link: c.link, goalId: c.goal_id, postedOn: c.posted_on,
+  views: c.views, likes: c.likes, comments: c.comments, shares: c.shares, saves: c.saves, createdAt: c.created_at, updatedAt: c.updated_at,
+});
+/** Only the fields given are written: { title, stage, platform, format, date, time, pillar, script, caption, hashtags, notes, link, goalId, postedOn, views, ... } */
+const contentColumns = (f) => {
+  const row = {};
+  const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
+  if (has('title')) {
+    const t = String(f.title ?? '').trim();
+    if (!t) throw new Error('Give it a title.');
+    if (t.length > 200) throw new Error('Keep the title to 200 characters.');
+    row.title = t;
+  }
+  for (const [k, col] of [['stage', 'stage'], ['platform', 'platform'], ['format', 'format'], ['pillar', 'pillar'], ['script', 'script'], ['caption', 'caption'], ['hashtags', 'hashtags'], ['notes', 'notes']]) {
+    if (has(k)) row[col] = f[k] === '' ? null : f[k];
+  }
+  if (has('date')) row.publish_on = f.date || null;
+  if (has('time')) row.publish_time = f.time || null;
+  if (row.publish_on === null && !has('time')) row.publish_time = null;   // no day, no time
+  if (has('link')) {
+    const l = String(f.link ?? '').trim();
+    if (l && !/^https?:\/\//i.test(l)) throw new Error('The link should start with https://');
+    row.link = l || null;
+  }
+  if (has('goalId')) row.goal_id = f.goalId ? Number(f.goalId) : null;
+  if (has('postedOn')) row.posted_on = f.postedOn || null;
+  for (const k of STAT_KEYS) {
+    if (!has(k)) continue;
+    const v = f[k] === '' || f[k] === null || f[k] === undefined ? null : Math.round(Number(String(f[k]).replace(/,/g, '')));
+    if (v !== null && (!Number.isFinite(v) || v < 0)) throw new Error('Results must be whole numbers, 0 or more.');
+    row[k] = v;
+  }
+  return row;
+};
+export async function getContent() {
+  return (await all(() => supabase.from('content_items').select(CONTENT_COLUMNS).order('publish_on', { nullsFirst: false }).order('id'))).map(fromContent);
+}
+export async function createContent(fields) {
+  return fromContent(await q(supabase.from('content_items').insert(contentColumns({ title: '', ...fields })).select(CONTENT_COLUMNS).single()));
+}
+export async function updateContent(id, fields) {
+  return fromContent(await q(supabase.from('content_items').update(contentColumns(fields)).eq('id', id).select(CONTENT_COLUMNS).single()));
+}
+export async function deleteContent(id) {
+  await q(supabase.from('content_items').delete().eq('id', id));
 }
 
 // ---- Goals -------------------------------------------------------------

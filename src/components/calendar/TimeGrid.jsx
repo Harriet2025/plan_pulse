@@ -14,7 +14,7 @@ export function ItemChip({ it, onOpen, compact }) {
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); onOpen(it); }} title={`${it.title}${multi}`}
       className={cn('block w-full min-w-0 truncate rounded-md border-l-[3px] px-1.5 py-0.5 text-left text-[11px] font-semibold leading-snug hover:brightness-95',
-        it.done ? 'text-muted line-through' : it.overdue && (it.kind === 'goal' || it.kind === 'task') ? 'text-danger' : 'text-charcoal', compact && 'py-px')}
+        it.done ? 'text-muted line-through' : it.overdue && (it.kind === 'goal' || it.kind === 'task' || it.kind === 'content') ? 'text-danger' : 'text-charcoal', compact && 'py-px')}
       style={{ borderLeftColor: it.color, background: `${it.color}${it.kind === 'goal' || it.milestone ? '24' : '1a'}` }}>
       {it.kind === 'goal' && <span className="mr-1 font-bold">Due:</span>}{it.milestone && <span className="mr-1" aria-label="Milestone:">◆</span>}{it.title}{multi}
     </button>

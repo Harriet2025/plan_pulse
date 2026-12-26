@@ -794,10 +794,46 @@ function MoneySection() {
   );
 }
 
+// ---- Content planner -------------------------------------------------------------------------------------------------
+
+const CONTENT_POINTS = [
+  ['Never lose an idea', 'Type it in the box at the top and press Enter. It waits in Ideas until you are ready to write it.'],
+  ['From idea to posted', 'Ideas, Writing, Making, Ready and Posted. Drag a card along as the work moves, on a board you can see at a glance.'],
+  ['Script and caption together', 'Write the script with a timer for how long it runs out loud, and a caption that counts characters and hashtags for each platform.'],
+  ['A day for every post', 'Plan posts on a month calendar, with a time if you like. They also show on your Daylo calendar beside lectures and plans.'],
+  ['See what worked', 'Type in the views, likes and shares from each app. Daylo shows your best posts, your engagement and how often you post each week.'],
+  ['One idea, many platforms', 'Repurpose a TikTok as a YouTube Short or a LinkedIn post in one tap, with the script and caption carried over.'],
+];
+
+function ContentSection() {
+  return (
+    <section id="content" aria-labelledby="contentTitle" className="scroll-mt-16 overflow-hidden bg-white py-24 md:py-32">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Content planner</p>
+          <h2 id="contentTitle" className={cn(h2, 'mt-3')}>Post with a plan, <Underlined>not in a panic</Underlined>.</h2>
+          <p className={cn(lead, 'mt-5')}>For creators, small businesses, churches and student groups. Keep every idea, script and caption in one place, give each post a day, and learn what your audience likes.</p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
+          <Reveal className="lg:order-last relative pb-10">
+            <Screen src="/shots/content.webp" alt="Daylo's content planner as a board: post ideas, scripts being written, videos being made, posts ready with their day and time, and posted ones with their views." />
+            <Screen src="/shots/content-results.webp" alt="Content results: posts, views and engagement for the last 90 days, posts each week as bars, and the five posts that did best." className="absolute -bottom-2 left-2 w-[52%] max-w-sm sm:left-6" />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <ul className="space-y-5">
+              {CONTENT_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
+            </ul>
+            <p className="mt-6 text-sm text-muted">Daylo never posts for you or connects to your social accounts. You stay in charge of what goes out.</p>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ---- Coming next: modules being built, clearly marked as not here yet ---------------------------------------------
 
 const NEXT = [
-  ['Content planner', 'Ideas, scripts, a posting calendar and how each post did, for creators and small businesses.'],
   ['Your own databases', 'Tables and boards you design yourself, for anything Daylo doesn\u2019t have a section for yet.'],
 ];
 
@@ -995,6 +1031,7 @@ export default function Landing() {
         <CalendarSection />
         <ProjectsSection />
         <MoneySection />
+        <ContentSection />
         <Evening />
         <Partners />
         <Progress />

@@ -245,6 +245,21 @@ if (want('money-savings')) {
   await save('money-savings', MAIN);
 }
 
+// Content planner: the board from idea to posted; and the results of what was posted
+if (want('content')) {
+  await open(); await click('/^Content$/'); await sleep(900);
+  await click('/^Board$/'); await sleep(500);
+  await js(`document.activeElement?.blur()`);
+  await save('content', MAIN);
+}
+if (want('content-results')) {
+  await open(); await click('/^Content$/'); await sleep(900);
+  await click('/^Results$/'); await sleep(600);
+  await click('/^Last 90 days$/'); await sleep(400);
+  await js(`document.activeElement?.blur()`);
+  await save('content-results', MAIN);
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);

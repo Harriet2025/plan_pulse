@@ -12,7 +12,7 @@ export const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏', '🔥'];
 export const chatMediaUrl = (m) => m.url;
 
 export const getCurrentUser = () => wait(db.user);
-export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, categories: db.categories, journal: db.journal, reviews: db.reviews });
+export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, content: db.content, categories: db.categories, journal: db.journal, reviews: db.reviews });
 export const updateProfile = () => wait(db.user);
 export const avatarUrl = async (u) => db.avatars[u?.id] ?? null;
 export const getPartners = () => wait(db.partners);
@@ -235,3 +235,26 @@ export const saveBudget = (id, f) => {
   return id ? mSet('budget', id, row) : mAdd('budget', row);
 };
 export const deleteBudget = (id) => mDel('budget', id);
+
+// Content planner, in memory. Posting sets the posted day the way the database trigger does.
+let contentSeq = 9500;
+const contentRow = (f, old = {}) => {
+  const row = { ...old };
+  for (const k of ['title', 'stage', 'platform', 'format', 'date', 'time', 'pillar', 'script', 'caption', 'hashtags', 'notes', 'link', 'postedOn', 'views', 'likes', 'comments', 'shares', 'saves']) {
+    if (k in f) row[k] = f[k] === '' ? null : f[k];
+  }
+  if ('goalId' in f) row.goalId = f.goalId ? Number(f.goalId) : null;
+  for (const k of ['views', 'likes', 'comments', 'shares', 'saves']) if (row[k] != null) row[k] = Number(row[k]);
+  if (!String(row.title ?? '').trim()) throw new Error('Give it a title.');
+  row.title = row.title.trim();
+  for (const k of ['script', 'caption', 'hashtags', 'notes']) row[k] = row[k] ?? '';
+  if (!row.date) row.time = null;
+  const today = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  row.postedOn = row.stage === 'POSTED' ? (row.postedOn ?? row.date ?? today) : null;
+  return row;
+};
+export const getContent = () => wait(db.content);
+export const createContent = (f) => { const r = { id: ++contentSeq, stage: 'IDEA', platform: 'INSTAGRAM', format: 'POST', date: null, time: null, goalId: null, ...contentRow(f) }; db.content.push(r); return wait(r); };
+export const updateContent = (id, f) => { const i = db.content.findIndex((x) => x.id === id); db.content[i] = contentRow(f, db.content[i]); return wait(db.content[i]); };
+export const deleteContent = (id) => { const i = db.content.findIndex((x) => x.id === id); if (i >= 0) db.content.splice(i, 1); return wait(null); };
+

@@ -144,6 +144,11 @@ The **Calendar** shows your **events**, day plans, habits and goal deadlines tog
 
 **Money** (`supabase/money.sql`, part 15) tracks accounts (Cash, MoMo, a bank: names only, never numbers), money in and out by category, moves between accounts, monthly **budgets** and **savings goals** that can be tied to a Daylo goal. The Overview shows balances, the month's totals, where the money went and the last six months. Entries can be searched, filtered and downloaded as CSV. Amounts are typed in by hand; nothing connects to a bank or mobile money, everything is private to its owner, and **Hide amounts** masks them on screen. Details in `docs/money.md`.
 
+## Content planner
+
+The **content planner** (`supabase/content.sql`, part 16) takes posts, videos and articles from an idea to posted: a **Board** (Ideas, Writing, Making, Ready, Posted), a month **Calendar**, and **Results** (views and engagement typed in from each app, best posts, posts per week, by platform and theme). Each item keeps its script (with a read-aloud timer), caption (checked against the platform's limits), hashtags and notes, and can be repurposed for another platform. Planned posts also show on the Daylo Calendar. Daylo never connects to social accounts. Details in `docs/content.md`.
+
+
 ## Catch up, rest days and streak freezes
 
 **Catch up** (sidebar) gathers everything that slipped: goals past their end date and one-off day plans from an earlier day that were not done (a missed day of a repeating plan does not count). Each can be done, moved (tomorrow, the weekend, next week, or any date; a goal moves to "this" or "next" week, month or year instead), or let go, one tap at a time. "Move everything" and "Spread them out" (two a day, skipping rest days) handle the lot at once, and every change has an **Undo**. Nothing that is only late *today* appears here.
@@ -231,6 +236,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/together.sql` | Shared goals two partners own, and the weekly challenge |
 | `supabase/projects.sql` | Projects and task fields on goal steps (undo: `projects_down.sql`, tests: `tests/projects.sql`) |
 | `supabase/money.sql` | Money: accounts, entries, budgets and savings goals (undo: `money_down.sql`, tests: `tests/money.sql`) |
+| `supabase/content.sql` | The content planner (undo: `content_down.sql`, tests: `tests/content.sql`) |
 | `supabase/calendar_events.sql` | Calendar events (undo: `calendar_events_down.sql`, tests: `tests/calendar_events.sql`) |
 | `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |

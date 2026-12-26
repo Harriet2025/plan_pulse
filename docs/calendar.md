@@ -21,6 +21,7 @@ everything, shown by **year, month, week or day**, and adds **events**.
 | Habits | `day_plans` (kind `habit`), on the days they are due | Green |
 | Goal deadlines | `goals.due_date` | The goal's category colour |
 | Tasks & milestones | `sub_plans.due_date` (part 14) | Orange; milestones purple |
+| Content | `content_items.publish_on` / `posted_on` (part 16) | Pink; posted ones crossed out |
 
 - **Filters:**
   - a chip for each kind (the choice is remembered on this device);
@@ -41,6 +42,8 @@ everything, shown by **year, month, week or day**, and adds **events**.
   - a goal deadline opens the goal.
 
 **Tasks and milestones (added with Projects, `docs/projects.md`):** a goal or project task with a due date shows on that day under the **Tasks & milestones** filter. Milestones are marked ◆ and count as deadlines in the year view. Clicking one opens its project or goal. Filters saved before this kind existed get it switched on.
+
+**Content (added with the content planner, `docs/content.md`):** a planned post shows on its day, at its time in the week and day views, under the **Content** filter; a posted one shows on the day it went out. Clicking it opens it in the planner.
 
 ## Events (`supabase/calendar_events.sql`, part 13)
 

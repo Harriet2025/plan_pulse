@@ -38,7 +38,8 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
   const [goals, setGoals] = useState([]);      // every goal the user has, any status
   const [events, setEvents] = useState([]);   // calendar events (src/lib/calendar.js)
-  const [money, setMoney] = useState(api.EMPTY_MONEY);   // Money: { ready, currency, accounts, savings, tx, budgets } (src/lib/money.js)
+  const [money, setMoney] = useState(api.EMPTY_MONEY);
+  const [content, setContent] = useState(null);   // content planner items (src/lib/content.js), null when it isn't set up   // Money: { ready, currency, accounts, savings, tx, budgets } (src/lib/money.js)
   const [dayPlans, setDayPlans] = useState([]); // the user's day plans (stand-alone, can repeat), with done / skipped days
   const [categories, setCategories] = useState(CATEGORIES);   // built-in plus the user's own (from the server)
   const [journal, setJournal] = useState([]);    // private notes and reflections
@@ -77,6 +78,9 @@ export function AppProvider({ children }) {
   const [projectId, setProjectId] = useState(null);
   const openProject = (id) => { setGoalPage(null); setView('projects'); setProjectId(id); window.scrollTo({ top: 0 }); };
   useEffect(() => { if (view !== 'projects') setProjectId(null); }, [view]);
+  // A content item to open in the content planner (from the Calendar or the Dashboard): { id, n }
+  const [contentFocus, setContentFocus] = useState(null);
+  const openContent = (id) => { setGoalPage(null); setView('content'); setContentFocus({ id, n: Date.now() }); };
   const [activeCat, setActiveCat] = useState('all');
   // The goals list shows one period at a time (WEEKLY / MONTHLY / YEARLY), never all mixed together. Remembered per device.
   const [horizonFilter, setHorizonState] = useState(() => {
@@ -123,7 +127,7 @@ export function AppProvider({ children }) {
   // ---- Data
   const refresh = useCallback(async () => {
     const s = await api.snapshot();
-    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setReviews(s.reviews); setJournal(s.journal);
+    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setContent(s.content ?? null); setReviews(s.reviews); setJournal(s.journal);
     setSyncedAt(new Date());   // when the data on screen was last fetched (shown while offline)
     // Built-in categories keep the palette's colours (src/lib/constants.js); personal ones use the colour the user picked
     if (s.categories) setCategories(s.categories.map((c) => (c.personal ? c : { ...c, color: CATEGORIES.find((k) => k.id === c.id)?.color ?? c.color })));
@@ -207,7 +211,7 @@ export function AppProvider({ children }) {
       clearUserDrafts(uid);
     }
     await api.logout();
-    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setMoney(api.EMPTY_MONEY); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
+    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setMoney(api.EMPTY_MONEY); setContent(null); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
     setPageId(null); clearPageHash();
   };
 
@@ -331,6 +335,17 @@ export function AppProvider({ children }) {
     saveBudget: (id, f) => moneyRun(() => api.saveBudget(id, f), 'Budget saved.'),
     deleteBudget: (id) => moneyRun(() => api.deleteBudget(id), 'Budget removed.'),
   };
+
+  // ---- Content planner. Each returns the saved item (or true) when it worked.
+  const contentRun = (fn, message) => run(async () => {
+    const r = await fn();
+    setContent(await api.getContent());
+    if (message) toast(message);
+    return r ?? true;
+  });
+  const createContent = (f, message = 'Added.') => contentRun(() => api.createContent(f), message);
+  const updateContent = (id, f, message = 'Saved.') => contentRun(() => api.updateContent(id, f), message);
+  const deleteContent = (id) => contentRun(() => api.deleteContent(id), 'Deleted.');
 
   // ---- Calendar events. Each returns true when it worked.
   const addEvent = (fields) => run(async () => { await api.createEvent(fields); await refresh(); toast('Added to your calendar.'); return true; });
@@ -629,6 +644,7 @@ export function AppProvider({ children }) {
     openPartner: (id, tab = 'chat') => { setPartnerOpen({ id, tab }); setView('partners'); }, consumePartnerOpen: () => setPartnerOpen(null), shareGoal, markTeamPlan,
     events, addEvent, editEvent, deleteEvent,
     money, ...moneyActions,
+    content, createContent, updateContent, deleteContent, contentFocus, openContent, consumeContentFocus: () => setContentFocus(null),
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),
     activeGoals, visibleGoals, rewardsTotal, rewards, notif, now, slipped, rescheduleItems,
