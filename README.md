@@ -148,6 +148,9 @@ The **Calendar** shows your **events**, day plans, habits and goal deadlines tog
 
 The **content planner** (`supabase/content.sql`, part 16) takes posts, videos and articles from an idea to posted: a **Board** (Ideas, Writing, Making, Ready, Posted), a month **Calendar**, and **Results** (views and engagement typed in from each app, best posts, posts per week, by platform and theme). Each item keeps its script (with a read-aloud timer), caption (checked against the platform's limits), hashtags and notes, and can be repurposed for another platform. Planned posts also show on the Daylo Calendar. Daylo never connects to social accounts. Details in `docs/content.md`.
 
+## Your own databases
+
+**Databases** (`supabase/databases.sql`, part 17) are tables you design yourself, for anything Daylo has no section for: choose the columns (text, number, choice, tags, date, tick box, link, rating), edit right in the table or drag cards on a board, search, filter and sort, see totals, and download a CSV. Start from a template (reading list, job applications, clients, recipes, courses, inventory) or bring in a spreadsheet. Details in `docs/databases.md`.
 
 ## Catch up, rest days and streak freezes
 
@@ -237,6 +240,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/projects.sql` | Projects and task fields on goal steps (undo: `projects_down.sql`, tests: `tests/projects.sql`) |
 | `supabase/money.sql` | Money: accounts, entries, budgets and savings goals (undo: `money_down.sql`, tests: `tests/money.sql`) |
 | `supabase/content.sql` | The content planner (undo: `content_down.sql`, tests: `tests/content.sql`) |
+| `supabase/databases.sql` | Your own databases (undo: `databases_down.sql`, tests: `tests/databases.sql`) |
 | `supabase/calendar_events.sql` | Calendar events (undo: `calendar_events_down.sql`, tests: `tests/calendar_events.sql`) |
 | `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |

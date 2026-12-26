@@ -14,8 +14,8 @@ const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5
 
 // Parts of the home page. From another page they go to "/#id".
 // The desktop bar leaves out the two the page itself walks you through first, so the bar fits; the menu has them all
-const BAR_SKIP = ['how', 'yours'];
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['projects', 'Projects'], ['money', 'Money'], ['content', 'Content'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const BAR_SKIP = ['how', 'yours', 'journal'];   // still in the phone menu and the footer
+const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['projects', 'Projects'], ['money', 'Money'], ['content', 'Content'], ['databases', 'Databases'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';

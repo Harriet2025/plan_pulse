@@ -105,6 +105,62 @@ function content() {
   ];
 }
 
+// Your own databases: a reading list (shown as a board), catering clients and this semester's courses.
+function databases() {
+  const opt = (id, name, color) => ({ id, name, color });
+  const stamp = (o) => `${day(o)}T10:00:00Z`;
+  const dbs = [
+    { id: 1, name: 'Reading list', icon: '📚', description: 'Books for this year. Two a month.', position: 1, createdAt: stamp(-60), updatedAt: stamp(0),
+      properties: [
+        { id: 'pa', name: 'Author', type: 'text' },
+        { id: 'ps', name: 'Status', type: 'select', options: [opt('o1', 'To read', 'gray'), opt('o2', 'Reading', 'blue'), opt('o3', 'Finished', 'green')] },
+        { id: 'pr', name: 'Rating', type: 'rating' },
+        { id: 'pf', name: 'Finished on', type: 'date' },
+        { id: 'pg', name: 'Genre', type: 'multi', options: [opt('g1', 'Faith', 'purple'), opt('g2', 'Business', 'orange'), opt('g3', 'Novel', 'pink'), opt('g4', 'Self-help', 'yellow')] },
+      ],
+      views: { view: 'board', groupBy: 'ps' } },
+    { id: 2, name: 'Catering clients', icon: '🤝', description: 'Who ordered, what they spent, when to call back.', position: 2, createdAt: stamp(-90), updatedAt: stamp(-1),
+      properties: [
+        { id: 'cp', name: 'Phone', type: 'text' },
+        { id: 'cs', name: 'Status', type: 'select', options: [opt('s1', 'Lead', 'gray'), opt('s2', 'Customer', 'green'), opt('s3', 'Repeat', 'purple')] },
+        { id: 'ce', name: 'Event', type: 'text' },
+        { id: 'cm', name: 'Spent (GH₵)', type: 'number' },
+        { id: 'cc', name: 'Call back on', type: 'date' },
+        { id: 'cd', name: 'Deposit paid', type: 'checkbox' },
+      ],
+      views: { view: 'table', sort: { prop: 'cm', dir: 'desc' } } },
+    { id: 3, name: 'Semester courses', icon: '🎓', description: '', position: 3, createdAt: stamp(-70), updatedAt: stamp(-3),
+      properties: [
+        { id: 'kc', name: 'Code', type: 'text' },
+        { id: 'ks', name: 'Status', type: 'select', options: [opt('k1', 'Not started', 'gray'), opt('k2', 'In progress', 'blue'), opt('k3', 'Done', 'green')] },
+        { id: 'kd', name: 'Exam', type: 'date' },
+        { id: 'kr', name: 'Credits', type: 'number' },
+      ],
+      views: { view: 'table' } },
+  ];
+  let id = 7000;
+  const row = (dbId, title, cells, notes = '') => ({ id: ++id, dbId, title, cells, notes, position: id - 7000, createdAt: stamp(-30), updatedAt: stamp(-1) });
+  const rows = [
+    row(1, 'Atomic Habits', { pa: 'James Clear', ps: 'o3', pr: 5, pf: day(-40), pg: ['g4'] }, 'Small habits, every day. Two-minute rule.'),
+    row(1, 'The Purpose Driven Life', { pa: 'Rick Warren', ps: 'o2', pg: ['g1'] }),
+    row(1, 'Things Fall Apart', { pa: 'Chinua Achebe', ps: 'o3', pr: 4, pf: day(-12), pg: ['g3'] }),
+    row(1, 'Rich Dad Poor Dad', { pa: 'Robert Kiyosaki', ps: 'o2', pg: ['g2'] }),
+    row(1, 'Americanah', { pa: 'Chimamanda Ngozi Adichie', ps: 'o1', pg: ['g3'] }),
+    row(1, 'Deep Work', { pa: 'Cal Newport', ps: 'o1', pg: ['g2', 'g4'] }),
+    row(1, 'The Alchemist', { pa: 'Paulo Coelho', ps: 'o3', pr: 4, pf: day(-70), pg: ['g3'] }),
+    row(2, 'Mrs Owusu', { cp: '024 000 0101', cs: 's3', ce: 'Naming ceremony, 60 guests', cm: 4200, cc: day(9), cd: true }),
+    row(2, 'Grace Chapel youth', { cp: '020 000 0202', cs: 's2', ce: 'Youth camp, 3 days', cm: 6800, cc: day(30), cd: true }),
+    row(2, 'Kwame & Abena', { cp: '055 000 0303', cs: 's1', ce: 'Wedding, March', cc: day(2) }, 'Wants a tasting first. Jollof, waakye, kelewele.'),
+    row(2, 'Brightway Ltd', { cp: '030 000 0404', cs: 's2', ce: 'Office lunch, monthly', cm: 2500, cc: day(-1), cd: false }),
+    row(2, 'Auntie Efua', { cp: '024 000 0505', cs: 's3', ce: 'Birthday, 25 guests', cm: 1800, cd: true }),
+    row(3, 'Financial Accounting', { kc: 'ACC 301', ks: 'k2', kd: day(19), kr: 3 }),
+    row(3, 'Business Law', { kc: 'LAW 305', ks: 'k2', kd: day(22), kr: 3 }),
+    row(3, 'Research Methods', { kc: 'RES 300', ks: 'k3', kd: day(15), kr: 2 }),
+    row(3, 'Marketing', { kc: 'MKT 302', ks: 'k1', kd: day(26), kr: 3 }),
+  ];
+  return { dbs, rows };
+}
+
 export function sample() {
   const today = day(0);
   // Wednesday in the week the page shows: Monday is -2
@@ -256,5 +312,6 @@ export function sample() {
     avatars: {},
     money: money(),
     content: content(),
+    databases: databases(),
   };
 }

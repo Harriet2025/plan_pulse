@@ -260,6 +260,20 @@ if (want('content-results')) {
   await save('content-results', MAIN);
 }
 
+// Your own databases: the reading list as a board; and the client list as a table with its totals
+if (want('databases')) {
+  await open(); await click('/^Databases$/'); await sleep(900);
+  await click('/Reading list/'); await sleep(900);
+  await js(`document.activeElement?.blur()`);
+  await save('databases', MAIN);
+}
+if (want('databases-table')) {
+  await open(); await click('/^Databases$/'); await sleep(900);
+  await click('/Catering clients/'); await sleep(900);
+  await js(`document.activeElement?.blur()`);
+  await save('databases-table', MAIN);
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);
