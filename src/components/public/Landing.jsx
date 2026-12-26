@@ -759,10 +759,44 @@ function ProjectsSection() {
   );
 }
 
+// ---- Money ----------------------------------------------------------------------------------------------------------
+
+const MONEY_POINTS = [
+  ['Every cedi in its place', 'Cash, MoMo and your bank side by side, each with what is in it now. Log money out, money in, or a move between them in a few taps.'],
+  ['The month at a glance', 'What came in, what went out, what you saved and what is left, with where it went by category and the last six months beside each other.'],
+  ['Budgets that warn you', 'Set a limit for food, transport or airtime. Daylo shows how much is left and tells you when you are getting close.'],
+  ['Savings tied to your goals', 'Save towards a laptop or school fees, see how much a month gets you there, and link it to the goal it belongs to.'],
+  ['Private, and typed in by you', 'Nothing connects to your bank or mobile money, and Daylo never asks for account or PIN numbers. Hide the amounts with one tap when others are near.'],
+];
+
+function MoneySection() {
+  return (
+    <section id="money" aria-labelledby="moneyTitle" className="canvas scroll-mt-16 overflow-hidden py-24 md:py-32">
+      <div className={wrap}>
+        <Reveal className="max-w-3xl">
+          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Money</p>
+          <h2 id="moneyTitle" className={cn(h2, 'mt-3')}>Know where <Underlined>your money goes</Underlined>.</h2>
+          <p className={cn(lead, 'mt-5')}>Allowance, salary, sales from your side business. Keep track of what comes in and goes out, spend within limits you set, and put money aside for the things you are working towards.</p>
+        </Reveal>
+        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
+          <Reveal className="relative pb-10">
+            <Screen src="/shots/money.webp" alt="Daylo's Money page: the total across Cash, MoMo and a savings account, this month's money in, money out, saved and left over, spending by category and four budgets with how much is left." />
+            <Screen src="/shots/money-savings.webp" alt="Savings goals: a new laptop three-quarters saved and linked to a Daylo goal, and an emergency fund, each with a Put money in button." className="absolute -bottom-2 right-2 w-[52%] max-w-sm sm:right-6" />
+          </Reveal>
+          <Reveal delay={0.1}>
+            <ul className="space-y-5">
+              {MONEY_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
+            </ul>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ---- Coming next: modules being built, clearly marked as not here yet ---------------------------------------------
 
 const NEXT = [
-  ['Money', 'Income, spending, budgets and savings goals, with a simple monthly summary.'],
   ['Content planner', 'Ideas, scripts, a posting calendar and how each post did, for creators and small businesses.'],
   ['Your own databases', 'Tables and boards you design yourself, for anything Daylo doesn\u2019t have a section for yet.'],
 ];
@@ -775,7 +809,7 @@ function ComingNext() {
           <h2 id="nextTitle" className={h2}>Coming next to Daylo.</h2>
           <p className={cn(lead, 'mt-4')}>These are being built now. They will join your account as they are ready, at no extra cost.</p>
         </Reveal>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-10 grid max-w-4xl gap-4 sm:grid-cols-2">
           {NEXT.map(([t, b], i) => (
             <Reveal key={t} delay={0.04 * i} className="rounded-3xl border border-black/[.07] bg-[#F7F9FD] p-6">
               <span className="inline-flex rounded-full bg-[#EAF0FC] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#1466D8]">Coming soon</span>
@@ -960,6 +994,7 @@ export default function Landing() {
         <HabitsSection />
         <CalendarSection />
         <ProjectsSection />
+        <MoneySection />
         <Evening />
         <Partners />
         <Progress />

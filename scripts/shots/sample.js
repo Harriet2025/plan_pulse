@@ -18,6 +18,58 @@ const tasks = (list) => list.flatMap(([text, done, f = {}]) => {
 const goal = (id, f) => ({ id, kind: 'goal', priority: 'MEDIUM', quote: null, status: 'ACTIVE', focus_week: null, shared_with: [], best_tier_rank: 0,
   completed_at: null, created_at: at(-20), updated_at: at(-1), due_date: null, ...f });
 
+// Money: six months of entries for Ama, counted back from today's month. m(-1, 25) is the 25th of last month.
+function money() {
+  const now = new Date();
+  const m = (back, d) => iso(new Date(now.getFullYear(), now.getMonth() + back, d, 12));
+  const todayDate = now.getDate();
+  let id = 500;
+  const tx = [];
+  const add = (kind, amount, date, f = {}) => tx.push({ id: ++id, kind, amount, date, accountId: 2, toAccountId: null, savingsId: null, category: null, note: null, createdAt: date, ...f });
+  for (let back = -5; back <= 0; back += 1) {
+    const only = (d) => back < 0 || d <= todayDate;   // nothing after today in this month
+    const k = back + 6;   // 1 .. 6, so the months differ a little
+    if (only(1)) add('INCOME', 600, m(back, 1), { category: 'Allowance', note: 'From Mum' });
+    if (only(3)) add('INCOME', 350 + k * 120, m(back, 3), { category: 'Business sales', note: 'Catering orders' });
+    if (only(2)) add('EXPENSE', 120 + k * 6, m(back, 2), { category: 'Food', accountId: 1, note: 'Market: rice, oil, tomatoes' });
+    if (only(4)) add('EXPENSE', 60, m(back, 4), { category: 'Airtime & data', note: 'Monthly data bundle' });
+    if (only(5)) add('EXPENSE', 45 + k * 4, m(back, 5), { category: 'Transport', accountId: 1, note: 'Trotro and Uber' });
+    if (only(6)) add('EXPENSE', 90, m(back, 6), { category: 'Tithe & offering', accountId: 1 });
+    if (only(7)) add('TRANSFER', 500, m(back, 7), { accountId: 2, toAccountId: 1, note: 'Cash out for the week' });
+    if (only(8)) add('SAVE', 250, m(back, 8), { savingsId: 1, note: 'Laptop fund' });
+    if (only(9)) add('EXPENSE', 85 + k * 10, m(back, 9), { category: 'Food', note: 'Ingredients for orders' });
+    if (only(10)) add('EXPENSE', 40, m(back, 10), { category: 'Fun', accountId: 1, note: 'Movie with Efua' });
+    if (only(15)) add('EXPENSE', 150, m(back, 15), { category: 'Family support', note: 'For Kwame\'s school books' });
+    if (only(18)) add('EXPENSE', 70 + k * 8, m(back, 18), { category: 'Food', accountId: 1 });
+    if (only(20)) add('EXPENSE', 55, m(back, 20), { category: 'Transport', accountId: 1 });
+    if (only(22)) add('SAVE', 100, m(back, 22), { savingsId: 2, accountId: 3 });
+    if (only(25)) add('EXPENSE', 120, m(back, 25), { category: 'Shopping', note: 'Aprons and containers' });
+  }
+  add('UNSAVE', 100, m(-2, 26), { savingsId: 2, accountId: 3, note: 'Doctor\'s visit' });
+  add('EXPENSE', 100, m(-2, 26), { category: 'Health', accountId: 3, note: 'Doctor\'s visit' });
+  add('EXPENSE', 35, m(0, 11), { category: 'Food', accountId: 1, note: 'Waakye and drinks' });
+  return {
+    ready: true,
+    currency: 'GHS',
+    accounts: [
+      { id: 1, name: 'Cash', kind: 'CASH', opening: 120, archived: false, createdAt: m(-5, 1) },
+      { id: 2, name: 'MoMo', kind: 'MOBILE', opening: 450, archived: false, createdAt: m(-5, 1) },
+      { id: 3, name: 'Savings account', kind: 'BANK', opening: 1500, archived: false, createdAt: m(-5, 1) },
+    ],
+    savings: [
+      { id: 1, name: 'New laptop', target: 2000, targetDate: day(19), goalId: 4, icon: '💻', archived: false, createdAt: m(-5, 1) },
+      { id: 2, name: 'Emergency fund', target: 3000, targetDate: null, goalId: null, icon: '☂️', archived: false, createdAt: m(-5, 1) },
+    ],
+    tx,
+    budgets: [
+      { id: 1, category: 'Food', limit: 500 },
+      { id: 2, category: 'Transport', limit: 150 },
+      { id: 3, category: 'Airtime & data', limit: 80 },
+      { id: 4, category: 'Fun', limit: 60 },
+    ],
+  };
+}
+
 export function sample() {
   const today = day(0);
   // Wednesday in the week the page shows: Monday is -2
@@ -167,5 +219,6 @@ export function sample() {
     ],
     pages: {},
     avatars: {},
+    money: money(),
   };
 }

@@ -15,6 +15,7 @@ import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
 import ProjectsCard from './projects/ProjectsCard';
+import MoneyCard from './money/MoneyCard';
 import WhatsNew from './WhatsNew';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
@@ -441,6 +442,7 @@ function RightRail() {
       <div className="max-md:order-1 md:contents"><ProjectsCard /></div>
       <div className="max-md:order-1 md:contents"><HabitsCard /></div>
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
+      <div className="max-md:order-1 md:contents"><MoneyCard /></div>
       <div className="max-md:order-1 md:contents"><FocusCard /></div>
       <div className="max-md:order-2 md:contents"><WeekStrip /></div>
       <section className="hidden rounded-3xl border border-oat bg-soft p-5 xl:block" style={cardShadow} aria-labelledby="railH">

@@ -26,10 +26,10 @@ const LOADERS = {
   week: () => import('./components/WeeklyPlan'), reflect: () => import('./components/ReflectionModal'),
   lighten: () => import('./components/LightenModal'), reward: () => import('./components/RewardModal'),
   focus: () => import('./components/FocusTimer'), pages: () => import('./components/pages/PagesView'), habits: () => import('./components/habits/HabitsView'),
-  projects: () => import('./components/projects/ProjectsView'),
+  projects: () => import('./components/projects/ProjectsView'), money: () => import('./components/money/MoneyView'),
 };
 const L = Object.fromEntries(Object.entries(LOADERS).map(([k, f]) => [k, lazy(f)]));
-const VIEWS = { active: Dashboard, planner: L.planner, partners: L.partners, journal: L.journal, calendar: L.calendar, catchup: L.catchup, categories: L.categories, history: L.history, settings: L.settings, pages: L.pages, habits: L.habits, projects: L.projects };
+const VIEWS = { active: Dashboard, planner: L.planner, partners: L.partners, journal: L.journal, calendar: L.calendar, catchup: L.catchup, categories: L.categories, history: L.history, settings: L.settings, pages: L.pages, habits: L.habits, projects: L.projects, money: L.money };
 const GoalPage = L.goalPage, WindDown = L.windDown, NewGoalModal = L.newGoal, NextTaskModal = L.next, WeeklyPlanModal = L.week;
 const ReflectionModal = L.reflect, LightenModal = L.lighten, RewardModal = L.reward, FocusTimer = L.focus;
 

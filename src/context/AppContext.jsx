@@ -38,6 +38,7 @@ export function AppProvider({ children }) {
   const [user, setUser] = useState(null);
   const [goals, setGoals] = useState([]);      // every goal the user has, any status
   const [events, setEvents] = useState([]);   // calendar events (src/lib/calendar.js)
+  const [money, setMoney] = useState(api.EMPTY_MONEY);   // Money: { ready, currency, accounts, savings, tx, budgets } (src/lib/money.js)
   const [dayPlans, setDayPlans] = useState([]); // the user's day plans (stand-alone, can repeat), with done / skipped days
   const [categories, setCategories] = useState(CATEGORIES);   // built-in plus the user's own (from the server)
   const [journal, setJournal] = useState([]);    // private notes and reflections
@@ -122,7 +123,7 @@ export function AppProvider({ children }) {
   // ---- Data
   const refresh = useCallback(async () => {
     const s = await api.snapshot();
-    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setReviews(s.reviews); setJournal(s.journal);
+    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setReviews(s.reviews); setJournal(s.journal);
     setSyncedAt(new Date());   // when the data on screen was last fetched (shown while offline)
     // Built-in categories keep the palette's colours (src/lib/constants.js); personal ones use the colour the user picked
     if (s.categories) setCategories(s.categories.map((c) => (c.personal ? c : { ...c, color: CATEGORIES.find((k) => k.id === c.id)?.color ?? c.color })));
@@ -206,7 +207,7 @@ export function AppProvider({ children }) {
       clearUserDrafts(uid);
     }
     await api.logout();
-    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
+    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setMoney(api.EMPTY_MONEY); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
     setPageId(null); clearPageHash();
   };
 
@@ -308,6 +309,29 @@ export function AppProvider({ children }) {
     return true;
   });
   const deleteDayPlan = (id, message = 'Plan deleted.') => run(async () => { await api.deleteDayPlan(id); await refresh(); toast(message); return true; });
+  // ---- Money. Each returns true (or the saved row) when it worked. Only Money's own data is fetched again.
+  const moneyRun = (fn, message) => run(async () => {
+    const r = await fn();
+    setMoney(await api.getMoney());
+    if (message) toast(message);
+    return r ?? true;
+  });
+  const moneyActions = {
+    setCurrency: (code) => moneyRun(() => api.setCurrency(code), 'Currency saved.'),
+    createAccount: (f) => moneyRun(() => api.createAccount(f), 'Account added.'),
+    updateAccount: (id, f) => moneyRun(() => api.updateAccount(id, f), 'Account saved.'),
+    archiveAccount: (id, on) => moneyRun(() => api.archiveAccount(id, on), on ? 'Account archived. Its history stays.' : 'Account back in use.'),
+    deleteAccount: (id) => moneyRun(() => api.deleteAccount(id), 'Account and its entries deleted.'),
+    createTx: (f) => moneyRun(() => api.createTx(f), 'Saved.'),
+    updateTx: (id, f) => moneyRun(() => api.updateTx(id, f), 'Entry updated.'),
+    deleteTx: (id) => moneyRun(() => api.deleteTx(id), 'Entry deleted.'),
+    createSavings: (f) => moneyRun(() => api.createSavings(f), 'Savings goal added.'),
+    updateSavings: (id, f) => moneyRun(() => api.updateSavings(id, f), 'Savings goal saved.'),
+    deleteSavings: (id) => moneyRun(() => api.deleteSavings(id), 'Savings goal deleted. Its money is back in your accounts.'),
+    saveBudget: (id, f) => moneyRun(() => api.saveBudget(id, f), 'Budget saved.'),
+    deleteBudget: (id) => moneyRun(() => api.deleteBudget(id), 'Budget removed.'),
+  };
+
   // ---- Calendar events. Each returns true when it worked.
   const addEvent = (fields) => run(async () => { await api.createEvent(fields); await refresh(); toast('Added to your calendar.'); return true; });
   const editEvent = (id, fields) => run(async () => { await api.updateEvent(id, fields); await refresh(); toast('Event updated.'); return true; });
@@ -604,6 +628,7 @@ export function AppProvider({ children }) {
     partners, refreshPartners, setPartners, partnerAction, unreadTotal, sharedGoals, refreshShared, partnerOpen,
     openPartner: (id, tab = 'chat') => { setPartnerOpen({ id, tab }); setView('partners'); }, consumePartnerOpen: () => setPartnerOpen(null), shareGoal, markTeamPlan,
     events, addEvent, editEvent, deleteEvent,
+    money, ...moneyActions,
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),
     activeGoals, visibleGoals, rewardsTotal, rewards, notif, now, slipped, rescheduleItems,

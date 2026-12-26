@@ -140,6 +140,10 @@ The **Calendar** shows your **events**, day plans, habits and goal deadlines tog
 
 **Projects** are goals with more room (`goals.kind = 'project'`, `supabase/projects.sql`, part 14). The steps become tasks with a stage (To do, Doing, Stuck), a priority, a due date, a milestone flag and one level of subtasks. A project can be shown as a **Board** (drag cards between columns), a **List** or its **Milestones**. **My tasks** gathers every dated task across projects and goals. Ticking a task works like ticking a goal step (points, streak, badges, completion). Task due dates and milestones show on the Calendar. Any goal can become a project and back. Details in `docs/projects.md`.
 
+## Money
+
+**Money** (`supabase/money.sql`, part 15) tracks accounts (Cash, MoMo, a bank: names only, never numbers), money in and out by category, moves between accounts, monthly **budgets** and **savings goals** that can be tied to a Daylo goal. The Overview shows balances, the month's totals, where the money went and the last six months. Entries can be searched, filtered and downloaded as CSV. Amounts are typed in by hand; nothing connects to a bank or mobile money, everything is private to its owner, and **Hide amounts** masks them on screen. Details in `docs/money.md`.
+
 ## Catch up, rest days and streak freezes
 
 **Catch up** (sidebar) gathers everything that slipped: goals past their end date and one-off day plans from an earlier day that were not done (a missed day of a repeating plan does not count). Each can be done, moved (tomorrow, the weekend, next week, or any date; a goal moves to "this" or "next" week, month or year instead), or let go, one tap at a time. "Move everything" and "Spread them out" (two a day, skipping rest days) handle the lot at once, and every change has an **Undo**. Nothing that is only late *today* appears here.
@@ -226,6 +230,7 @@ The default palette is **Charcoal & Electric Blue**, in a light and a dark theme
 | `supabase/partner_sharing.sql` | Every goal private until shared: which partner sees which goal (`goal_shares`) |
 | `supabase/together.sql` | Shared goals two partners own, and the weekly challenge |
 | `supabase/projects.sql` | Projects and task fields on goal steps (undo: `projects_down.sql`, tests: `tests/projects.sql`) |
+| `supabase/money.sql` | Money: accounts, entries, budgets and savings goals (undo: `money_down.sql`, tests: `tests/money.sql`) |
 | `supabase/calendar_events.sql` | Calendar events (undo: `calendar_events_down.sql`, tests: `tests/calendar_events.sql`) |
 | `supabase/habits.sql` | Habits: `kind`, `icon` and `per_week` on day plans (undo: `habits_down.sql`, tests: `tests/habits.sql`) |
 | `supabase/functions/notify/` | The Edge Function: email, Web Push, reminders and the morning email |

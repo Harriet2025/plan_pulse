@@ -12,7 +12,7 @@ export const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏', '🔥'];
 export const chatMediaUrl = (m) => m.url;
 
 export const getCurrentUser = () => wait(db.user);
-export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, categories: db.categories, journal: db.journal, reviews: db.reviews });
+export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, categories: db.categories, journal: db.journal, reviews: db.reviews });
 export const updateProfile = () => wait(db.user);
 export const avatarUrl = async (u) => db.avatars[u?.id] ?? null;
 export const getPartners = () => wait(db.partners);
@@ -190,3 +190,48 @@ export const getTeamGoalPage = noop, saveTeamPage = noop, addTeamComment = noop,
 export const liveTeamGoal = () => () => {};
 export const saveTeamGoal = noop, markTeamPlan = noop, setTeamGoal = noop, setChallenge = noop, clearChallenge = noop, challengeCheckin = noop;
 export const sendMessage = noop, sendMedia = noop, subscribePush = noop, unsubscribePush = noop, testPush = noop, sendDigestPreview = noop;
+
+// Money, in memory (the same shapes src/api returns)
+export const EMPTY_MONEY = { ready: false, currency: 'GHS', accounts: [], savings: [], tx: [], budgets: [] };
+// ?money=new on the address shows Money as a first-time user sees it
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('money') === 'new') db.money = { ...EMPTY_MONEY, ready: true };
+export const getMoney = () => wait(db.money);
+let moneySeq = 7000;
+const listOf = { account: 'accounts', savings: 'savings', tx: 'tx', budget: 'budgets' };
+const mAdd = (kind, row) => { const r = { id: ++moneySeq, ...row }; db.money[listOf[kind]].push(r); return wait(r); };
+const mSet = (kind, id, row) => { const r = db.money[listOf[kind]].find((x) => x.id === id); if (r) Object.assign(r, row); return wait(r); };
+const mDel = (kind, id) => { const l = db.money[listOf[kind]]; const i = l.findIndex((x) => x.id === id); if (i >= 0) l.splice(i, 1); return wait(null); };
+const amt = (v, what = 'Amount') => { const n = Math.round(Number(String(v ?? '').replace(/,/g, '')) * 100) / 100; if (!(n > 0)) throw new Error(`${what} must be more than zero.`); return n; };
+const txRow = (f) => {
+  if (!f.accountId) throw new Error('Choose an account.');
+  if (f.kind === 'TRANSFER' && (!f.toAccountId || String(f.toAccountId) === String(f.accountId))) throw new Error('Choose a different account to move the money to.');
+  if ((f.kind === 'SAVE' || f.kind === 'UNSAVE') && !f.savingsId) throw new Error('Choose a savings goal.');
+  const cat = f.kind === 'INCOME' || f.kind === 'EXPENSE';
+  return { kind: f.kind, amount: amt(f.amount), date: f.date, accountId: Number(f.accountId), toAccountId: f.kind === 'TRANSFER' ? Number(f.toAccountId) : null,
+    savingsId: f.kind === 'SAVE' || f.kind === 'UNSAVE' ? Number(f.savingsId) : null, category: cat ? (String(f.category ?? '').trim() || 'Other') : null,
+    note: String(f.note ?? '').trim() || null };
+};
+const accRow = (f) => {
+  const name = String(f.name ?? '').trim();
+  if (!name) throw new Error('Give the account a name.');
+  if (db.money.accounts.some((a) => a.name.toLowerCase() === name.toLowerCase() && a.id !== f.id)) throw new Error('You already have an account with that name.');
+  return { name, kind: f.kind ?? 'CASH', opening: Number(f.opening) || 0, ...(f.archived === undefined ? {} : { archived: !!f.archived }) };
+};
+const savRow = (f) => ({ name: String(f.name ?? '').trim(), target: amt(f.target, 'Target'), targetDate: f.targetDate || null, goalId: f.goalId ? Number(f.goalId) : null, icon: f.icon || null });
+export const setCurrency = (code) => { db.money.currency = code; return ok(); };
+export const createAccount = (f) => mAdd('account', { ...accRow(f), archived: false });
+export const updateAccount = (id, f) => mSet('account', id, accRow({ ...f, id }));
+export const archiveAccount = (id, on) => mSet('account', id, { archived: on });
+export const deleteAccount = (id) => { db.money.tx = db.money.tx.filter((t) => t.accountId !== id && t.toAccountId !== id); return mDel('account', id); };
+export const createTx = (f) => mAdd('tx', txRow(f));
+export const updateTx = (id, f) => mSet('tx', id, txRow(f));
+export const deleteTx = (id) => mDel('tx', id);
+export const createSavings = (f) => mAdd('savings', { ...savRow(f), archived: false });
+export const updateSavings = (id, f) => mSet('savings', id, savRow(f));
+export const deleteSavings = (id) => { db.money.tx = db.money.tx.filter((t) => t.savingsId !== id); return mDel('savings', id); };
+export const saveBudget = (id, f) => {
+  const row = { category: String(f.category ?? '').trim(), limit: amt(f.limit, 'Monthly limit') };
+  if (db.money.budgets.some((b) => b.category.toLowerCase() === row.category.toLowerCase() && b.id !== id)) throw new Error('That category already has a budget.');
+  return id ? mSet('budget', id, row) : mAdd('budget', row);
+};
+export const deleteBudget = (id) => mDel('budget', id);

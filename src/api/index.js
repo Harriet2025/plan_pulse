@@ -268,7 +268,7 @@ export async function avatarUrl(user) {
 
 /** The signed-in user's profile, every goal (newest first), every day plan and every badge earned. */
 export async function snapshot() {
-  const [user, goals, dayPlans, categories, journal, reviews, events] = await Promise.all([
+  const [user, goals, dayPlans, categories, journal, reviews, events, money] = await Promise.all([
     rpc('my_profile'),
     all(() => supabase.from('goals').select(GOAL_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('day_plans').select(PLAN_COLUMNS).order('plan_date').order('start_time', { nullsFirst: false }).order('id')),
@@ -277,6 +277,8 @@ export async function snapshot() {
     all(() => supabase.from('reviews').select('id, goal_id, completion_percentage, reward_badge_tier, reviewed_at, goals(title)').neq('reward_badge_tier', 'NONE').order('id', { ascending: false })),
     // Calendar events (supabase/calendar_events.sql). If that part isn't set up yet, the rest still loads
     all(() => supabase.from('calendar_events').select(EVENT_COLUMNS).order('starts_on').order('id')).catch(() => []),
+    // Money (supabase/money.sql). Same: if it isn't set up, Money says so and everything else still works
+    getMoney().catch(() => EMPTY_MONEY),
   ]);
   if (!user) throw Object.assign(new Error('Please sign in to continue.'), { auth: true });
   return {
@@ -284,6 +286,7 @@ export async function snapshot() {
     goals: goals.map(fromGoal),
     dayPlans: dayPlans.map(fromDayPlan),
     events: events.map(fromEvent),
+    money,
     categories,   // built-in plus the user's own: [{ id, name, color, personal }]
     journal: journal.map(fromEntry),
     reviews: reviews.map((r) => ({
@@ -315,6 +318,142 @@ export async function updateEvent(id, fields) {
 }
 export async function deleteEvent(id) {
   await q(supabase.from('calendar_events').delete().eq('id', id));
+}
+
+// ---- Money (supabase/money.sql) ----------------------------------------
+// Amounts are typed in by hand. Nothing here ever talks to a bank or a mobile money provider.
+
+export const EMPTY_MONEY = { ready: false, currency: 'GHS', accounts: [], savings: [], tx: [], budgets: [] };
+const num = (v) => (v === null || v === undefined ? null : Number(v));
+const fromAccount = (a) => ({ id: a.id, name: a.name, kind: a.kind, opening: num(a.opening), archived: a.is_archived, createdAt: a.created_at });
+const fromSavings = (s) => ({
+  id: s.id, name: s.name, target: num(s.target), targetDate: s.target_date, goalId: s.goal_id, icon: s.icon, archived: s.is_archived, createdAt: s.created_at,
+});
+const fromTx = (t) => ({
+  id: t.id, kind: t.kind, amount: num(t.amount), date: t.occurred_on, accountId: t.account_id, toAccountId: t.to_account_id,
+  savingsId: t.savings_id, category: t.category, note: t.note, createdAt: t.created_at,
+});
+const fromBudget = (b) => ({ id: b.id, category: b.category, limit: num(b.monthly_limit) });
+const TX_COLUMNS = 'id, kind, amount, occurred_on, account_id, to_account_id, savings_id, category, note, created_at';
+
+/** Everything in Money for the signed-in person: { ready, currency, accounts, savings, tx, budgets }. */
+export async function getMoney() {
+  const [prefs, accounts, savings, tx, budgets] = await Promise.all([
+    q(supabase.from('money_prefs').select('currency').maybeSingle()),
+    all(() => supabase.from('money_accounts').select('*').order('created_at').order('id')),
+    all(() => supabase.from('money_savings').select('*').order('created_at').order('id')),
+    all(() => supabase.from('money_tx').select(TX_COLUMNS).order('occurred_on', { ascending: false }).order('id', { ascending: false })),
+    all(() => supabase.from('money_budgets').select('*').order('category')),
+  ]);
+  return {
+    ready: true, currency: prefs?.currency ?? 'GHS',
+    accounts: accounts.map(fromAccount), savings: savings.map(fromSavings), tx: tx.map(fromTx), budgets: budgets.map(fromBudget),
+  };
+}
+
+const cleanAmount = (v, what = 'Amount') => {
+  const n = Math.round(Number(String(v ?? '').replace(/,/g, '')) * 100) / 100;
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${what} must be more than zero.`);
+  if (n >= 1e12) throw new Error(`${what} is too large.`);
+  return n;
+};
+const nameOf = (v, max, what) => {
+  const t = String(v ?? '').trim();
+  if (!t) throw new Error(`Give the ${what} a name.`);
+  if (t.length > max) throw new Error(`Keep the ${what} name to ${max} characters.`);
+  return t;
+};
+const moneyErr = (e) => {
+  if (/uq_money_accounts_name/.test(e.message)) return new Error('You already have an account with that name.');
+  if (/uq_money_budgets_category/.test(e.message)) return new Error('That category already has a budget.');
+  return e;
+};
+const mq = async (query) => { try { return await q(query); } catch (e) { throw moneyErr(e); } };
+
+export async function setCurrency(code) {
+  const currency = String(code ?? '').toUpperCase();
+  if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Pick a currency from the list.');
+  await mq(supabase.from('money_prefs').upsert({ currency }, { onConflict: 'user_id' }));
+}
+
+const accountColumns = (f) => ({
+  name: nameOf(f.name, 40, 'account'), kind: f.kind ?? 'CASH',
+  opening: f.opening === '' || f.opening === undefined || f.opening === null ? 0 : Math.round(Number(f.opening) * 100) / 100,
+  ...(f.archived === undefined ? {} : { is_archived: !!f.archived }),
+});
+/** { name, kind, opening } */
+export async function createAccount(fields) {
+  const row = accountColumns(fields);
+  if (!Number.isFinite(row.opening)) throw new Error('Starting balance must be a number.');
+  return fromAccount(await mq(supabase.from('money_accounts').insert(row).select('*').single()));
+}
+export async function updateAccount(id, fields) {
+  const row = accountColumns(fields);
+  if (!Number.isFinite(row.opening)) throw new Error('Starting balance must be a number.');
+  return fromAccount(await mq(supabase.from('money_accounts').update(row).eq('id', id).select('*').single()));
+}
+export async function archiveAccount(id, archived) {
+  await mq(supabase.from('money_accounts').update({ is_archived: archived }).eq('id', id));
+}
+/** Deletes the account and every transaction in or out of it. */
+export async function deleteAccount(id) {
+  await mq(supabase.from('money_accounts').delete().eq('id', id));
+}
+
+const txColumns = (f) => {
+  const kind = f.kind;
+  if (!['INCOME', 'EXPENSE', 'TRANSFER', 'SAVE', 'UNSAVE'].includes(kind)) throw new Error('Choose what kind of entry this is.');
+  if (!f.accountId) throw new Error('Choose an account.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date ?? '')) throw new Error('Choose a date.');
+  if (kind === 'TRANSFER' && (!f.toAccountId || String(f.toAccountId) === String(f.accountId))) throw new Error('Choose a different account to move the money to.');
+  if ((kind === 'SAVE' || kind === 'UNSAVE') && !f.savingsId) throw new Error('Choose a savings goal.');
+  const note = String(f.note ?? '').trim();
+  if (note.length > 200) throw new Error('Keep the note to 200 characters.');
+  const category = kind === 'INCOME' || kind === 'EXPENSE' ? String(f.category ?? '').trim() || 'Other' : null;
+  if (category && category.length > 40) throw new Error('Keep the category to 40 characters.');
+  return {
+    kind, amount: cleanAmount(f.amount), occurred_on: f.date, account_id: Number(f.accountId),
+    to_account_id: kind === 'TRANSFER' ? Number(f.toAccountId) : null,
+    savings_id: kind === 'SAVE' || kind === 'UNSAVE' ? Number(f.savingsId) : null,
+    category, note: note || null,
+  };
+};
+/** { kind, amount, date, accountId, toAccountId, savingsId, category, note } */
+export async function createTx(fields) {
+  return fromTx(await mq(supabase.from('money_tx').insert(txColumns(fields)).select(TX_COLUMNS).single()));
+}
+export async function updateTx(id, fields) {
+  return fromTx(await mq(supabase.from('money_tx').update(txColumns(fields)).eq('id', id).select(TX_COLUMNS).single()));
+}
+export async function deleteTx(id) {
+  await mq(supabase.from('money_tx').delete().eq('id', id));
+}
+
+const savingsColumns = (f) => ({
+  name: nameOf(f.name, 80, 'savings goal'), target: cleanAmount(f.target, 'Target'), target_date: f.targetDate || null,
+  goal_id: f.goalId ? Number(f.goalId) : null, icon: f.icon || null,
+  ...(f.archived === undefined ? {} : { is_archived: !!f.archived }),
+});
+/** { name, target, targetDate, goalId, icon } */
+export async function createSavings(fields) {
+  return fromSavings(await mq(supabase.from('money_savings').insert(savingsColumns(fields)).select('*').single()));
+}
+export async function updateSavings(id, fields) {
+  return fromSavings(await mq(supabase.from('money_savings').update(savingsColumns(fields)).eq('id', id).select('*').single()));
+}
+/** Deletes the savings goal and its "put in" and "take out" entries, so the money shows back in the accounts. */
+export async function deleteSavings(id) {
+  await mq(supabase.from('money_savings').delete().eq('id', id));
+}
+
+/** { category, limit } */
+export async function saveBudget(id, fields) {
+  const row = { category: nameOf(fields.category, 40, 'category'), monthly_limit: cleanAmount(fields.limit, 'Monthly limit') };
+  const query = id ? supabase.from('money_budgets').update(row).eq('id', id) : supabase.from('money_budgets').insert(row);
+  return fromBudget(await mq(query.select('*').single()));
+}
+export async function deleteBudget(id) {
+  await mq(supabase.from('money_budgets').delete().eq('id', id));
 }
 
 // ---- Goals -------------------------------------------------------------

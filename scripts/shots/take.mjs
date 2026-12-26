@@ -232,6 +232,19 @@ if (want('projects-tasks')) {
   await save('projects-tasks', MAIN);
 }
 
+// Money: the month at a glance (accounts, totals, where it went, budgets); and the savings goals
+if (want('money')) {
+  await open(); await click('/^Money$/'); await sleep(900);
+  await js(`document.activeElement?.blur()`);
+  await save('money', MAIN);
+}
+if (want('money-savings')) {
+  await open(); await click('/^Money$/'); await sleep(900);
+  await click('/^Savings$/'); await sleep(700);
+  await js(`document.activeElement?.blur()`);
+  await save('money-savings', MAIN);
+}
+
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,
 // which is saved on its own and laid over it
 await size(390, 844, true);
