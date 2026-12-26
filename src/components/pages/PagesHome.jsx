@@ -3,7 +3,7 @@ import { ArrowRight, FileText, GripVertical, Keyboard, MousePointerClick, Plus, 
 import { favourites, pageTitle, recentPages } from '../../lib/pages';
 import { PAGE_TEMPLATES } from '../../lib/pageTemplates';
 import { cn, fmtWhen } from '../../lib/utils';
-import { cardShadow } from '../ui';
+import { InfoTip, cardShadow } from '../ui';
 
 // What Pages shows when no page is open: what Pages is for, a quick way to find a page, ready-made starting
 // points, your favourites and recent pages, and how to get the most out of the editor.
@@ -40,11 +40,10 @@ export default function PagesHome({ list, busy, onCreate, onOpen, onQuickFind })
       <section className="relative overflow-hidden rounded-3xl bg-deep px-5 py-6 text-white md:px-8 md:py-7" style={cardShadow}>
         <span className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full bg-rust/35 blur-3xl" aria-hidden="true" />
         <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/60">Your workspace</p>
-        <h2 className="mt-1 font-display text-2xl font-extrabold tracking-tight md:text-[1.7rem]">{first ? 'Write your first page' : 'Pages'}</h2>
-        <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-white/75">
-          A page is a document for anything: lecture notes, a project plan, a business idea, meeting notes. Put pages inside
-          pages to keep a subject together, star the ones you use most, and find any of them in a second.
-        </p>
+        <h2 className="mt-1 flex items-center gap-1.5 font-display text-2xl font-extrabold tracking-tight md:text-[1.7rem]">
+          {first ? 'Write your first page' : 'Pages'}
+          <InfoTip tone="light" label="What are pages?" text="Pages are your notebook: lecture notes, sermon notes, a business plan, meeting notes. Put a page inside another to keep a subject together." />
+        </h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={() => onCreate(null)} disabled={busy}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-extrabold text-deep hover:bg-white/90 disabled:opacity-60">

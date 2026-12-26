@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Clock, Plus, Repeat, Sparkles, Timer } from 'lucide-react';
+import { CalendarDays, Clock, Plus, Repeat, Timer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { parsePlan } from '../lib/quickadd';
 import { addDays, cn, fmtMinutes, fmtSpan, localDate, parseDay, repeatText, shortDay } from '../lib/utils';
@@ -52,7 +52,7 @@ export default function QuickAdd({ dayKey = null, className }) {
   return (
     <form onSubmit={submit} className={cn('rounded-2xl border border-oat bg-ivory p-2.5', className)} aria-label="Quick add a plan">
       <div className="flex items-center gap-2">
-        <Sparkles className="ml-1 h-4 w-4 shrink-0 text-rust" aria-hidden="true" />
+        <Plus className="ml-1 h-4 w-4 shrink-0 text-rust" aria-hidden="true" />
         <label htmlFor={`quickAdd-${dayKey ?? 'today'}`} className="sr-only">Quick add a plan, in plain words</label>
         <input id={`quickAdd-${dayKey ?? 'today'}`} className="min-w-0 flex-1 bg-transparent py-1.5 text-[16px] text-charcoal outline-none placeholder:text-muted md:text-sm"
           placeholder="Quick add: gym tomorrow 6-7am" maxLength={300} autoComplete="off" enterKeyHint="done"

@@ -83,7 +83,7 @@ function MoneyStart() {
       <section className="relative overflow-hidden rounded-3xl p-5 text-white md:p-6" style={heroStyle} aria-label="Money">
         <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-white/70">Money</p>
         <h2 className="mt-1 font-display text-2xl font-extrabold">Know where your money goes</h2>
-        <p className="mt-1 max-w-lg text-sm text-white/80">Log what comes in and goes out, set a limit for the things you overspend on, and save towards your goals.</p>
+
       </section>
       <form onSubmit={start} className={card} style={cardShadow} aria-labelledby="moneyStartH">
         <h3 id="moneyStartH" className="text-base font-extrabold text-charcoal">Where do you keep your money?</h3>

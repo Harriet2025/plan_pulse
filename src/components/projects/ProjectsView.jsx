@@ -4,7 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { COLUMNS, TASK_PRIORITIES, columnOf, dayText, dueText, milestonesOf, myTasks, projectStats, projectsOf, sortTasks, taskTree } from '../../lib/projects';
 import { POINTS } from '../../lib/rewards';
 import { cn, localDate } from '../../lib/utils';
-import { Bar, TwoTapButton, cardShadow, heroStyle } from '../ui';
+import { Bar, InfoTip, TwoTapButton, cardShadow, heroStyle } from '../ui';
 import ProjectForm from './ProjectForm';
 import TaskSheet from './TaskSheet';
 
@@ -54,12 +54,13 @@ function ProjectsHome() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-white/70">Projects</p>
-            <h2 className="mt-1 font-display text-2xl font-extrabold">
+            <h2 className="mt-1 flex items-center gap-1.5 font-display text-2xl font-extrabold">
               {!all.length ? 'Big things, one task at a time' : `${active.length} active project${active.length === 1 ? '' : 's'}`}
+              <InfoTip tone="light" label="What are projects?" text="A project is a big piece of work with many tasks, like a final-year project or planning an event. Add tasks, move them from To do to Done, and their deadlines show on your calendar." />
             </h2>
             <p className="mt-1 max-w-lg text-sm text-white/80">
               {!all.length
-                ? 'Break a big piece of work into tasks and milestones, move them across a board, and see the deadlines on your calendar.'
+                ? 'Start one below, or from an idea.'
                 : dueSoon ? `${dueSoon} task${dueSoon === 1 ? '' : 's'} due by Sunday${mine.late.length ? `, ${mine.late.length} late` : ''}. Each finished task earns ${POINTS.step} points.`
                   : `Nothing due this week. Each finished task earns ${POINTS.step} points.`}
             </p>

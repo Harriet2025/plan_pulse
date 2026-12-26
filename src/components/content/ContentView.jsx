@@ -6,7 +6,7 @@ import {
 } from '../../lib/content';
 import { monthWeeks } from '../../lib/calendar';
 import { cn, localDate } from '../../lib/utils';
-import { cardShadow, heroStyle } from '../ui';
+import { InfoTip, cardShadow, heroStyle } from '../ui';
 import ContentSheet from './ContentSheet';
 
 // The content planner (supabase/content.sql): ideas, scripts and posts moving from an idea to posted, on a board and
@@ -69,12 +69,13 @@ export default function ContentView() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-white/70">Content</p>
-            <h2 className="mt-1 font-display text-2xl font-extrabold">
+            <h2 className="mt-1 flex items-center gap-1.5 font-display text-2xl font-extrabold">
               {!content.length ? 'Plan what you post' : soon.length ? `${soon.length} to post this week` : 'Nothing planned this week'}
+              <InfoTip tone="light" label="What is the content planner?" text="Plan posts from idea to posted: write the script and caption, give each post a day, and note how it did." />
             </h2>
             <p className="mt-1 max-w-xl text-sm text-white/80">
               {!content.length
-                ? 'Catch ideas before they go, write the script and caption, put each post on a day, and see what worked.'
+                ? 'Start with an idea below.'
                 : [`${ideas} idea${ideas === 1 ? '' : 's'} waiting`, `${ready} ready to post`, late.length ? `${late.length} past its day` : null].filter(Boolean).join(' · ') + '.'}
             </p>
           </div>

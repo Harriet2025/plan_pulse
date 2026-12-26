@@ -1,5 +1,9 @@
 # Your own databases
 
+> **Taken out of the app on 2026-12-26** at the owner's request: it was hard to understand next to Pages and
+> Projects. The menu item, Dashboard card, landing section and screens were removed. The tables in Supabase
+> (`supabase/databases.sql`) were kept, so nothing is lost. The screens are in commit 54fa722 if it comes back.
+
 Module 7, the last in the build order. **Databases** are tables people design themselves, for anything Daylo has no
 section for: a reading list, catering clients, job applications, stock, recipes, courses. Each database has the
 columns (properties) you choose and can be shown as a table or a board. Only the owner can see them; partners can't.

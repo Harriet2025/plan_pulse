@@ -207,14 +207,15 @@ function DayTimeline({ dayKey, items, onAddAt, onEdit }) {
 
   const isToday = dayKey === localDate(now);
   const nowMin = nowMinutes(now);
-  const first = Math.min(7, ...blocks.map((b) => Math.floor(b.from / 60)));
-  const last = Math.max(21, ...blocks.map((b) => Math.ceil(b.to / 60)));
+  // The whole day, midnight to midnight: early plans (a 4 am prayer, a 5 am run) need a place to go too
+  const first = 0;
+  const last = 24;
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
 
   // Open near now (or the first block), not at the top of the day
   useEffect(() => {
     if (!scroller.current) return;
-    const target = isToday ? nowMin : blocks[0]?.from ?? 9 * 60;
+    const target = isToday ? nowMin : blocks[0]?.from ?? 6 * 60;
     scroller.current.scrollTop = Math.max(0, (target / 60 - first - 1) * HOUR);
   }, [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -224,7 +225,7 @@ function DayTimeline({ dayKey, items, onAddAt, onEdit }) {
         {hours.map((h, i) => (
           <button key={h} type="button" onClick={() => onAddAt(h * 60)} aria-label={`Add a plan at ${clockLabel(h * 60)}`}
             className="group absolute inset-x-0 flex border-t border-oat/80 text-left first:border-t-0 hover:bg-oat/30" style={{ top: i * HOUR, height: HOUR }}>
-            <span className="w-16 shrink-0 -translate-y-2 pl-2 text-[11px] font-semibold tabular-nums text-muted">{i === 0 ? '' : clockLabel(h * 60)}</span>
+            <span className={cn('w-16 shrink-0 pl-2 text-[11px] font-semibold tabular-nums text-muted', i === 0 ? 'pt-1' : '-translate-y-2')}>{clockLabel(h * 60)}</span>
             <span className="mt-3 hidden items-center gap-1 text-[11px] font-bold text-rust-dark group-hover:flex group-focus-visible:flex"><Plus className="h-3 w-3" aria-hidden="true" />Add a plan</span>
           </button>
         ))}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, FileText, Flame, FolderKanban, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy, Wallet, Clapperboard, Database } from 'lucide-react';
+import { AlarmClock, CalendarDays, ChartColumn, CircleCheck, ClipboardList, FileText, Flame, FolderKanban, Handshake, House, Info, NotebookPen, PartyPopper, Settings, Star, Tags, Target, Trophy, Wallet, Clapperboard } from 'lucide-react';
 import { avatarUrl } from '../api';
 import { APP_NAME } from '../lib/brand';
 import { RING } from '../lib/constants';
@@ -12,7 +12,7 @@ const EMOJI_FILES = { '🥉': 'bronze', '🥈': 'silver', '🥇': 'gold', '🏆'
 // selected), so the menu reads as one calm list rather than a row of colours.
 const SECTIONS = {
   active: House, planner: ClipboardList, partners: Handshake, journal: NotebookPen, calendar: CalendarDays,
-  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText, habits: Flame, projects: FolderKanban, money: Wallet, content: Clapperboard, databases: Database,
+  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText, habits: Flame, projects: FolderKanban, money: Wallet, content: Clapperboard,
 };
 /** A section's icon. `tile` draws it on a light square (page headers); otherwise it is bare (menus). */
 export function SectionIcon({ id, className = 'h-5 w-5', iconClassName = 'h-[18px] w-[18px]', tile = false }) {
@@ -107,7 +107,8 @@ const spring = { type: 'spring', stiffness: 90, damping: 14 };
  * A small ⓘ that shows an explanation in a bubble when tapped (tap again, tap elsewhere or Escape to close).
  * For the things worth explaining; obvious things get no text at all.
  */
-export function InfoTip({ text, label = 'More about this', align = 'left', className }) {
+/** An ⓘ button that shows a short explanation. tone="light" for use on a dark header. */
+export function InfoTip({ text, label = 'More about this', align = 'left', className, tone }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -121,7 +122,7 @@ export function InfoTip({ text, label = 'More about this', align = 'left', class
   return (
     <span ref={ref} className={cn('relative inline-flex align-middle', className)}>
       <button type="button" onClick={(e) => { e.stopPropagation(); e.preventDefault(); setOpen((o) => !o); }} aria-expanded={open} aria-label={label}
-        className={cn('grid h-6 w-6 place-items-center rounded-full transition-colors', open ? 'bg-oat text-charcoal' : 'text-muted hover:bg-oat/70 hover:text-charcoal')}>
+        className={cn('grid h-6 w-6 place-items-center rounded-full transition-colors', tone === 'light' ? (open ? 'bg-white/25 text-white' : 'text-white/80 hover:bg-white/15 hover:text-white') : open ? 'bg-oat text-charcoal' : 'text-muted hover:bg-oat/70 hover:text-charcoal')}>
         <Info className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
       {open && (

@@ -12,7 +12,7 @@ export const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏', '🔥'];
 export const chatMediaUrl = (m) => m.url;
 
 export const getCurrentUser = () => wait(db.user);
-export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, content: db.content, dbs: dbList(), categories: db.categories, journal: db.journal, reviews: db.reviews });
+export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, content: db.content, categories: db.categories, journal: db.journal, reviews: db.reviews });
 export const updateProfile = () => wait(db.user);
 export const avatarUrl = async (u) => db.avatars[u?.id] ?? null;
 export const getPartners = () => wait(db.partners);
@@ -258,26 +258,3 @@ export const createContent = (f) => { const r = { id: ++contentSeq, stage: 'IDEA
 export const updateContent = (id, f) => { const i = db.content.findIndex((x) => x.id === id); db.content[i] = contentRow(f, db.content[i]); return wait(db.content[i]); };
 export const deleteContent = (id) => { const i = db.content.findIndex((x) => x.id === id); if (i >= 0) db.content.splice(i, 1); return wait(null); };
 
-// Your own databases, in memory. ?dbs=new starts with none (a first visit).
-if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('dbs') === 'new') db.databases = { dbs: [], rows: [] };
-let dbSeq = 50; let rowSeq = 9900;
-const dbList = () => db.databases.dbs.map((d) => ({ ...d, rowCount: db.databases.rows.filter((r) => r.dbId === d.id).length }));
-const isoNow = () => new Date().toISOString();
-export const getDbs = () => wait(dbList());
-export const createDb = (f) => {
-  if (!String(f.name ?? '').trim()) throw new Error('Give the database a name.');
-  const d = { id: ++dbSeq, name: f.name.trim(), icon: f.icon ?? null, description: f.description ?? '', properties: f.properties ?? [], views: f.views ?? {}, position: dbSeq, createdAt: isoNow(), updatedAt: isoNow() };
-  db.databases.dbs.push(d); return wait({ ...d, rowCount: 0 });
-};
-export const updateDb = (id, f) => { const d = db.databases.dbs.find((x) => x.id === id); Object.assign(d, f, { updatedAt: isoNow() }); return wait(d); };
-export const deleteDb = (id) => { db.databases.dbs = db.databases.dbs.filter((x) => x.id !== id); db.databases.rows = db.databases.rows.filter((r) => r.dbId !== id); return wait(null); };
-export const getDbRows = (dbId) => wait(db.databases.rows.filter((r) => r.dbId === dbId));
-const newRow = (dbId, f) => ({ id: ++rowSeq, dbId, title: String(f.title ?? '').trim(), cells: f.cells ?? {}, notes: f.notes ?? '', position: f.position ?? rowSeq, createdAt: isoNow(), updatedAt: isoNow() });
-export const createDbRow = (dbId, f) => { const r = newRow(dbId, f); db.databases.rows.push(r); return wait(r); };
-export const createDbRows = (dbId, list) => { list.forEach((f, i) => db.databases.rows.push(newRow(dbId, { position: i, ...f }))); return wait(null); };
-export const updateDbRow = (id, f) => {
-  const r = db.databases.rows.find((x) => x.id === id);
-  for (const k of ['title', 'cells', 'notes', 'position']) if (k in f) r[k] = k === 'title' ? String(f.title ?? '').trim() : f[k];
-  r.updatedAt = isoNow(); return wait(r);
-};
-export const deleteDbRow = (id) => { db.databases.rows = db.databases.rows.filter((x) => x.id !== id); return wait(null); };

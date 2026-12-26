@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookHeart, NotebookPen, Pencil, Sparkles, Trash2 } from 'lucide-react';
+import { BookHeart, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { horizonOf } from '../lib/constants';
 import { cn, localDate, parseDay, periodLabel } from '../lib/utils';
@@ -125,7 +125,7 @@ export function PeriodReflection({ horizon, periodStartKey, label }) {
     return (
       <div className="rounded-2xl border border-oat bg-soft p-4">
         <div className="flex items-start justify-between gap-2">
-          <p className="flex items-center gap-2 text-sm font-extrabold text-charcoal"><Sparkles className="h-4 w-4 text-rust-dark" aria-hidden="true" />Your reflection on {label}{m && <span title={m.label}>{m.emoji}</span>}</p>
+          <p className="flex items-center gap-2 text-sm font-extrabold text-charcoal"><NotebookPen className="h-4 w-4 text-rust-dark" aria-hidden="true" />Your reflection on {label}{m && <span title={m.label}>{m.emoji}</span>}</p>
           <div className="flex shrink-0 gap-1">
             <button type="button" onClick={() => setEditing(true)} aria-label="Edit the reflection" className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-oat/60 hover:text-charcoal"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
             <TwoTapButton onConfirm={() => deleteJournal(entry.id)} icon={Trash2} label="Delete the reflection" confirmText="Delete?" className="rounded-lg px-2 text-xs font-bold text-muted hover:bg-danger/10 hover:text-danger" />
@@ -172,7 +172,7 @@ export function EntryCard({ entry }) {
   if (editing && entry.kind === 'NOTE') return <article className="rounded-2xl border border-rust/40 bg-soft p-4"><NoteEditor entry={entry} onDone={() => setEditing(false)} /></article>;
 
   const tag = entry.kind === 'GOAL' ? { icon: BookHeart, text: 'Goal reflection', cls: 'bg-success/10 text-success' }
-    : entry.kind === 'REVIEW' ? { icon: Sparkles, text: `${horizonOf(entry.period).label} reflection · ${periodLabel(entry.period, parseDay(entry.period_key))}`, cls: 'bg-rust/10 text-rust-dark' }
+    : entry.kind === 'REVIEW' ? { icon: BookHeart, text: `${horizonOf(entry.period).label} reflection · ${periodLabel(entry.period, parseDay(entry.period_key))}`, cls: 'bg-rust/10 text-rust-dark' }
     : { icon: NotebookPen, text: 'Note', cls: 'bg-oat text-charcoal' };
   return (
     <article className="rounded-2xl border border-oat bg-soft p-4">

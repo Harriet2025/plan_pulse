@@ -268,7 +268,7 @@ export async function avatarUrl(user) {
 
 /** The signed-in user's profile, every goal (newest first), every day plan and every badge earned. */
 export async function snapshot() {
-  const [user, goals, dayPlans, categories, journal, reviews, events, money, content, dbs] = await Promise.all([
+  const [user, goals, dayPlans, categories, journal, reviews, events, money, content] = await Promise.all([
     rpc('my_profile'),
     all(() => supabase.from('goals').select(GOAL_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('day_plans').select(PLAN_COLUMNS).order('plan_date').order('start_time', { nullsFirst: false }).order('id')),
@@ -281,8 +281,6 @@ export async function snapshot() {
     getMoney().catch(() => EMPTY_MONEY),
     // The content planner (supabase/content.sql). null when it isn't set up
     all(() => supabase.from('content_items').select(CONTENT_COLUMNS).order('publish_on', { nullsFirst: false }).order('id')).catch(() => null),
-    // Your own databases (supabase/databases.sql), without their rows. null when it isn't set up
-    getDbs().catch(() => null),
   ]);
   if (!user) throw Object.assign(new Error('Please sign in to continue.'), { auth: true });
   return {
@@ -292,7 +290,6 @@ export async function snapshot() {
     events: events.map(fromEvent),
     money,
     content: content ? content.map(fromContent) : null,
-    dbs,
     categories,   // built-in plus the user's own: [{ id, name, color, personal }]
     journal: journal.map(fromEntry),
     reviews: reviews.map((r) => ({
@@ -514,79 +511,6 @@ export async function updateContent(id, fields) {
 }
 export async function deleteContent(id) {
   await q(supabase.from('content_items').delete().eq('id', id));
-}
-
-// ---- Your own databases (supabase/databases.sql) ------------------------
-
-const DB_COLUMNS = 'id, name, icon, description, properties, views, position, created_at, updated_at';
-const ROW_COLUMNS = 'id, db_id, title, cells, notes, position, created_at, updated_at';
-const fromDb = (d) => ({
-  id: d.id, name: d.name, icon: d.icon, description: d.description ?? '', properties: Array.isArray(d.properties) ? d.properties : [],
-  views: d.views && typeof d.views === 'object' ? d.views : {}, position: d.position, rowCount: d.user_db_rows?.[0]?.count ?? 0,
-  createdAt: d.created_at, updatedAt: d.updated_at,
-});
-const fromRow = (r) => ({
-  id: r.id, dbId: r.db_id, title: r.title ?? '', cells: r.cells && typeof r.cells === 'object' ? r.cells : {}, notes: r.notes ?? '',
-  position: r.position, createdAt: r.created_at, updatedAt: r.updated_at,
-});
-/** Only the fields given are written: { name, icon, description, properties, views, position } */
-const dbColumns = (f) => {
-  const row = {};
-  const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
-  if (has('name')) {
-    const n = String(f.name ?? '').trim();
-    if (!n) throw new Error('Give the database a name.');
-    if (n.length > 80) throw new Error('Keep the name to 80 characters.');
-    row.name = n;
-  }
-  if (has('icon')) row.icon = f.icon || null;
-  if (has('description')) row.description = String(f.description ?? '').trim().slice(0, 500) || null;
-  if (has('properties')) {
-    if (!Array.isArray(f.properties) || f.properties.length > 30) throw new Error('A database can have up to 30 properties.');
-    row.properties = f.properties;
-  }
-  if (has('views')) row.views = f.views ?? {};
-  if (has('position')) row.position = f.position;
-  return row;
-};
-const rowColumns = (f) => {
-  const row = {};
-  const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
-  if (has('title')) row.title = String(f.title ?? '').trim().slice(0, 200);
-  if (has('cells')) row.cells = f.cells ?? {};
-  if (has('notes')) row.notes = f.notes ? String(f.notes).slice(0, 20000) : null;
-  if (has('position')) row.position = f.position;
-  return row;
-};
-export async function getDbs() {
-  return (await q(supabase.from('user_dbs').select(`${DB_COLUMNS}, user_db_rows(count)`).order('position').order('id'))).map(fromDb);
-}
-export async function createDb(fields) {
-  return fromDb(await q(supabase.from('user_dbs').insert(dbColumns({ name: '', ...fields })).select(DB_COLUMNS).single()));
-}
-export async function updateDb(id, fields) {
-  return fromDb(await q(supabase.from('user_dbs').update(dbColumns(fields)).eq('id', id).select(DB_COLUMNS).single()));
-}
-export async function deleteDb(id) {
-  await q(supabase.from('user_dbs').delete().eq('id', id));
-}
-export async function getDbRows(dbId) {
-  return (await all(() => supabase.from('user_db_rows').select(ROW_COLUMNS).eq('db_id', dbId).order('position').order('id'))).map(fromRow);
-}
-export async function createDbRow(dbId, fields) {
-  return fromRow(await q(supabase.from('user_db_rows').insert({ db_id: dbId, ...rowColumns(fields) }).select(ROW_COLUMNS).single()));
-}
-/** Many rows at once (a spreadsheet brought in), 500 at a time. */
-export async function createDbRows(dbId, list) {
-  for (let i = 0; i < list.length; i += 500) {
-    await q(supabase.from('user_db_rows').insert(list.slice(i, i + 500).map((f, j) => ({ db_id: dbId, position: i + j, ...rowColumns(f) }))));
-  }
-}
-export async function updateDbRow(id, fields) {
-  return fromRow(await q(supabase.from('user_db_rows').update(rowColumns(fields)).eq('id', id).select(ROW_COLUMNS).single()));
-}
-export async function deleteDbRow(id) {
-  await q(supabase.from('user_db_rows').delete().eq('id', id));
 }
 
 // ---- Goals -------------------------------------------------------------

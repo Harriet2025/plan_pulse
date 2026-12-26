@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Check, Crown, Eye, Film, Flame, Hand, Handshake, ImagePlus, Lock, MessageCircle, Paintbrush, Pencil, Send, Smile, Sparkles, Sun, Target, Trophy, Upload, UserMinus, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, Check, Crown, Eye, Film, Flame, Hand, Handshake, ImagePlus, Lock, MessageCircle, Paintbrush, Pencil, Send, Smile, Sun, Target, Trophy, Upload, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import * as api from '../api';
 import { useApp } from '../context/AppContext';
 import { catIcon, horizonOf } from '../lib/constants';
@@ -396,7 +396,7 @@ function Chat({ entry, onStreak }) {
                     {m.kind === 'CHEER'
                       ? <><span className="text-base leading-none">{m.body}</span>{mine ? `You cheered ${name}` : `${name} cheered you`}{m.goal_title ? ` on “${m.goal_title}”` : ''}</>
                       : m.kind === 'TEAM'
-                        ? <><Sparkles className="h-3.5 w-3.5 shrink-0 text-rust-dark" aria-hidden="true" /><span className="min-w-0">{mine ? 'You' : name} {m.body}</span></>
+                        ? <><Trophy className="h-3.5 w-3.5 shrink-0 text-rust-dark" aria-hidden="true" /><span className="min-w-0">{mine ? 'You' : name} {m.body}</span></>
                         : <><Hand className="h-3.5 w-3.5" aria-hidden="true" />{mine ? `You nudged ${name}` : `${name} nudged you: time to plan your day`}</>}
                     <span className="text-muted">· {time}</span>
                   </span>

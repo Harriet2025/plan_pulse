@@ -148,9 +148,9 @@ The **Calendar** shows your **events**, day plans, habits and goal deadlines tog
 
 The **content planner** (`supabase/content.sql`, part 16) takes posts, videos and articles from an idea to posted: a **Board** (Ideas, Writing, Making, Ready, Posted), a month **Calendar**, and **Results** (views and engagement typed in from each app, best posts, posts per week, by platform and theme). Each item keeps its script (with a read-aloud timer), caption (checked against the platform's limits), hashtags and notes, and can be repurposed for another platform. Planned posts also show on the Daylo Calendar. Daylo never connects to social accounts. Details in `docs/content.md`.
 
-## Your own databases
+## Your own databases (taken out)
 
-**Databases** (`supabase/databases.sql`, part 17) are tables you design yourself, for anything Daylo has no section for: choose the columns (text, number, choice, tags, date, tick box, link, rating), edit right in the table or drag cards on a board, search, filter and sort, see totals, and download a CSV. Start from a template (reading list, job applications, clients, recipes, courses, inventory) or bring in a spreadsheet. Details in `docs/databases.md`.
+Databases were built (commit 54fa722) and then taken out of the app on 2026-12-26: people found them hard to understand. The tables (`supabase/databases.sql`, part 17) are still in Supabase, so nothing saved is lost; the screens can be brought back from git history. See `docs/databases.md`.
 
 ## Catch up, rest days and streak freezes
 

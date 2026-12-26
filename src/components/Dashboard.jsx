@@ -17,7 +17,6 @@ import UpcomingCard from './calendar/UpcomingCard';
 import ProjectsCard from './projects/ProjectsCard';
 import MoneyCard from './money/MoneyCard';
 import ContentCard from './content/ContentCard';
-import DatabasesCard from './databases/DatabasesCard';
 import WhatsNew from './WhatsNew';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
@@ -119,12 +118,15 @@ function HeroRewards() {
 }
 
 function Hero() {
-  const { user, activeGoals, setView, openGoalModal, openNext, rewards, dayPlans, horizonFilter, setHorizonFilter, now, sharedGoals } = useApp();
+  const { user, goals, activeGoals, setView, openGoalModal, openNext, rewards, dayPlans, horizonFilter, setHorizonFilter, now, sharedGoals } = useApp();
   // The ring: this week / month / year so far (follows the period chosen under Your goals). It counts the steps of
   // that period's goals and the day plans from the start of the period up to today.
   const period = HORIZONS.find((h) => h.id === horizonFilter) ?? HORIZONS[0];
   // Projects have their own card and progress, so the ring and the sentence are about goals only
-  const own = activeGoals.filter((g) => g.timeframe === period.id && g.kind !== 'project');
+  // Goals finished during this period still count (their steps are done), or finishing a goal would lower the ring
+  const since = periodStart(period.id, now);
+  const finishedNow = (g) => g.status === 'COMPLETED' && g.completed_at && new Date(g.completed_at) >= since;
+  const own = goals.filter((g) => g.timeframe === period.id && g.kind !== 'project' && (activeGoals.includes(g) || finishedNow(g)));
   const sharedNow = sharedGoals.filter((g) => g.timeframe === period.id);
   const ownSteps = taskTotals(own);
   // Steps of this period's goals: yours, and your part of the ones shared with a partner
@@ -138,7 +140,7 @@ function Hero() {
     ? `${period.this}: ${doneAll} of ${totalAll} steps done in your ${word0} goals (shared ones too). Only ${word0} goals count here.`
     : `No ${word0} goals yet, so nothing to count. Only ${word0} goals count here.`;
   const first = callName(user);   // their nickname, if they set one
-  const dated = own.filter((g) => g.due_date).sort((a, b) => daysUntil(a.due_date) - daysUntil(b.due_date));
+  const dated = own.filter((g) => g.due_date && g.status !== 'COMPLETED').sort((a, b) => daysUntil(a.due_date) - daysUntil(b.due_date));
   const n = own.length + sharedNow.length;
   const word = period.label.toLowerCase();
   const sub = !activeGoals.length && !sharedGoals.length ? 'Set a goal for this week, month or year, and list the plans that will get you there.'
@@ -446,7 +448,6 @@ function RightRail() {
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
       <div className="max-md:order-1 md:contents"><MoneyCard /></div>
       <div className="max-md:order-1 md:contents"><ContentCard /></div>
-      <div className="max-md:order-1 md:contents"><DatabasesCard /></div>
       <div className="max-md:order-1 md:contents"><FocusCard /></div>
       <div className="max-md:order-2 md:contents"><WeekStrip /></div>
       <section className="hidden rounded-3xl border border-oat bg-soft p-5 xl:block" style={cardShadow} aria-labelledby="railH">

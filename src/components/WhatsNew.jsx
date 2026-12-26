@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Megaphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { cardShadow } from './ui';
 
 // A one-time banner near the top of the Dashboard when Daylo gains something new. Newest first; each one shows until
 // you try it or dismiss it, then the next unseen one (if any) takes its place.
 const NEWS = [
-  { key: 'auragoal.seen.databases', title: 'New: your own databases', view: 'databases',
-    text: 'Make a table for anything: books, clients, job applications, stock. Pick the columns, switch to a board, filter, sort, or bring in a spreadsheet.' },
   { key: 'auragoal.seen.content', title: 'New: Content planner', view: 'content',
     text: 'Jot down post ideas, write scripts and captions, plan each post on a day, and see what did best. Posts show on your calendar too.' },
   { key: 'auragoal.seen.money', title: 'New: Money', view: 'money',
@@ -33,7 +31,7 @@ export default function WhatsNew() {
   const done = () => { mark(item.key); bump((n) => n + 1); };
   return (
     <motion.section key={item.key} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap items-center gap-3 rounded-3xl border border-rust/25 bg-soft p-4" style={cardShadow} aria-label={item.title}>
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rust text-white"><Sparkles className="h-5 w-5" aria-hidden="true" /></span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rust text-white"><Megaphone className="h-5 w-5" aria-hidden="true" /></span>
       <p className="min-w-0 flex-1 basis-[calc(100%-3.25rem)] text-sm font-semibold text-charcoal sm:basis-0">{item.title} <span className="font-normal text-muted">· {item.text}</span></p>
       <button type="button" onClick={() => { done(); setView(item.view); }} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rust px-4 py-2 text-sm font-extrabold text-white hover:bg-rust-strong sm:flex-none">Try it<ArrowRight className="h-4 w-4" aria-hidden="true" /></button>
       <button type="button" onClick={done} className="rounded-xl px-3 py-2 text-xs font-bold text-muted hover:bg-oat/60 hover:text-charcoal">Got it</button>

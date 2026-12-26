@@ -831,42 +831,6 @@ function ContentSection() {
   );
 }
 
-// ---- Your own databases ----------------------------------------------------------------------------------------------
-
-const DB_POINTS = [
-  ['Columns you choose', 'Text, numbers, dates, tick boxes, links, star ratings, choices and tags. Add, rename or change a column at any time; nothing you typed is lost.'],
-  ['A table or a board', 'Edit right in the table, or switch to a board and drag cards between stages. Each database remembers how you like it.'],
-  ['Find it fast', 'Search every cell, filter to what matters (calls due this week, books finished), and sort by any column.'],
-  ['Totals for free', 'Number columns add themselves up, ratings show their average, and tick boxes count how many are done.'],
-  ['Start in seconds', 'Templates for a reading list, job applications, clients, recipes, courses and stock, or bring in a spreadsheet you already have.'],
-  ['Yours to take away', 'Download any database as a CSV that opens in Excel or Google Sheets, whenever you like.'],
-];
-
-function DatabasesSection() {
-  return (
-    <section id="databases" aria-labelledby="dbTitle" className="canvas scroll-mt-16 overflow-hidden py-24 md:py-32">
-      <div className={wrap}>
-        <Reveal className="max-w-3xl">
-          <p className="text-[13px] font-bold uppercase tracking-[0.16em] text-[#1466D8]">New · Your own databases</p>
-          <h2 id="dbTitle" className={cn(h2, 'mt-3')}>A place for <Underlined>everything else</Underlined>.</h2>
-          <p className={cn(lead, 'mt-5')}>Some things don't fit a goal, a habit or a page: the books you want to read, your catering clients, the jobs you applied for. Make a database for each, with the columns you need.</p>
-        </Reveal>
-        <div className="mt-14 grid items-start gap-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
-          <Reveal className="relative pb-10">
-            <Screen src="/shots/databases.webp" alt="A reading list in Daylo shown as a board: books to read, reading now and finished, each with its author, star rating and the day it was finished." />
-            <Screen src="/shots/databases-table.webp" alt="A client list as a table: phone, status, event, amount spent, call-back date and deposit paid, with the total spent added up at the bottom." className="absolute -bottom-2 right-2 w-[52%] max-w-sm sm:right-6" />
-          </Reveal>
-          <Reveal delay={0.1}>
-            <ul className="space-y-5">
-              {DB_POINTS.map(([t, b]) => <li key={t} className="flex gap-3"><Tick /><p className="text-[16px] leading-relaxed text-muted"><strong className="font-semibold text-charcoal">{t}.</strong> {b}</p></li>)}
-            </ul>
-          </Reveal>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 // ---- 6. Progress you can see -----------------------------------------------------------------------------------
 
 function Progress() {
@@ -1040,7 +1004,6 @@ export default function Landing() {
         <ProjectsSection />
         <MoneySection />
         <ContentSection />
-        <DatabasesSection />
         <Evening />
         <Partners />
         <Progress />

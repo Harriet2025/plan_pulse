@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, Check, Pencil, Plus, Sparkles, Trash2, Trophy, X } from 'lucide-react';
+import { Bell, Check, Pencil, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { WEEKDAY_SHORT } from '../../lib/constants';
 import { bestStreak, completion, doneInWeek, doneOn, dueOn, habitsOf, history, milestones, scheduleText, streak, totalDone, weeklyCounts } from '../../lib/habits';
@@ -138,7 +138,7 @@ function HabitRow({ h, active, today, now, onSelect, onToggle }) {
 function Ideas({ onPick, compact }) {
   return (
     <section className={cn('rounded-3xl border border-oat bg-soft p-4 md:p-5', compact && 'border-dashed bg-transparent')} style={compact ? undefined : cardShadow} aria-label="Habit ideas">
-      <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-charcoal"><Sparkles className="h-4 w-4 text-rust-dark" aria-hidden="true" />{compact ? 'More ideas' : 'Start with one of these'}</h3>
+      <h3 className="text-sm font-extrabold text-charcoal">{compact ? 'More ideas' : 'Start with one of these'}</h3>
       {!compact && <p className="mt-1 text-xs text-muted">Tap one to set it up. You can change the name, icon and how often before you save it.</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {IDEAS.map((idea) => (

@@ -39,7 +39,6 @@ export function AppProvider({ children }) {
   const [goals, setGoals] = useState([]);      // every goal the user has, any status
   const [events, setEvents] = useState([]);   // calendar events (src/lib/calendar.js)
   const [money, setMoney] = useState(api.EMPTY_MONEY);
-  const [dbs, setDbs] = useState(null);           // your own databases, without their rows (src/lib/databases.js), null when not set up
   const [content, setContent] = useState(null);   // content planner items (src/lib/content.js), null when it isn't set up   // Money: { ready, currency, accounts, savings, tx, budgets } (src/lib/money.js)
   const [dayPlans, setDayPlans] = useState([]); // the user's day plans (stand-alone, can repeat), with done / skipped days
   const [categories, setCategories] = useState(CATEGORIES);   // built-in plus the user's own (from the server)
@@ -82,9 +81,6 @@ export function AppProvider({ children }) {
   // A content item to open in the content planner (from the Calendar or the Dashboard): { id, n }
   const [contentFocus, setContentFocus] = useState(null);
   const openContent = (id) => { setGoalPage(null); setView('content'); setContentFocus({ id, n: Date.now() }); };
-  // A database to open in Databases (from the Dashboard): { id, n }
-  const [dbFocus, setDbFocus] = useState(null);
-  const openDb = (id) => { setGoalPage(null); setView('databases'); setDbFocus({ id, n: Date.now() }); };
   const [activeCat, setActiveCat] = useState('all');
   // The goals list shows one period at a time (WEEKLY / MONTHLY / YEARLY), never all mixed together. Remembered per device.
   const [horizonFilter, setHorizonState] = useState(() => {
@@ -131,7 +127,7 @@ export function AppProvider({ children }) {
   // ---- Data
   const refresh = useCallback(async () => {
     const s = await api.snapshot();
-    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setContent(s.content ?? null); setDbs(s.dbs ?? null); setReviews(s.reviews); setJournal(s.journal);
+    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setContent(s.content ?? null); setReviews(s.reviews); setJournal(s.journal);
     setSyncedAt(new Date());   // when the data on screen was last fetched (shown while offline)
     // Built-in categories keep the palette's colours (src/lib/constants.js); personal ones use the colour the user picked
     if (s.categories) setCategories(s.categories.map((c) => (c.personal ? c : { ...c, color: CATEGORIES.find((k) => k.id === c.id)?.color ?? c.color })));
@@ -215,7 +211,7 @@ export function AppProvider({ children }) {
       clearUserDrafts(uid);
     }
     await api.logout();
-    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setMoney(api.EMPTY_MONEY); setContent(null); setDbs(null); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
+    setUser(null); setGoals([]); setDayPlans([]); setEvents([]); setMoney(api.EMPTY_MONEY); setContent(null); setReviews([]); setJournal([]); setCategories(CATEGORIES); setPartners({ partners: [], incoming: [], outgoing: [] }); setRewardQueue([]); setGoalModal(null); setLighten(null);
     setPageId(null); clearPageHash();
   };
 
@@ -350,26 +346,6 @@ export function AppProvider({ children }) {
   const createContent = (f, message = 'Added.') => contentRun(() => api.createContent(f), message);
   const updateContent = (id, f, message = 'Saved.') => contentRun(() => api.updateContent(id, f), message);
   const deleteContent = (id) => contentRun(() => api.deleteContent(id), 'Deleted.');
-
-  // ---- Your own databases. The list lives here; a database's rows live in its screen (DatabasesView).
-  const reloadDbs = async () => setDbs(await api.getDbs());
-  const createDb = (f, rows = null) => run(async () => {
-    const db = await api.createDb(f);
-    if (rows?.length) await api.createDbRows(db.id, rows);
-    await reloadDbs();
-    toast(rows?.length ? `${f.name} added with ${rows.length} row${rows.length === 1 ? '' : 's'}.` : `${f.name} added.`);
-    return db;
-  });
-  /** Saves at once on screen, then in Daylo; reloads the list if that fails. */
-  const updateDb = async (id, f, message = null) => {
-    setDbs((list) => list?.map((d) => (d.id === id ? { ...d, ...f } : d)) ?? list);
-    const ok = await run(async () => { await api.updateDb(id, f); return true; });
-    if (!ok) await run(reloadDbs);
-    else if (message) toast(message);
-    return ok;
-  };
-  const deleteDb = (id) => run(async () => { await api.deleteDb(id); await reloadDbs(); toast('Database deleted.'); return true; });
-  const countDbRows = (id, n) => setDbs((list) => list?.map((d) => (d.id === id ? { ...d, rowCount: n } : d)) ?? list);
 
   // ---- Calendar events. Each returns true when it worked.
   const addEvent = (fields) => run(async () => { await api.createEvent(fields); await refresh(); toast('Added to your calendar.'); return true; });
@@ -669,7 +645,6 @@ export function AppProvider({ children }) {
     events, addEvent, editEvent, deleteEvent,
     money, ...moneyActions,
     content, createContent, updateContent, deleteContent, contentFocus, openContent, consumeContentFocus: () => setContentFocus(null),
-    dbs, createDb, updateDb, deleteDb, countDbRows, dbFocus, openDb, consumeDbFocus: () => setDbFocus(null),
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),
     activeGoals, visibleGoals, rewardsTotal, rewards, notif, now, slipped, rescheduleItems,
