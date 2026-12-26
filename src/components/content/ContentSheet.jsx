@@ -5,6 +5,7 @@ import { FORMATS, PLATFORMS, STAGES, STAT_KEYS, captionCheck, engagement, pillar
 import { cn } from '../../lib/utils';
 import { TwoTapButton } from '../ui';
 import Dialog, { labelCls } from '../projects/Dialog';
+import { AiDraft, scriptOf } from './ContentAi';
 
 const STAT_LABELS = { views: 'Views', likes: 'Likes', comments: 'Comments', shares: 'Shares', saves: 'Saves' };
 const num = (v) => (String(v ?? '').trim() === '' ? null : Number(String(v).replace(/[,\s]/g, '')));
@@ -108,6 +109,8 @@ export default function ContentSheet({ item, start = {}, onClose }) {
           </select>
         </label>
       </div>
+
+      <AiDraft f={f} onUse={(d) => setF((x) => ({ ...x, title: x.title.trim() ? x.title : d.title.slice(0, 200), script: scriptOf(d), caption: d.caption, hashtags: d.hashtags }))} />
 
       <label className={cn(labelCls, 'mt-3')}>Script or outline
         <textarea className="field mt-1 min-h-[110px] text-sm" value={f.script} onChange={set('script')} maxLength={20000}

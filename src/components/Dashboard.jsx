@@ -18,6 +18,7 @@ import ProjectsCard from './projects/ProjectsCard';
 import MoneyCard from './money/MoneyCard';
 import ContentCard from './content/ContentCard';
 import WhatsNew from './WhatsNew';
+import LifeOverview from './LifeOverview';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
 const getReviewed = () => { try { return new Set(JSON.parse(localStorage.getItem(REVIEWED_KEY) || '[]')); } catch { return new Set(); } };
@@ -441,10 +442,7 @@ function QuoteCard() {
 function RightRail() {
   return (
     <aside className="contents md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:gap-6 xl:order-last" aria-label="Streak, reminders and motivation">
-      <LoadCard />
-      <div className="max-md:order-1 md:contents"><UpcomingCard /></div>
       <div className="max-md:order-1 md:contents"><ProjectsCard /></div>
-      <div className="max-md:order-1 md:contents"><HabitsCard /></div>
       <div className="max-md:order-1 md:contents"><PagesCard /></div>
       <div className="max-md:order-1 md:contents"><MoneyCard /></div>
       <div className="max-md:order-1 md:contents"><ContentCard /></div>
@@ -603,6 +601,13 @@ export default function Dashboard() {
       <InstallNudge />
       <WhatsNew />
       <CatchUpBanner />
+      <LifeOverview />
+      {/* The day: what to do, what is coming, and today's habits */}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
+        <LoadCard />
+        <UpcomingCard />
+        <HabitsCard />
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
         <RightRail />
         <GoalsPanel />

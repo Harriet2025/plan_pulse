@@ -1,15 +1,16 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import {
-  ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Landmark, LayoutDashboard,
+  ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, Check, ChevronLeft, ChevronRight, Download, Eye, EyeOff, HandCoins, Landmark, LayoutDashboard,
   ListOrdered, PiggyBank, Plus, Search, ShieldCheck, Smartphone, Target, Wallet,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  ACCOUNT_KINDS, CURRENCIES, accountBalances, budgetStatus, byCategory, categoryColor, describeTx, filterTx, formatMoney, groupByMonth,
-  lastMonths, monthLabel, monthOf, monthTotals, savedAmounts, savingsProgress, shiftMonth, toCsv, totalBalance,
+  ACCOUNT_KINDS, CURRENCIES, PERIODS, TITHE_CATEGORY, accountBalances, accountBreakdown, budgetStatus, byCategory, categoryColor, describeTx, filterTx,
+  formatMoney, groupByMonth, isTithePaid, lastMonths, monthLabel, monthOf, monthTotals, periodRange, rangeTotals, savedAmounts, savingsProgress,
+  shiftMonth, titheSummary, toCsv, totalBalance,
 } from '../../lib/money';
 import { cn, localDate } from '../../lib/utils';
-import { Bar, cardShadow, heroStyle } from '../ui';
+import { Bar, InfoTip, cardShadow, heroStyle } from '../ui';
 import { AccountForm, BudgetForm, EntryForm, SavingsForm } from './MoneyForms';
 
 // Money (supabase/money.sql): accounts, entries, budgets and savings goals the user types in by hand. Daylo never
@@ -17,11 +18,13 @@ import { AccountForm, BudgetForm, EntryForm, SavingsForm } from './MoneyForms';
 
 const TAB_KEY = 'auragoal.money.tab';
 const HIDE_KEY = 'auragoal.money.hidden';
+const PERIOD_KEY = 'auragoal.money.period';
 const TABS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'entries', label: 'Entries', icon: ListOrdered },
   { id: 'budgets', label: 'Budgets', icon: Target },
   { id: 'savings', label: 'Savings', icon: PiggyBank },
+  { id: 'tithe', label: 'Tithe', icon: HandCoins },
 ];
 const read = (k, ok, d) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : d; } catch { return d; } };
 const keep = (k, v) => { try { localStorage.setItem(k, v); } catch { /* fine */ } };
@@ -132,7 +135,10 @@ function MoneyHome() {
   const [form, setForm] = useState(null);   // { type: 'entry' | 'account' | 'savings' | 'budget', ... }
   const balances = useMemo(() => accountBalances(money.accounts, money.tx), [money]);
   const total = totalBalance(money.accounts, balances);
-  const thisMonth = monthTotals(money.tx, monthOf(today));
+  const [period, setPeriod] = useState(() => read(PERIOD_KEY, PERIODS.map((x) => x.id), 'month'));
+  const range = periodRange(period, today);
+  const sums = rangeTotals(money.tx, range.from, today);
+  const pickPeriod = (id) => { setPeriod(id); keep(PERIOD_KEY, id); };
   const go = (t) => { setTab(t); keep(TAB_KEY, t); };
   const add = (start = {}) => setForm({ type: 'entry', start });
   const close = () => setForm(null);
@@ -149,11 +155,7 @@ function MoneyHome() {
               </button>
             </p>
             <h2 className="mt-1 font-display text-3xl font-extrabold tabular-nums" aria-label={`You have ${m(total)} in your accounts`}>{m(total)}</h2>
-            <p className="mt-1 max-w-lg text-sm text-white/80">
-              {thisMonth.income || thisMonth.expense
-                ? <>This month: <span className="font-bold text-white">{m(thisMonth.income)}</span> in, <span className="font-bold text-white">{m(thisMonth.expense)}</span> out{thisMonth.saved > 0 && <>, <span className="font-bold text-white">{m(thisMonth.saved)}</span> saved</>}.</>
-                : 'Nothing logged this month yet. Add what you spend as you go: it takes a few seconds.'}
-            </p>
+            <p className="text-xs text-white/70">In all your accounts</p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <button type="button" onClick={() => add({ kind: 'EXPENSE' })} className="inline-flex items-center gap-1.5 rounded-xl bg-soft px-4 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel">
@@ -164,16 +166,31 @@ function MoneyHome() {
             </button>
           </div>
         </div>
+        <div className="mt-4 flex flex-wrap gap-1" role="group" aria-label="Totals for">
+          {PERIODS.map((x) => (
+            <button key={x.id} type="button" aria-pressed={period === x.id} onClick={() => pickPeriod(x.id)}
+              className={cn('rounded-full px-3 py-1 text-xs font-bold transition-colors', period === x.id ? 'bg-white text-rust-dark' : 'bg-white/10 text-white/85 hover:bg-white/20')}>{x.label}</button>
+          ))}
+        </div>
+        <dl className="mt-2 grid max-w-xl grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2" aria-live="polite">
+          {[['Money in', sums.income], ['Money out', sums.expense], ['Saved', sums.saved]].map(([label, n]) => (
+            <div key={label} className="flex min-w-0 items-baseline justify-between gap-2 rounded-2xl bg-white/10 px-3 py-2 sm:block">
+              <dt className="text-[11px] font-bold uppercase tracking-wider text-white/70">{label}</dt>
+              <dd className="truncate text-base font-extrabold tabular-nums sm:text-lg">{m(n)}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
-      <div className="grid grid-cols-4 gap-1 rounded-xl border border-oat bg-panel p-1 sm:flex sm:w-max" role="group" aria-label="Show">
-        {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)} className={tabCls(tab === t.id)}><t.icon className="hidden h-4 w-4 sm:block" aria-hidden="true" />{t.label}</button>)}
+      <div className="grid grid-cols-5 gap-1 rounded-xl border border-oat bg-panel p-1 lg:flex lg:w-max" role="group" aria-label="Show">
+        {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)} className={tabCls(tab === t.id)}><t.icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />{t.label}</button>)}
       </div>
 
-      {tab === 'overview' && <Overview balances={balances} month={month} setMonth={setMonth} setForm={setForm} go={go} />}
+      {tab === 'overview' && <Overview month={month} setMonth={setMonth} setForm={setForm} go={go} add={add} />}
       {tab === 'entries' && <Entries setForm={setForm} />}
       {tab === 'budgets' && <Budgets month={month} setMonth={setMonth} setForm={setForm} />}
       {tab === 'savings' && <Savings setForm={setForm} add={add} />}
+      {tab === 'tithe' && <Tithe add={add} />}
 
       <p className="flex items-center justify-center gap-1.5 text-center text-xs text-muted"><ShieldCheck className="h-3.5 w-3.5 shrink-0 text-success" aria-hidden="true" />
         Typed in by you. Daylo never connects to your bank or mobile money. Only you can see Money, not your partners.</p>
@@ -201,9 +218,9 @@ function MonthPicker({ month, setMonth }) {
 
 // ---- Overview
 
-function Overview({ balances, month, setMonth, setForm, go }) {
+function Overview({ month, setMonth, setForm, go, add }) {
   const { money } = useApp();
-  const { money: m } = useShow();
+  const { money: m, today } = useShow();
   const [showArchived, setShowArchived] = useState(false);
   const live = money.accounts.filter((a) => !a.archived);
   const archived = money.accounts.filter((a) => a.archived);
@@ -219,7 +236,9 @@ function Overview({ balances, month, setMonth, setForm, go }) {
     <>
       <section aria-labelledby="accountsH">
         <div className="flex items-center justify-between gap-2">
-          <h3 id="accountsH" className="text-sm font-extrabold text-charcoal">Accounts</h3>
+          <h3 id="accountsH" className="flex items-center gap-1 text-sm font-extrabold text-charcoal">Accounts
+            <InfoTip label="How balances work" text="Each account starts with what was in it when you began, then adds money in and takes away money out. Tap an account to change its name or starting amount. If an entry went to the wrong account, open it in Entries and change the account." />
+          </h3>
           <button type="button" onClick={() => setForm({ type: 'entry', start: { kind: 'TRANSFER' } })} disabled={live.length < 2}
             className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-muted hover:bg-oat/60 hover:text-charcoal disabled:hidden">
             <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />Move money
@@ -228,12 +247,15 @@ function Overview({ balances, month, setMonth, setForm, go }) {
         <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
           {[...live, ...(showArchived ? archived : [])].map((a) => {
             const Icon = KIND_ICON[a.kind] ?? Wallet;
-            const bal = balances.get(a.id) ?? 0;
+            const b = accountBreakdown(a, money.tx);
+            const bal = b.balance;
             return (
               <button key={a.id} type="button" onClick={() => setForm({ type: 'account', account: a })}
                 className={cn('min-w-0 rounded-2xl border border-oat bg-soft p-3.5 text-left transition-colors hover:border-rust', a.archived && 'opacity-60')} style={cardShadow}>
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-muted"><Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="truncate">{a.name}</span>{a.archived && <span className="ml-auto text-[10px] uppercase">Archived</span>}</span>
                 <span className={cn('mt-1 block truncate text-lg font-extrabold tabular-nums', bal < 0 ? 'text-danger' : 'text-charcoal')}>{m(bal)}</span>
+                <span className="mt-1 block truncate text-[11px] tabular-nums text-muted">Started with {m(b.opening)}</span>
+                {(b.in > 0 || b.out > 0) && <span className="block truncate text-[11px] tabular-nums text-muted"><span className="text-success">+{m(b.in)}</span> in · −{m(b.out)} out</span>}
               </button>
             );
           })}
@@ -247,6 +269,8 @@ function Overview({ balances, month, setMonth, setForm, go }) {
           </button>
         )}
       </section>
+
+      <TitheStrip add={add} go={go} today={today} />
 
       <section className={card} style={cardShadow} aria-labelledby="monthH">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -465,7 +489,9 @@ function Budgets({ month, setMonth, setForm }) {
   return (
     <section className={card} style={cardShadow} aria-labelledby="budgetsH">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="budgetsH" className="text-sm font-extrabold text-charcoal">Budgets</h3>
+        <h3 id="budgetsH" className="flex items-center gap-1 text-sm font-extrabold text-charcoal">Budgets
+          <InfoTip label="What is a budget?" text="A budget is the most you want to spend on one thing in a month, like Food: 500. Every money-out entry in that category counts towards it, and Daylo warns you when you get close. It starts again on the 1st of each month." />
+        </h3>
         <MonthPicker month={month} setMonth={setMonth} />
       </div>
       {list.length > 0 && (
@@ -475,7 +501,7 @@ function Budgets({ month, setMonth, setForm }) {
         </p>
       )}
       {!list.length ? (
-        <p className="mt-3 text-sm text-muted">A budget is the most you want to spend on one thing each month. Start with the one that surprises you most.</p>
+        <p className="mt-3 text-sm text-muted">No budgets yet. Start with the thing you overspend on most.</p>
       ) : (
         <ul className="-mx-2 mt-2 grid grid-cols-[minmax(0,1fr)] gap-1 md:grid-cols-2">{list.map((b) => <BudgetLine key={b.id} b={b} onOpen={() => setForm({ type: 'budget', budget: b })} />)}</ul>
       )}
@@ -508,6 +534,8 @@ function Savings({ setForm, add }) {
   const { money, goals, openGoal } = useApp();
   const { money: m, today } = useShow();
   const saved = savedAmounts(money.savings, money.tx);
+  const month = monthOf(today);
+  const thisMonth = (id) => money.tx.reduce((sum, t) => (t.savingsId === id && monthOf(t.date) === month ? sum + (t.kind === 'SAVE' ? t.amount : t.kind === 'UNSAVE' ? -t.amount : 0) : sum), 0);
   const list = money.savings.filter((s) => !s.archived);
   const total = list.reduce((sum, s) => sum + (saved.get(s.id) ?? 0), 0);
 
@@ -515,7 +543,9 @@ function Savings({ setForm, add }) {
     <section aria-labelledby="savingsH">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 id="savingsH" className="text-sm font-extrabold text-charcoal">Savings goals</h3>
+          <h3 id="savingsH" className="flex items-center gap-1 text-sm font-extrabold text-charcoal">Savings goals
+            <InfoTip label="How savings work" text="A savings goal is the total you want to reach, like 2,000 for a laptop. The date is optional. Each time money comes in, tap Put money in: it moves from an account into the goal, and the total keeps growing until you reach it." />
+          </h3>
           {list.length > 0 && <p className="text-xs text-muted"><span className="font-bold text-charcoal">{m(total)}</span> put aside in all</p>}
         </div>
         <button type="button" onClick={() => setForm({ type: 'savings' })} className="inline-flex items-center gap-1.5 rounded-lg bg-rust px-3 py-2 text-sm font-extrabold text-white hover:bg-rust-strong">
@@ -523,7 +553,7 @@ function Savings({ setForm, add }) {
         </button>
       </div>
       {!list.length ? (
-        <p className={cn(card, 'mt-3 text-sm text-muted')}>Saving for a laptop, school fees or a rainy day? Make a savings goal, then put money in from any account. Tie it to one of your goals to keep both together.</p>
+        <p className={cn(card, 'mt-3 text-sm text-muted')}>No savings goals yet. Make one for a laptop, school fees or a rainy day.</p>
       ) : (
         <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
           {list.map((s) => {
@@ -544,7 +574,8 @@ function Savings({ setForm, add }) {
                   <button type="button" onClick={() => setForm({ type: 'savings', saving: s })} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-muted hover:bg-oat/60 hover:text-charcoal">Edit</button>
                 </div>
                 <Bar pct={p.pct} className="mt-3" fill={p.done ? 'bg-success' : 'bg-rust'} label={`${s.name}: ${p.pct}% saved`} />
-                <p className="mt-1.5 text-sm tabular-nums text-muted"><span className="font-extrabold text-charcoal">{m(p.saved)}</span> of {m(s.target)}</p>
+                <p className="mt-1.5 text-sm tabular-nums text-muted"><span className="font-extrabold text-charcoal">{m(p.saved)}</span> saved of {m(s.target)}</p>
+                {thisMonth(s.id) !== 0 && <p className="text-xs tabular-nums text-success">{thisMonth(s.id) > 0 ? '+' : '−'}{m(Math.abs(thisMonth(s.id)))} this month</p>}
                 <p className={cn('mt-0.5 text-xs', p.late ? 'font-semibold text-danger' : 'text-muted')}>
                   {p.done ? 'Target reached. Well done!'
                     : p.late ? `The date has passed, ${m(p.left)} to go`
@@ -566,5 +597,150 @@ function Savings({ setForm, add }) {
         </div>
       )}
     </section>
+  );
+}
+
+// ---- Tithe: a share of money in (supabase/money_tithe.sql). Paying it is a money-out entry in the category "Tithe".
+
+const niceDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** A line on the Overview when the tracker is on: what is still to pay, and a button to pay it. */
+function TitheStrip({ add, go, today }) {
+  const { money } = useApp();
+  const { money: m } = useShow();
+  if (!money.tithe?.percent) return null;
+  const t = titheSummary(money.tx, money.tithe, today, today);
+  return (
+    <section className="flex flex-wrap items-center gap-3 rounded-2xl border border-oat bg-soft p-3.5" style={cardShadow} aria-label="Tithe">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rust/10 text-rust-dark"><HandCoins className="h-5 w-5" aria-hidden="true" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold uppercase tracking-wider text-muted">Tithe still to pay</span>
+        <span className="block text-lg font-extrabold tabular-nums text-charcoal">{t.owed > 0 ? m(t.owed) : 'All paid'}</span>
+      </span>
+      <button type="button" onClick={() => go('tithe')} className="rounded-lg px-3 py-2 text-xs font-bold text-muted hover:bg-oat/60 hover:text-charcoal">Details</button>
+      {t.owed > 0 && (
+        <button type="button" onClick={() => add({ kind: 'EXPENSE', category: TITHE_CATEGORY, amount: t.owed, note: 'Tithe' })} className="rounded-lg bg-rust px-3 py-2 text-xs font-extrabold text-white hover:bg-rust-strong">Mark paid</button>
+      )}
+    </section>
+  );
+}
+
+function Tithe({ add }) {
+  const { money } = useApp();
+  const { money: m, today } = useShow();
+  const [period, setPeriod] = useState('week');
+  const [editing, setEditing] = useState(false);
+  if (!money.tithe?.percent || editing) return <TitheSettings onDone={() => setEditing(false)} />;
+  const { percent, since } = money.tithe;
+  const range = periodRange(period, today);
+  const to = range.to < today ? range.to : today;
+  const t = titheSummary(money.tx, money.tithe, range.from, to);
+  const paidList = money.tx.filter((x) => isTithePaid(x) && x.date >= range.from && x.date <= to && x.date >= since);
+  const label = PERIODS.find((x) => x.id === period).label.toLowerCase();
+  const pay = (amount) => add({ kind: 'EXPENSE', category: TITHE_CATEGORY, amount, note: 'Tithe' });
+
+  return (
+    <>
+      <section className={card} style={cardShadow} aria-labelledby="titheH">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 id="titheH" className="flex items-center gap-1 text-sm font-extrabold text-charcoal">Tithe
+              <InfoTip label="How the tithe works" text={`Every time you add money in, Daylo sets aside ${percent}% of it as tithe. When you pay, tap Mark paid: it is saved as money out in the category Tithe and comes off what you owe.`} />
+            </h3>
+            <p className="text-xs text-muted">{percent}% of money in, counted from {niceDate(since)} · <button type="button" onClick={() => setEditing(true)} className="font-bold text-rust-dark hover:underline">Change</button></p>
+            <p className="mt-3 text-[11px] font-bold uppercase tracking-wider text-muted">Still to pay</p>
+            <p className={cn('font-display text-3xl font-extrabold tabular-nums', t.owed > 0 ? 'text-charcoal' : 'text-success')}>{t.owed > 0 ? m(t.owed) : 'All paid'}</p>
+            {t.ahead > 0 && <p className="text-xs font-semibold text-success">You have paid {m(t.ahead)} ahead.</p>}
+          </div>
+          <button type="button" onClick={() => pay(t.owed || undefined)} className="inline-flex items-center gap-1.5 rounded-xl bg-rust px-4 py-2.5 text-sm font-extrabold text-white hover:bg-rust-strong">
+            <Check className="h-4 w-4" aria-hidden="true" />Mark tithe paid
+          </button>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-1" role="group" aria-label="Show the tithe for">
+          {PERIODS.map((x) => (
+            <button key={x.id} type="button" aria-pressed={period === x.id} onClick={() => setPeriod(x.id)}
+              className={cn('rounded-full border px-3 py-1 text-xs font-bold', period === x.id ? 'border-rust bg-rust/10 text-rust-dark' : 'border-oat bg-ivory text-muted hover:text-charcoal')}>{x.label}</button>
+          ))}
+        </div>
+        <dl className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-3 sm:gap-2" aria-live="polite">
+          {[['Money in', t.received, 'text-charcoal'], [`Tithe (${percent}%)`, t.due, 'text-rust-dark'], ['Paid', t.paid, 'text-success']].map(([l, n, tone]) => (
+            <div key={l} className="flex min-w-0 items-baseline justify-between gap-2 rounded-2xl bg-ivory p-2.5 sm:block sm:p-3">
+              <dt className="truncate text-[11px] font-bold uppercase tracking-wider text-muted">{l}</dt>
+              <dd className={cn('mt-0.5 truncate text-base font-extrabold tabular-nums sm:text-lg', tone)}>{m(n)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={card} style={cardShadow} aria-labelledby="titheInH">
+          <h3 id="titheInH" className="text-sm font-extrabold text-charcoal">Tithe on each money in, {label}</h3>
+          {!t.entries.length ? <p className="mt-2 text-sm text-muted">No money in {label === 'today' ? 'today' : label}.</p> : (
+            <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-oat">
+              {t.entries.map(({ t: x, due }) => (
+                <li key={x.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-charcoal">{x.note || x.category || 'Money in'}</span>
+                    <span className="block text-xs tabular-nums text-muted">{shortDate(x.date)} · {m(x.amount)} in</span>
+                  </span>
+                  <span className="shrink-0 text-sm font-extrabold tabular-nums text-rust-dark">{m(due)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section className={card} style={cardShadow} aria-labelledby="tithePaidH">
+          <h3 id="tithePaidH" className="text-sm font-extrabold text-charcoal">Paid, {label}</h3>
+          {!paidList.length ? <p className="mt-2 text-sm text-muted">Nothing paid {label === 'today' ? 'today' : label} yet.</p> : (
+            <ul className="mt-2 grid grid-cols-[minmax(0,1fr)] divide-y divide-oat">
+              {paidList.map((x) => (
+                <li key={x.id} className="flex items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1 text-sm text-charcoal">{shortDate(x.date)}{x.note && x.note !== 'Tithe' ? ` · ${x.note}` : ''}</span>
+                  <span className="shrink-0 text-sm font-extrabold tabular-nums text-success">{m(x.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+function TitheSettings({ onDone }) {
+  const { money, setTithe } = useApp();
+  const { today } = useShow();
+  const on = !!money.tithe?.percent;
+  const [percent, setPercent] = useState(String(money.tithe?.percent ?? 10));
+  const [since, setSince] = useState(money.tithe?.since ?? `${today.slice(0, 7)}-01`);
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    const ok = await setTithe({ percent, since });
+    setBusy(false);
+    if (ok) onDone();
+  };
+  const off = async () => { setBusy(true); const ok = await setTithe({ percent: null, since: null }); setBusy(false); if (ok) onDone(); };
+  return (
+    <form onSubmit={save} className={cn(card, 'max-w-xl')} style={cardShadow} aria-labelledby="titheSetH">
+      <h3 id="titheSetH" className="flex items-center gap-2 text-base font-extrabold text-charcoal"><HandCoins className="h-5 w-5 text-rust" aria-hidden="true" />{on ? 'Tithe settings' : 'Track your tithe'}</h3>
+      <p className="mt-1 text-sm text-muted">Daylo works out the tithe on every money in, and keeps count of what you still have to pay.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className="block text-[11px] font-semibold text-muted">Share of money in (%)
+          <input className="field mt-1 tabular-nums" inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
+        </label>
+        <label className="block text-[11px] font-semibold text-muted">Count money in from
+          <input type="date" className="field mt-1" value={since} max={today} onChange={(e) => setSince(e.target.value)} />
+        </label>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="submit" disabled={busy} className="rounded-lg bg-rust px-4 py-2 text-sm font-extrabold text-white hover:bg-rust-strong disabled:opacity-50">{on ? 'Save' : 'Start tracking'}</button>
+        {on && <button type="button" onClick={onDone} className="rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:bg-oat/60 hover:text-charcoal">Cancel</button>}
+        {on && <button type="button" onClick={off} disabled={busy} className="ml-auto rounded-lg px-2.5 py-2 text-xs font-semibold text-muted hover:bg-danger/10 hover:text-danger">Turn off</button>}
+      </div>
+    </form>
   );
 }

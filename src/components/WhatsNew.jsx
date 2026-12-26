@@ -7,6 +7,8 @@ import { cardShadow } from './ui';
 // A one-time banner near the top of the Dashboard when Daylo gains something new. Newest first; each one shows until
 // you try it or dismiss it, then the next unseen one (if any) takes its place.
 const NEWS = [
+  { key: 'auragoal.seen.tithe', title: 'New in Money: Tithe', view: 'money',
+    text: 'See your tithe on every money in, what is still to pay, and mark it paid. Plus totals for this week, month and year.' },
   { key: 'auragoal.seen.content', title: 'New: Content planner', view: 'content',
     text: 'Jot down post ideas, write scripts and captions, plan each post on a day, and see what did best. Posts show on your calendar too.' },
   { key: 'auragoal.seen.money', title: 'New: Money', view: 'money',

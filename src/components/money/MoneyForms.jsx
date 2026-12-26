@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Archive, ArchiveRestore, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { ACCOUNT_KINDS, categoryChoices } from '../../lib/money';
+import { ACCOUNT_KINDS, accountBalances, categoryChoices, formatMoney, titheOf } from '../../lib/money';
 import { cn, localDate } from '../../lib/utils';
 import { TwoTapButton } from '../ui';
 import Dialog, { labelCls } from '../projects/Dialog';
@@ -27,38 +27,47 @@ const saveBtn = 'rounded-lg bg-rust px-4 py-2 text-sm font-extrabold text-white 
 const closeBtn = 'rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:bg-oat/60 hover:text-charcoal';
 const deleteBtn = 'ml-auto rounded-lg px-2.5 py-2 text-xs font-semibold text-muted hover:bg-danger/10 hover:text-danger';
 
-/** Add or edit an entry. start: { kind, savingsId, accountId } for a new one; entry: the one being edited. */
+/** Add or edit an entry. start: { kind, savingsId, accountId, amount, category, note } for a new one; entry: the one being edited. */
 export function EntryForm({ entry, start = {}, onClose }) {
   const { money, createTx, updateTx, deleteTx, now } = useApp();
   const open = money.accounts.filter((a) => !a.archived || a.id === entry?.accountId || a.id === entry?.toAccountId);
   const savings = money.savings.filter((s) => !s.archived || s.id === entry?.savingsId);
   const [f, setF] = useState(() => ({
     kind: entry?.kind ?? start.kind ?? 'EXPENSE',
-    amount: entry ? String(entry.amount) : '',
+    amount: entry ? String(entry.amount) : start.amount ? String(start.amount) : '',
     date: entry?.date ?? localDate(now),
     accountId: String(entry?.accountId ?? start.accountId ?? open[0]?.id ?? ''),
     toAccountId: String(entry?.toAccountId ?? open.find((a) => String(a.id) !== String(entry?.accountId ?? start.accountId ?? open[0]?.id))?.id ?? ''),
     savingsId: String(entry?.savingsId ?? start.savingsId ?? savings[0]?.id ?? ''),
-    category: entry?.category ?? '',
-    note: entry?.note ?? '',
+    category: entry?.category ?? start.category ?? '',
+    note: entry?.note ?? start.note ?? '',
+    saveAmount: '',
+    saveTo: String(savings[0]?.id ?? ''),
   }));
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const hasCategory = f.kind === 'INCOME' || f.kind === 'EXPENSE';
+  const canSplit = !entry && f.kind === 'INCOME' && savings.length > 0;
+  const balances = accountBalances(money.accounts, money.tx);
+  const amountNow = Number(String(f.amount).replace(/,/g, '')) || 0;
+  const tithe = f.kind === 'INCOME' && money.tithe?.percent && amountNow > 0 && (!money.tithe.since || f.date >= money.tithe.since) ? titheOf(amountNow, money.tithe.percent) : 0;
   const choices = hasCategory ? categoryChoices(money.tx, f.kind).slice(0, 12) : [];
   const problem = amountProblem(f.amount)
     || (!f.accountId ? 'Add an account first.' : '')
     || (f.kind === 'TRANSFER' && (!f.toAccountId || f.toAccountId === f.accountId) ? 'Choose a different account to move the money to.' : '')
     || ((f.kind === 'SAVE' || f.kind === 'UNSAVE') && !f.savingsId ? 'Add a savings goal first (in Savings).' : '')
-    || (!f.date ? 'Choose a date.' : '');
+    || (!f.date ? 'Choose a date.' : '')
+    || (canSplit && f.saveAmount.trim() && amountProblem(f.saveAmount) ? 'The amount to save must be more than zero.' : '')
+    || (canSplit && f.saveAmount.trim() && Number(f.saveAmount.replace(/,/g, '')) > Number(f.amount.replace(/,/g, '')) ? 'You can save at most what came in.' : '');
 
   const save = async (e) => {
     e.preventDefault();
     setTried(true);
     if (problem || busy) return;
     setBusy(true);
-    const ok = entry ? await updateTx(entry.id, f) : await createTx(f);
+    let ok = entry ? await updateTx(entry.id, f) : await createTx(f);
+    if (ok && canSplit && f.saveAmount.trim()) ok = await createTx({ kind: 'SAVE', amount: f.saveAmount, date: f.date, accountId: f.accountId, savingsId: f.saveTo, note: '' });
     setBusy(false);
     if (ok) onClose();
   };
@@ -82,6 +91,7 @@ export function EntryForm({ entry, start = {}, onClose }) {
           <input type="date" className="field mt-1" value={f.date} onChange={set('date')} />
         </label>
       </div>
+      {tithe > 0 && <p className="mt-1.5 text-xs font-semibold text-rust-dark">Tithe on this ({money.tithe.percent}%): {formatMoney(tithe, money.currency)}</p>}
 
       <div className="mt-3 grid grid-cols-2 gap-2">
         {f.kind === 'UNSAVE' && (
@@ -91,12 +101,26 @@ export function EntryForm({ entry, start = {}, onClose }) {
             </select>
           </label>
         )}
-        <label className={labelCls}>{from}
-          <select className="field mt-1 !py-1.5" value={f.accountId} onChange={set('accountId')}>
-            {!open.length && <option value="">No accounts yet</option>}
-            {open.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-          </select>
-        </label>
+        {open.length > 1 && open.length <= 6 ? (
+          <fieldset className={cn('col-span-2', f.kind === 'TRANSFER' && 'col-span-1')}>
+            <legend className={labelCls}>{f.kind === 'INCOME' ? 'Which account did it go into?' : f.kind === 'UNSAVE' ? 'Back into which account?' : f.kind === 'TRANSFER' ? 'From' : 'Which account did it come from?'}</legend>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {open.map((a) => (
+                <button key={a.id} type="button" aria-pressed={f.accountId === String(a.id)} onClick={() => setF((x) => ({ ...x, accountId: String(a.id), toAccountId: x.toAccountId === String(a.id) ? String(open.find((o) => o.id !== a.id)?.id ?? '') : x.toAccountId }))}
+                  className={cn('rounded-lg border px-2.5 py-1.5 text-left text-xs font-bold', f.accountId === String(a.id) ? 'border-rust bg-rust/10 text-rust-dark' : 'border-oat bg-ivory text-charcoal hover:border-rust')}>
+                  {a.name}<span className="block text-[10px] font-semibold tabular-nums text-muted">{formatMoney(balances.get(a.id) ?? 0, money.currency)}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
+        ) : (
+          <label className={labelCls}>{from}
+            <select className="field mt-1 !py-1.5" value={f.accountId} onChange={set('accountId')}>
+              {!open.length && <option value="">No accounts yet</option>}
+              {open.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          </label>
+        )}
         {f.kind === 'TRANSFER' && (
           <label className={labelCls}>To
             <select className="field mt-1 !py-1.5" value={f.toAccountId} onChange={set('toAccountId')}>
@@ -128,6 +152,19 @@ export function EntryForm({ entry, start = {}, onClose }) {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {canSplit && (
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl border border-oat bg-ivory p-2.5">
+          <label className={labelCls}>Save part of it (optional)
+            <input className="field mt-1 !py-1.5 tabular-nums" inputMode="decimal" value={f.saveAmount} onChange={set('saveAmount')} placeholder="0.00" />
+          </label>
+          <label className={labelCls}>Into
+            <select className="field mt-1 !py-1.5" value={f.saveTo} onChange={set('saveTo')}>
+              {savings.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          </label>
         </div>
       )}
 
@@ -235,13 +272,14 @@ export function SavingsForm({ saving, onClose }) {
         </div>
       </fieldset>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <label className={labelCls}>Target ({money.currency})
+        <label className={labelCls}>Total to reach ({money.currency})
           <input className="field mt-1 tabular-nums" inputMode="decimal" value={f.target} onChange={set('target')} placeholder="2000" />
         </label>
         <label className={labelCls}>By (optional)
           <input type="date" className="field mt-1" value={f.targetDate} onChange={set('targetDate')} />
         </label>
       </div>
+      <p className="mt-1 text-[11px] text-muted">It's one total, not a weekly or monthly amount. Add a date and Daylo works out how much to put in each month.</p>
       <label className={cn(labelCls, 'mt-3')}>Part of a goal (optional)
         <select className="field mt-1 !py-1.5" value={f.goalId} onChange={set('goalId')}>
           <option value="">Not tied to a goal</option>

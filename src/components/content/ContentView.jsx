@@ -8,6 +8,7 @@ import { monthWeeks } from '../../lib/calendar';
 import { cn, localDate } from '../../lib/utils';
 import { InfoTip, cardShadow, heroStyle } from '../ui';
 import ContentSheet from './ContentSheet';
+import { AiIdeas } from './ContentAi';
 
 // The content planner (supabase/content.sql): ideas, scripts and posts moving from an idea to posted, on a board and
 // a calendar, with how each post did. Daylo never connects to the social networks.
@@ -31,6 +32,7 @@ export default function ContentView() {
   const [sheet, setSheet] = useState(null);   // { item } | { start }
   const [platform, setPlatform] = useState('all');
   const [idea, setIdea] = useState('');
+  const [aiOpen, setAiOpen] = useState(false);
 
   // Opened from the Calendar or the Dashboard
   useEffect(() => {
@@ -79,10 +81,16 @@ export default function ContentView() {
                 : [`${ideas} idea${ideas === 1 ? '' : 's'} waiting`, `${ready} ready to post`, late.length ? `${late.length} past its day` : null].filter(Boolean).join(' · ') + '.'}
             </p>
           </div>
-          <button type="button" onClick={() => setSheet({ start: { stage: 'SCRIPT', date: today, platform: platform === 'all' ? 'INSTAGRAM' : platform } })}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-soft px-4 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel">
-            <Plus className="h-4 w-4" aria-hidden="true" />Plan a post
-          </button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button type="button" onClick={() => setSheet({ start: { stage: 'SCRIPT', date: today, platform: platform === 'all' ? 'INSTAGRAM' : platform } })}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-soft px-4 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel">
+              <Plus className="h-4 w-4" aria-hidden="true" />Plan a post
+            </button>
+            <button type="button" onClick={() => setAiOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-white/25">
+              <Lightbulb className="h-4 w-4" aria-hidden="true" />Ideas with AI
+            </button>
+          </div>
         </div>
         <form onSubmit={addIdea} className="mt-4 flex max-w-xl gap-2">
           <label className="relative min-w-0 flex-1">
@@ -115,6 +123,7 @@ export default function ContentView() {
       {tab === 'calendar' && <MonthPlan items={shown} today={today} open={(item) => setSheet({ item })} add={(date) => setSheet({ start: { stage: 'SCRIPT', date, platform: platform === 'all' ? 'INSTAGRAM' : platform } })} />}
       {tab === 'results' && <Results items={shown} today={today} open={(item) => setSheet({ item })} />}
 
+      {aiOpen && <AiIdeas platform={platform === 'all' ? 'INSTAGRAM' : platform} onClose={() => setAiOpen(false)} />}
       {sheet && <ContentSheet key={sheet.item?.id ?? 'new'} item={sheet.item} start={sheet.start} onClose={() => setSheet(null)} />}
     </div>
   );

@@ -326,7 +326,7 @@ export async function deleteEvent(id) {
 // ---- Money (supabase/money.sql) ----------------------------------------
 // Amounts are typed in by hand. Nothing here ever talks to a bank or a mobile money provider.
 
-export const EMPTY_MONEY = { ready: false, currency: 'GHS', accounts: [], savings: [], tx: [], budgets: [] };
+export const EMPTY_MONEY = { ready: false, currency: 'GHS', tithe: { percent: null, since: null }, accounts: [], savings: [], tx: [], budgets: [] };
 const num = (v) => (v === null || v === undefined ? null : Number(v));
 const fromAccount = (a) => ({ id: a.id, name: a.name, kind: a.kind, opening: num(a.opening), archived: a.is_archived, createdAt: a.created_at });
 const fromSavings = (s) => ({
@@ -342,7 +342,9 @@ const TX_COLUMNS = 'id, kind, amount, occurred_on, account_id, to_account_id, sa
 /** Everything in Money for the signed-in person: { ready, currency, accounts, savings, tx, budgets }. */
 export async function getMoney() {
   const [prefs, accounts, savings, tx, budgets] = await Promise.all([
-    q(supabase.from('money_prefs').select('currency').maybeSingle()),
+    // The tithe columns come from money_tithe.sql (part 18); without them, Money still loads with the tracker off
+    q(supabase.from('money_prefs').select('currency, tithe_percent, tithe_since').maybeSingle())
+      .catch(() => q(supabase.from('money_prefs').select('currency').maybeSingle())),
     all(() => supabase.from('money_accounts').select('*').order('created_at').order('id')),
     all(() => supabase.from('money_savings').select('*').order('created_at').order('id')),
     all(() => supabase.from('money_tx').select(TX_COLUMNS).order('occurred_on', { ascending: false }).order('id', { ascending: false })),
@@ -350,6 +352,7 @@ export async function getMoney() {
   ]);
   return {
     ready: true, currency: prefs?.currency ?? 'GHS',
+    tithe: { percent: prefs?.tithe_percent == null ? null : Number(prefs.tithe_percent), since: prefs?.tithe_since ?? null },
     accounts: accounts.map(fromAccount), savings: savings.map(fromSavings), tx: tx.map(fromTx), budgets: budgets.map(fromBudget),
   };
 }
@@ -377,6 +380,17 @@ export async function setCurrency(code) {
   const currency = String(code ?? '').toUpperCase();
   if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Pick a currency from the list.');
   await mq(supabase.from('money_prefs').upsert({ currency }, { onConflict: 'user_id' }));
+}
+
+/** Turn the tithe tracker on (percent 0.01 to 100, counting money in from `since`) or off (percent null). */
+export async function setTithe({ percent, since }) {
+  let p = null;
+  if (percent !== null && percent !== undefined && percent !== '') {
+    p = Math.round(Number(String(percent).replace('%', '')) * 100) / 100;
+    if (!Number.isFinite(p) || p <= 0 || p > 100) throw new Error('The share must be between 0 and 100 percent.');
+  }
+  if (p !== null && !/^\d{4}-\d{2}-\d{2}$/.test(String(since ?? ''))) throw new Error('Choose the day to start counting from.');
+  await mq(supabase.from('money_prefs').upsert({ tithe_percent: p, tithe_since: p === null ? null : since }, { onConflict: 'user_id' }));
 }
 
 const accountColumns = (f) => ({
@@ -511,6 +525,19 @@ export async function updateContent(id, fields) {
 }
 export async function deleteContent(id) {
   await q(supabase.from('content_items').delete().eq('id', id));
+}
+
+/**
+ * AI drafts from the content-ai Edge Function (Claude; the key stays on the server). body: { type: 'status' } or
+ * { mode: 'ideas' | 'draft', topic, platform, limit, tags, format, pillar, audience, tone, title, script, caption, count }.
+ * Returns { configured, ideas: [{ title, hook, script, caption, hashtags }] }. Throws with .notConfigured when no key is set.
+ */
+export async function contentAi(body) {
+  const { data, error } = await supabase.functions.invoke('content-ai', { body });
+  if (!error) return data;
+  let payload = null;
+  try { payload = await error.context.json(); } catch { /* not JSON: the function was not reached */ }
+  throw Object.assign(new Error(payload?.error || UNREACHABLE), { notConfigured: payload?.configured === false, status: error.context?.status });
 }
 
 // ---- Goals -------------------------------------------------------------

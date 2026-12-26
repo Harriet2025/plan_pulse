@@ -322,6 +322,7 @@ export function AppProvider({ children }) {
   });
   const moneyActions = {
     setCurrency: (code) => moneyRun(() => api.setCurrency(code), 'Currency saved.'),
+    setTithe: (f) => moneyRun(() => api.setTithe(f), f.percent ? 'Tithe tracker saved.' : 'Tithe tracker turned off.'),
     createAccount: (f) => moneyRun(() => api.createAccount(f), 'Account added.'),
     updateAccount: (id, f) => moneyRun(() => api.updateAccount(id, f), 'Account saved.'),
     archiveAccount: (id, on) => moneyRun(() => api.archiveAccount(id, on), on ? 'Account archived. Its history stays.' : 'Account back in use.'),

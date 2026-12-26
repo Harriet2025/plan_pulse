@@ -79,6 +79,10 @@ Two things send email, and each needs setting up once. Both can use the same Gma
 
 So a reset link works on any device, change Supabase's **Reset password** email template (Authentication → Email Templates) to link to `{{ .SiteURL }}/#reset={{ .TokenHash }}`.
 
+## The Dashboard
+
+Under the welcome card, **Your life at a glance** (`src/components/LifeOverview.jsx`) has one tile per area: Today (plans done and left), Goals (active, next deadline), Habits (done today), Next 7 days (events), Projects (tasks due, late ones in red), Money (total, tithe to pay), Content (posts to go out) and Streak. Each tile opens its section. The **Plan**, **Event**, **Money in** and **Money out** buttons add straight from the Dashboard, without leaving it. Below it sit **Today**, **Coming up** (its Add event opens the event form in place) and **Habits today**, then your goals and the other cards.
+
 ## Goals, periods and plans
 
 **Goals are for a week, a month or a year** (`goals.timeframe`), and each period can have as many as you like. A goal's period is the one that contains its finish-by date: weeks run Monday to Sunday, and a goal set without a date finishes at the end of the current period. Each goal has **plans**, the steps that reach it (`sub_plans`), which you tick off; the goal is complete when every plan is done. For example, *Get a first class* (this year): go to class regularly, submit all assignments, study hard. Or *Buy a tripod stand* (this month): save 10% of my income, take a small loan.
@@ -142,11 +146,11 @@ The **Calendar** shows your **events**, day plans, habits and goal deadlines tog
 
 ## Money
 
-**Money** (`supabase/money.sql`, part 15) tracks accounts (Cash, MoMo, a bank: names only, never numbers), money in and out by category, moves between accounts, monthly **budgets** and **savings goals** that can be tied to a Daylo goal. The Overview shows balances, the month's totals, where the money went and the last six months. Entries can be searched, filtered and downloaded as CSV. Amounts are typed in by hand; nothing connects to a bank or mobile money, everything is private to its owner, and **Hide amounts** masks them on screen. Details in `docs/money.md`.
+**Money** (`supabase/money.sql`, part 15) tracks accounts (Cash, MoMo, a bank: names only, never numbers), money in and out by category, moves between accounts, monthly **budgets** and **savings goals** that can be tied to a Daylo goal. The Overview shows balances, the month's totals, where the money went and the last six months. Entries can be searched, filtered and downloaded as CSV. The header totals money in, out and saved for today, this week, this month or this year, and the **Tithe** tab (`supabase/money_tithe.sql`, part 18) works out a share of every money in (10% by default), what is still to pay, and records payments. Amounts are typed in by hand; nothing connects to a bank or mobile money, everything is private to its owner, and **Hide amounts** masks them on screen. Details in `docs/money.md`.
 
 ## Content planner
 
-The **content planner** (`supabase/content.sql`, part 16) takes posts, videos and articles from an idea to posted: a **Board** (Ideas, Writing, Making, Ready, Posted), a month **Calendar**, and **Results** (views and engagement typed in from each app, best posts, posts per week, by platform and theme). Each item keeps its script (with a read-aloud timer), caption (checked against the platform's limits), hashtags and notes, and can be repurposed for another platform. Planned posts also show on the Daylo Calendar. Daylo never connects to social accounts. Details in `docs/content.md`.
+The **content planner** (`supabase/content.sql`, part 16) takes posts, videos and articles from an idea to posted: a **Board** (Ideas, Writing, Making, Ready, Posted), a month **Calendar**, and **Results** (views and engagement typed in from each app, best posts, posts per week, by platform and theme). Each item keeps its script (with a read-aloud timer), caption (checked against the platform's limits), hashtags and notes, and can be repurposed for another platform. Planned posts also show on the Daylo Calendar. **Ideas with AI** and **Draft with AI** write ideas, scripts, captions and hashtags with Claude through the `content-ai` Edge Function; it needs an `ANTHROPIC_API_KEY` secret in Supabase (see `docs/content.md`). Daylo never connects to social accounts. Details in `docs/content.md`.
 
 ## Your own databases (taken out)
 

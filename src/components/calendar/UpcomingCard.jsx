@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { ArrowRight, CalendarPlus, MapPin } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { clock, eventsOn } from '../../lib/calendar';
 import { addDays, localDate } from '../../lib/utils';
 import { cardShadow } from '../ui';
+import EventForm from './EventForm';
 
 // The Dashboard's way into the calendar: your events in the next 7 days (each event once, on its first day).
 export default function UpcomingCard() {
   const { events, categories, now, setView, openCalendarDay } = useApp();
+  const [adding, setAdding] = useState(false);
   const list = [];
   for (let n = 0; n < 7 && list.length < 5; n++) {
     const key = localDate(addDays(now, n));
@@ -22,7 +25,7 @@ export default function UpcomingCard() {
     <section className="rounded-3xl border border-oat bg-soft p-5" style={cardShadow} aria-labelledby="upcomingH">
       <div className="flex items-center justify-between gap-2">
         <h2 id="upcomingH" className="text-sm font-extrabold text-charcoal">Coming up</h2>
-        <button type="button" onClick={() => setView('calendar')} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-rust-dark hover:bg-rust/10">
+        <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2 text-xs font-bold text-rust-dark hover:bg-rust/10">
           <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />Add event
         </button>
       </div>
@@ -52,6 +55,7 @@ export default function UpcomingCard() {
       <button type="button" onClick={() => setView('calendar')} className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-muted hover:text-charcoal">
         Open calendar<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
+      {adding && <EventForm at={{ date: localDate(now) }} onClose={() => setAdding(false)} />}
     </section>
   );
 }

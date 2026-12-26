@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accountBalances, budgetStatus, byCategory, categoryChoices, describeTx, filterTx, formatMoney, groupByMonth, lastMonths,
   monthTotals, savedAmounts, savingsProgress, shiftMonth, toCsv, totalBalance,
+  accountBreakdown, periodRange, rangeTotals, titheSummary,
 } from './money';
 
 const accounts = [
@@ -92,5 +93,40 @@ describe('money', () => {
     const choices = categoryChoices(list, 'EXPENSE');
     expect(choices.slice(0, 3)).toEqual(['Food', 'Rent', 'Transport']);
     expect(choices.filter((c) => c.toLowerCase() === 'food').length).toBe(1);
+  });
+});
+
+describe('periods, accounts and tithe', () => {
+  const mk = (id, kind, amount, date, extra = {}) => ({ id, kind, amount, date, accountId: 1, ...extra });
+  it('works out today, this week (Monday to Sunday), this month and this year', () => {
+    expect(periodRange('day', '2026-11-11')).toEqual({ from: '2026-11-11', to: '2026-11-11' });
+    expect(periodRange('week', '2026-11-11')).toEqual({ from: '2026-11-09', to: '2026-11-15' });
+    expect(periodRange('week', '2026-11-15')).toEqual({ from: '2026-11-09', to: '2026-11-15' });   // a Sunday
+    expect(periodRange('week', '2027-01-01')).toEqual({ from: '2026-12-28', to: '2027-01-03' });
+    expect(periodRange('month', '2026-02-10')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(periodRange('year', '2026-11-11')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+  });
+  it('adds up money in and out between two dates', () => {
+    const tx = [mk(1, 'INCOME', 300, '2026-11-10'), mk(2, 'EXPENSE', 40, '2026-11-11'), mk(3, 'INCOME', 50, '2026-11-01'), mk(4, 'TRANSFER', 20, '2026-11-11', { toAccountId: 2 })];
+    expect(rangeTotals(tx, '2026-11-09', '2026-11-15')).toEqual({ income: 300, expense: 40, saved: 0, net: 260 });
+  });
+  it('shows how an account got to its balance', () => {
+    const tx = [mk(1, 'INCOME', 300, '2026-11-10'), mk(2, 'EXPENSE', 40, '2026-11-11'), mk(3, 'TRANSFER', 20, '2026-11-11', { accountId: 2, toAccountId: 1 })];
+    expect(accountBreakdown({ id: 1, opening: 100 }, tx)).toEqual({ opening: 100, in: 320, out: 40, balance: 380 });
+  });
+  it('works out the tithe due, paid and still owed', () => {
+    const tx = [
+      mk(1, 'INCOME', 300, '2026-11-10'), mk(2, 'INCOME', 1000, '2026-11-02'), mk(3, 'INCOME', 500, '2026-10-20'),
+      mk(4, 'EXPENSE', 100, '2026-11-08', { category: 'Tithe' }), mk(5, 'EXPENSE', 20, '2026-11-11', { category: 'tithe & offering' }),
+      mk(6, 'EXPENSE', 99, '2026-11-11', { category: 'Food' }), mk(7, 'INCOME', 70, '2026-09-01'),
+    ];
+    const week = titheSummary(tx, { percent: 10, since: '2026-10-01' }, '2026-11-09', '2026-11-15');
+    expect(week).toMatchObject({ received: 300, due: 30, paid: 20 });
+    expect(week.entries.map((e) => [e.t.id, e.due])).toEqual([[1, 30]]);
+    // since 1 Oct: due 50 + 100 + 30 = 180, paid 120
+    expect(week.owed).toBe(60);
+    expect(week.ahead).toBe(0);
+    const paidAhead = titheSummary([...tx, mk(8, 'EXPENSE', 100, '2026-11-12', { category: 'Tithe' })], { percent: 10, since: '2026-10-01' }, '2026-11-01', '2026-11-30');
+    expect(paidAhead).toMatchObject({ owed: 0, ahead: 40, received: 1300, due: 130, paid: 220 });
   });
 });

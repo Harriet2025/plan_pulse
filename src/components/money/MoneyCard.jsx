@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowRight, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { accountBalances, budgetStatus, formatMoney, monthOf, monthTotals, totalBalance } from '../../lib/money';
+import { accountBalances, budgetStatus, formatMoney, monthOf, monthTotals, titheSummary, totalBalance } from '../../lib/money';
 import { cn, localDate } from '../../lib/utils';
 import { Bar, cardShadow } from '../ui';
 
@@ -9,11 +9,13 @@ import { Bar, cardShadow } from '../ui';
 // Follows "Hide amounts" from the Money section.
 export default function MoneyCard() {
   const { money, now, setView } = useApp();
-  const month = monthOf(localDate(now));
+  const today = localDate(now);
+  const month = monthOf(today);
   const stats = useMemo(() => {
     const bal = accountBalances(money.accounts, money.tx);
-    return { total: totalBalance(money.accounts, bal), month: monthTotals(money.tx, month), budget: budgetStatus(money.budgets, money.tx, month)[0] ?? null };
-  }, [money, month]);
+    return { total: totalBalance(money.accounts, bal), month: monthTotals(money.tx, month), budget: budgetStatus(money.budgets, money.tx, month)[0] ?? null,
+      tithe: money.tithe?.percent ? titheSummary(money.tx, money.tithe, today, today).owed : 0 };
+  }, [money, month, today]);
   if (!money.ready) return null;
   let hidden = false;
   try { hidden = localStorage.getItem('auragoal.money.hidden') === '1'; } catch { /* fine */ }
@@ -39,6 +41,12 @@ export default function MoneyCard() {
             <div className="rounded-xl bg-ivory px-3 py-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-muted">In this month</dt><dd className="truncate text-sm font-extrabold tabular-nums text-success">{m(stats.month.income)}</dd></div>
             <div className="rounded-xl bg-ivory px-3 py-2"><dt className="text-[11px] font-bold uppercase tracking-wider text-muted">Out this month</dt><dd className="truncate text-sm font-extrabold tabular-nums text-charcoal">{m(stats.month.expense)}</dd></div>
           </dl>
+          {stats.tithe > 0 && (
+            <button type="button" onClick={() => { try { localStorage.setItem('auragoal.money.tab', 'tithe'); } catch { /* fine */ } setView('money'); }}
+              className="mt-2 flex w-full items-center justify-between gap-2 rounded-xl bg-rust/10 px-3 py-2 text-left text-xs font-semibold text-rust-dark hover:bg-rust/15">
+              <span>Tithe still to pay</span><span className="font-extrabold tabular-nums">{m(stats.tithe)}</span>
+            </button>
+          )}
           {b && (
             <div className="mt-3">
               <p className="flex items-baseline justify-between gap-2 text-xs">

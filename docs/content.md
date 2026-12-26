@@ -46,6 +46,26 @@ shares and saves.
 
 The sums are in `src/lib/content.js` (tests in `src/lib/content.test.js`).
 
+## Drafting with AI (`supabase/functions/content-ai`, `supabase/content_ai.sql` part 19)
+
+- **Ideas with AI** (top of the content page): describe what to post about, pick the platform, format, how many (1-5)
+  and optionally the tone and audience. Claude returns ideas, each with a title, hook, script, caption and hashtags.
+  **Add to Ideas** saves one into the Ideas column; nothing is saved until you do.
+- **Draft with AI** (in a post, above the script): writes the script, caption and hashtags from the title, notes and
+  what is already there. The draft shows first; **Use this draft** fills the fields (the title is kept), and Save saves.
+- The browser never holds the key. The `content-ai` Edge Function checks the person is signed in, allows 20 requests an
+  hour per person, calls Claude (`claude-opus-5-6`, low effort, JSON output, with Anthropic's default fallback if a
+  request is declined) and returns the drafts. `content_ai_log` records only the mode and token counts (no text), and
+  only the function can read or write it. Undo with `supabase/content_ai_down.sql`; tests in `supabase/tests/content_ai.sql`.
+
+### Switching it on (one time, done by the owner)
+
+1. Create an API key at https://platform.claude.com (Settings, API keys). Each request costs a little; set a monthly
+   spend limit there.
+2. In Supabase: Project settings, Edge Functions, Secrets, add `ANTHROPIC_API_KEY` with the key. Never put it in a
+   `VITE_` variable, `.env.local` or the code.
+3. That's it: the next request uses it. Until then the app says "AI drafting isn't switched on yet".
+
 ## The database (`supabase/content.sql`, part 16)
 
 One table, `content_items`, with the fields above. Checks keep the stage, platform and format to their lists, a time

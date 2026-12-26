@@ -34,7 +34,7 @@ function money() {
     if (only(2)) add('EXPENSE', 120 + k * 6, m(back, 2), { category: 'Food', accountId: 1, note: 'Market: rice, oil, tomatoes' });
     if (only(4)) add('EXPENSE', 60, m(back, 4), { category: 'Airtime & data', note: 'Monthly data bundle' });
     if (only(5)) add('EXPENSE', 45 + k * 4, m(back, 5), { category: 'Transport', accountId: 1, note: 'Trotro and Uber' });
-    if (only(6)) add('EXPENSE', 90, m(back, 6), { category: 'Tithe & offering', accountId: 1 });
+    if (only(6)) add('EXPENSE', 90, m(back, 6), { category: 'Tithe', accountId: 1 });
     if (only(7)) add('TRANSFER', 500, m(back, 7), { accountId: 2, toAccountId: 1, note: 'Cash out for the week' });
     if (only(8)) add('SAVE', 250, m(back, 8), { savingsId: 1, note: 'Laptop fund' });
     if (only(9)) add('EXPENSE', 85 + k * 10, m(back, 9), { category: 'Food', note: 'Ingredients for orders' });
@@ -51,6 +51,7 @@ function money() {
   return {
     ready: true,
     currency: 'GHS',
+    tithe: { percent: 10, since: m(-5, 1) },
     accounts: [
       { id: 1, name: 'Cash', kind: 'CASH', opening: 120, archived: false, createdAt: m(-5, 1) },
       { id: 2, name: 'MoMo', kind: 'MOBILE', opening: 450, archived: false, createdAt: m(-5, 1) },

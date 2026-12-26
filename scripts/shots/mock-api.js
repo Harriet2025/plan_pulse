@@ -192,7 +192,7 @@ export const saveTeamGoal = noop, markTeamPlan = noop, setTeamGoal = noop, setCh
 export const sendMessage = noop, sendMedia = noop, subscribePush = noop, unsubscribePush = noop, testPush = noop, sendDigestPreview = noop;
 
 // Money, in memory (the same shapes src/api returns)
-export const EMPTY_MONEY = { ready: false, currency: 'GHS', accounts: [], savings: [], tx: [], budgets: [] };
+export const EMPTY_MONEY = { ready: false, currency: 'GHS', tithe: { percent: null, since: null }, accounts: [], savings: [], tx: [], budgets: [] };
 // ?money=new on the address shows Money as a first-time user sees it
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('money') === 'new') db.money = { ...EMPTY_MONEY, ready: true };
 export const getMoney = () => wait(db.money);
@@ -219,6 +219,7 @@ const accRow = (f) => {
 };
 const savRow = (f) => ({ name: String(f.name ?? '').trim(), target: amt(f.target, 'Target'), targetDate: f.targetDate || null, goalId: f.goalId ? Number(f.goalId) : null, icon: f.icon || null });
 export const setCurrency = (code) => { db.money.currency = code; return ok(); };
+export const setTithe = ({ percent, since }) => { db.money.tithe = percent ? { percent: Number(percent), since } : { percent: null, since: null }; return ok(); };
 export const createAccount = (f) => mAdd('account', { ...accRow(f), archived: false });
 export const updateAccount = (id, f) => mSet('account', id, accRow({ ...f, id }));
 export const archiveAccount = (id, on) => mSet('account', id, { archived: on });
@@ -255,6 +256,21 @@ const contentRow = (f, old = {}) => {
 };
 export const getContent = () => wait(db.content);
 export const createContent = (f) => { const r = { id: ++contentSeq, stage: 'IDEA', platform: 'INSTAGRAM', format: 'POST', date: null, time: null, goalId: null, ...contentRow(f) }; db.content.push(r); return wait(r); };
+// AI drafts: ?ai=off on the address shows AI as not switched on
+export const contentAi = (body) => {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('ai') === 'off') {
+    if (body.type === 'status') return wait({ configured: false });
+    return wait(null).then(() => { throw Object.assign(new Error('AI drafting is not switched on yet.'), { notConfigured: true }); });
+  }
+  if (body.type === 'status') return wait({ configured: true });
+  db.aiCalls = [...(db.aiCalls ?? []), body];
+  const n = body.mode === 'draft' ? 1 : Math.max(1, Math.min(5, Number(body.count) || 3));
+  const about = body.topic || body.title || body.pillar || 'your week';
+  return wait({ configured: true, ideas: Array.from({ length: n }, (_, i) => ({
+    title: body.mode === 'draft' ? (body.title || `About ${about}`) : `Idea ${i + 1}: ${about}`,
+    hook: `Hook ${i + 1} for ${about}`, script: `Line one about ${about}\nLine two`, caption: `Caption ${i + 1} about ${about}`, hashtags: '#accra #daylo',
+  })) });
+};
 export const updateContent = (id, f) => { const i = db.content.findIndex((x) => x.id === id); db.content[i] = contentRow(f, db.content[i]); return wait(db.content[i]); };
 export const deleteContent = (id) => { const i = db.content.findIndex((x) => x.id === id); if (i >= 0) db.content.splice(i, 1); return wait(null); };
 

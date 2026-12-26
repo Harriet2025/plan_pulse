@@ -17,7 +17,7 @@ export const ACCOUNT_KINDS = [
   { id: 'OTHER', label: 'Other' },
 ];
 
-export const SPEND_CATEGORIES = ['Food', 'Transport', 'Rent', 'Airtime & data', 'School fees', 'Tithe & offering', 'Family support',
+export const SPEND_CATEGORIES = ['Food', 'Transport', 'Rent', 'Airtime & data', 'School fees', 'Tithe', 'Offering', 'Family support',
   'Shopping', 'Bills', 'Health', 'Fun', 'Other'];
 export const INCOME_CATEGORIES = ['Salary', 'Business sales', 'Allowance', 'Gifts', 'Side work', 'Other'];
 
@@ -113,6 +113,89 @@ export function monthTotals(tx, month) {
     else if (t.kind === 'UNSAVE') saved -= t.amount;
   }
   return { income: cents(income), expense: cents(expense), saved: cents(saved), net: cents(income - expense) };
+}
+
+// ---- Periods: today, this week (Monday to Sunday), this month and this year, as 'YYYY-MM-DD' ranges
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const PERIODS = [
+  { id: 'day', label: 'Today' },
+  { id: 'week', label: 'This week' },
+  { id: 'month', label: 'This month' },
+  { id: 'year', label: 'This year' },
+];
+/** { from, to } (both included) for the period that holds today ('YYYY-MM-DD'). */
+export function periodRange(period, today) {
+  const [y, m, d] = today.split('-').map(Number);
+  if (period === 'day') return { from: today, to: today };
+  if (period === 'week') {
+    const start = new Date(y, m - 1, d - ((new Date(y, m - 1, d).getDay() + 6) % 7));
+    return { from: ymd(start), to: ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)) };
+  }
+  if (period === 'year') return { from: `${y}-01-01`, to: `${y}-12-31` };
+  return { from: `${today.slice(0, 7)}-01`, to: ymd(new Date(y, m, 0)) };
+}
+const inRange = (t, from, to) => t.date >= from && t.date <= to;
+
+/** In, out and saved between two dates (both included), like monthTotals. */
+export function rangeTotals(tx, from, to) {
+  let income = 0, expense = 0, saved = 0;
+  for (const t of tx) {
+    if (!inRange(t, from, to)) continue;
+    if (t.kind === 'INCOME') income += t.amount;
+    else if (t.kind === 'EXPENSE') expense += t.amount;
+    else if (t.kind === 'SAVE') saved += t.amount;
+    else if (t.kind === 'UNSAVE') saved -= t.amount;
+  }
+  return { income: cents(income), expense: cents(expense), saved: cents(saved), net: cents(income - expense) };
+}
+
+/** What an account holds, step by step: { opening, in, out, balance }. Moves and savings count as in or out. */
+export function accountBreakdown(account, tx) {
+  let inn = 0, out = 0;
+  for (const t of tx) {
+    if (t.accountId === account.id) {
+      if (t.kind === 'INCOME' || t.kind === 'UNSAVE') inn += t.amount;
+      else out += t.amount;
+    } else if (t.kind === 'TRANSFER' && t.toAccountId === account.id) inn += t.amount;
+  }
+  const opening = Number(account.opening) || 0;
+  return { opening, in: cents(inn), out: cents(out), balance: cents(opening + inn - out) };
+}
+
+// ---- Tithe: a share (usually 10%) of all money in, from the day tracking started. A tithe paid is a money-out
+// entry in the category "Tithe" (older entries in "Tithe & offering" count too).
+
+export const TITHE_CATEGORY = 'Tithe';
+export const isTithePaid = (t) => t.kind === 'EXPENSE' && ['tithe', 'tithe & offering'].includes(String(t.category ?? '').trim().toLowerCase());
+export const titheOf = (amount, percent) => cents((Number(amount) || 0) * (Number(percent) || 0) / 100);
+
+/**
+ * The tithe for a period, and overall. settings: { percent, since } (since may be null: from the first entry).
+ * Returns { received, due, paid, entries: [{ t, due }], owed, ahead } where owed/ahead are for everything since the start
+ * up to `to` (owed when less has been paid than is due, ahead when more).
+ */
+export function titheSummary(tx, { percent, since }, from, to) {
+  const start = since || '0000-01-01';
+  let received = 0, paid = 0, allDue = 0, allPaid = 0;
+  const entries = [];
+  for (const t of tx) {
+    if (t.date < start || t.date > to) continue;
+    if (t.kind === 'INCOME') {
+      const due = titheOf(t.amount, percent);
+      allDue += due;
+      if (t.date >= from) { received += t.amount; entries.push({ t, due }); }
+    } else if (isTithePaid(t)) {
+      allPaid += t.amount;
+      if (t.date >= from) paid += t.amount;
+    }
+  }
+  entries.sort((a, b) => (a.t.date < b.t.date ? 1 : a.t.date > b.t.date ? -1 : b.t.id - a.t.id));
+  const balance = cents(allDue - allPaid);
+  return {
+    received: cents(received), due: cents(entries.reduce((sum, e) => sum + e.due, 0)), paid: cents(paid), entries,
+    owed: Math.max(0, balance), ahead: Math.max(0, -balance),
+  };
 }
 
 const catKey = (c) => String(c ?? 'Other').trim().toLowerCase();
