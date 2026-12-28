@@ -392,7 +392,7 @@ async function sendInvite(uid: string, id: number, again: boolean) {
   const { data: p } = await db.from('partnerships').select('*').eq('id', id).eq('inviter_id', uid).eq('status', 'PENDING').maybeSingle();
   if (!p) throw new Refused('Invite not found.', 404);
   const url = await appUrl();
-  const from = await nameOf(uid), to = p.invitee_email as string;
+  const from = await nameOf(uid), fromEmail = await emailOf(uid), to = p.invitee_email as string;
   const { data: theirId } = await db.rpc('user_id_by_email', { p_email: to });
   if (theirId && (await claim(uid, 'invite-push', id, 'sent'))) {
     await pushToUser(theirId, { kind: 'chat', title: `${from} wants to be your accountability partner`, body: 'Open Partners to accept.', tag: 'invite', url: `${url}/#partners` });
@@ -406,10 +406,10 @@ async function sendInvite(uid: string, id: number, again: boolean) {
   // The link opens Daylo on the invite with their email filled in ("#" keeps it out of server logs)
   const link = `${url}/#invite=${encodeURIComponent(to)}${theirId ? '&account=1' : ''}`;
   const [text, html] = buttonEmail('there', [
-    `${from} invited you to be their accountability partner on Daylo. Partners set goals they share, take on a challenge together every week, chat and cheer each other on. Your own goals stay private unless you share them.`,
+    `${from} (${fromEmail}) wants you as their accountability partner on Daylo. Partners set goals they share, take on a challenge together every week, chat and cheer each other on. Your own goals stay private unless you share them.`,
     theirId ? `Sign in with ${to} to accept.` : `Create a free account with ${to} to accept. It takes a minute.`,
   ], theirId ? 'Accept the invite' : 'Join and accept', link, `If you don't know ${from}, ignore this email; nothing happens unless you accept.`);
-  const emailed = await sendMail(to, `${from} invited you to be accountability partners`, text, html);
+  const emailed = await sendMail(to, `${from} wants you as a partner on Daylo`, text, html);
   if (!emailed) await unclaim(uid, 'invite', id, stamp);
   return { emailed, mail_configured: true };
 }
