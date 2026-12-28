@@ -4,22 +4,15 @@
 // phone home screen) and the install file that points at it. index.html runs the same logic before the page draws,
 // so the right look shows from the first frame (keep the two in step: the storage keys and the file names).
 import { useEffect, useState } from 'react';
+import { PALETTES, RENAMED } from './palettes';
 
 const KEY = 'auragoal.theme';
 const ACCENT_KEY = 'auragoal.accent';
 export const THEME_CHOICES = ['light', 'dark'];
 
-/** The colours to pick from. `light` / `dark` are the main shade in each theme (for the swatches). */
-export const ACCENTS = [
-  { id: 'blue', name: 'Navy', light: '#1E4EA0', dark: '#608CDC' },
-  { id: 'graphite', name: 'Graphite', light: '#687384', dark: '#8893A2' },
-  { id: 'teal', name: 'Teal', light: '#0F7D8A', dark: '#17BCCF' },
-  { id: 'green', name: 'Green', light: '#268245', dark: '#34B25E' },
-  { id: 'brown', name: 'Brown', light: '#9D6540', dark: '#BF8762' },
-  { id: 'purple', name: 'Purple', light: '#7045D3', dark: '#9F82E2' },
-  { id: 'pink', name: 'Pink', light: '#D5296E', dark: '#E36A9A' },
-  { id: 'orange', name: 'Orange', light: '#C14E0C', dark: '#F16B1E' },
-];
+/** The palettes to pick from (src/lib/palettes.js, made by scripts/make-accents.mjs). Daylo, the logo's blues, comes first. */
+export const ACCENTS = PALETTES;
+export const DEFAULT_ACCENT = 'daylo';
 const ACCENT_IDS = ACCENTS.map((a) => a.id);
 
 const listeners = new Set();
@@ -32,9 +25,9 @@ export function getThemeChoice() {
   if (THEME_CHOICES.includes(v)) return v;
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
-export const getAccent = () => { const v = read(ACCENT_KEY); return ACCENT_IDS.includes(v) ? v : 'blue'; };
+export const getAccent = () => { const v = RENAMED[read(ACCENT_KEY)] ?? read(ACCENT_KEY); return ACCENT_IDS.includes(v) ? v : DEFAULT_ACCENT; };
 
-const iconBase = (accent) => (accent === 'blue' ? '/icons' : `/icons/${accent}`);
+const iconBase = () => '/icons';   // the logo is the same for every palette
 const setHref = (sel, href) => { const el = document.querySelector(sel); if (el && el.getAttribute('href') !== href) el.setAttribute('href', href); };
 
 function apply() {
@@ -47,7 +40,7 @@ function apply() {
   const base = iconBase(accent);
   setHref('link[rel="icon"]', `${base}/favicon-32.png`);
   setHref('link[rel="apple-touch-icon"]', `${base}/apple-touch-icon.png`);
-  setHref('link[rel="manifest"]', accent === 'blue' ? '/manifest.webmanifest' : `/manifest-${accent}.webmanifest`);
+  setHref('link[rel="manifest"]', accent === DEFAULT_ACCENT ? '/manifest.webmanifest' : `/manifest-${accent}.webmanifest`);
   listeners.forEach((fn) => fn());
 }
 

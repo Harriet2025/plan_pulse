@@ -479,7 +479,7 @@ function AppearanceCard() {
   const current = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0];
   const options = [['light', 'Light', Sun], ['dark', 'Dark', MoonStar]];
   return (
-    <Card title="Appearance" info="Your choices are saved on this device. The app colour also changes the app icon. On Android and computers an installed app picks up the new icon within about a day. On iPhone, the home-screen icon keeps the colour it had when you added it: remove it and add it again to change it.">
+    <Card title="Appearance" info="A palette colours the whole app: the page, cards, buttons, progress bars and banners. Daylo, the logo's own blues, is the default. Your choice is saved on this device.">
       <div className="grid grid-cols-2 gap-2 sm:gap-3" role="radiogroup" aria-label="Theme">
         {options.map(([id, text, Icon]) => {
           const on = theme === id;
@@ -495,17 +495,25 @@ function AppearanceCard() {
           );
         })}
       </div>
-      <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-wider text-muted" id="accentLabel">App colour</p>
-      <div className="grid grid-cols-4 gap-2 sm:grid-cols-8" role="radiogroup" aria-labelledby="accentLabel">
+      <p className="mb-2 mt-5 text-[11px] font-bold uppercase tracking-wider text-muted" id="accentLabel">Colour palette</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5" role="radiogroup" aria-labelledby="accentLabel">
         {ACCENTS.map((a) => {
           const on = a.id === accent;
+          const [page, main, second, banner] = a.sw[theme] ?? a.sw.light;
           return (
-            <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => setAccent(a.id)} title={a.name}
-              className={cn('flex flex-col items-center gap-1.5 rounded-2xl border-2 px-1 py-2 transition-colors', on ? 'border-rust bg-rust/10' : 'border-transparent hover:border-oat')}>
-              <span className="grid h-9 w-9 place-items-center rounded-full text-white shadow-sm" style={{ background: a.light }}>
-                {on && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
+            <button key={a.id} type="button" role="radio" aria-checked={on} onClick={() => setAccent(a.id)}
+              className={cn('flex flex-col gap-2 rounded-2xl border-2 p-2 text-left transition-colors', on ? 'border-rust bg-rust/10' : 'border-oat bg-soft hover:border-blush')}>
+              <span className="flex h-14 w-full overflow-hidden rounded-xl border border-oat" style={{ background: page }} aria-hidden="true">
+                <span className="w-1/4" style={{ background: banner }} />
+                <span className="flex flex-1 flex-col justify-center gap-1.5 px-2">
+                  <span className="h-1.5 w-3/4 rounded-full" style={{ background: main }} />
+                  <span className="h-1.5 w-1/2 rounded-full" style={{ background: second }} />
+                </span>
               </span>
-              <span className="text-[11px] font-bold text-charcoal">{a.name}</span>
+              <span className="flex items-center gap-1.5 px-0.5 text-sm font-bold text-charcoal">
+                <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: main }} aria-hidden="true" />{a.name}
+                {on && <Check className="ml-auto h-4 w-4 shrink-0 text-rust-dark" aria-hidden="true" />}
+              </span>
             </button>
           );
         })}

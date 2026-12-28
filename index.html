@@ -30,14 +30,16 @@
         var dark = c === "dark" || (c !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
         d.setAttribute("data-theme", dark ? "dark" : "light");
         var a = localStorage.getItem("auragoal.accent");
-        if (!/^(pink|purple|teal|green|orange|brown|graphite)$/.test(a || "")) a = "blue";
+        var renamed = { blue: "daylo", pink: "blush", purple: "lavender", teal: "ocean", green: "forest", orange: "sunset", brown: "mocha" };
+        if (renamed[a]) a = renamed[a];
+        if (!/^(daylo|blush|lavender|ocean|forest|sunset|mocha|berry|honey|graphite)$/.test(a || "")) a = "daylo";
         d.setAttribute("data-accent", a);
-        var base = a === "blue" ? "/icons" : "/icons/" + a;
+        var base = "/icons";
         document.querySelector("link[rel=icon]").setAttribute("href", base + "/favicon-32.png");
         document.querySelector("link[rel=apple-touch-icon]").setAttribute("href", base + "/apple-touch-icon.png");
-        document.querySelector("link[rel=manifest]").setAttribute("href", a === "blue" ? "/manifest.webmanifest" : "/manifest-" + a + ".webmanifest");
+        document.querySelector("link[rel=manifest]").setAttribute("href", a === "daylo" ? "/manifest.webmanifest" : "/manifest-" + a + ".webmanifest");
         if (dark) document.querySelector("meta[name=theme-color]").setAttribute("content", "#0F1115");
-      } catch (e) { d.setAttribute("data-theme", "light"); d.setAttribute("data-accent", "blue"); }
+      } catch (e) { d.setAttribute("data-theme", "light"); d.setAttribute("data-accent", "daylo"); }
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">

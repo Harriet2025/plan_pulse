@@ -206,7 +206,7 @@ export const glassShadow = cardShadow;
 export function DayloMark({ className, sparks = true }) {
   return (
     <svg viewBox={sparks ? '0 0 112 100' : '-1 13 90 90'} className={className} aria-hidden="true">
-      <path fill="#0E1E4E" d="M0 28Q0 17 11 17H45C69.3 17 88 35.2 88 58S69.3 99 45 99H4Q0 99 0 95Z" />
+      <path className="logo-body" fill="#0E1E4E" d="M0 28Q0 17 11 17H45C69.3 17 88 35.2 88 58S69.3 99 45 99H4Q0 99 0 95Z" />
       <path fill="#1673F2" d="M0 84C5 77 11 73.4 18 72.6C31 71.2 40 78.6 57.5 77.2L61 77C40 79.4 18 86.5 3.2 99H0Z" />
       <path fill="#fff" d="M17 35Q17 32 20 32H47C60.3 32 71 42.6 71 56C71 67.6 63.4 75.8 55.5 76.9C40 78.6 31 71.2 18 72.6L17 72.8Z" />
       <g strokeLinecap="round" fill="none">

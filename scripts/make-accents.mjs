@@ -14,17 +14,26 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// id, name, hue, saturation (0-1), and how much the greys lean toward the colour (0 = plain grey). Kept low, so every
-// choice keeps the calm near-neutral greys of the default slate & navy palette and only the accent changes.
+// The palettes people can pick in Settings → Appearance. Each one colours the whole app, not only the buttons:
+//   h, s    the main colour (buttons, links, progress, the selected menu item)
+//   h2, s2  the second colour (labels, secondary chips and charts)
+//   tint    how strongly the page, cards and borders lean toward the main colour (0 = plain grey)
+//   hero    the deep banner colour [hue, saturation]; defaults to the main colour
+// "daylo" is the default and uses the logo's own blues (#1673F2 and the navy #0E1E4E).
 export const ACCENTS = [
-  { id: 'pink', name: 'Pink', h: 336, s: 0.68, tint: 0.15 },
-  { id: 'purple', name: 'Purple', h: 258, s: 0.62, tint: 0.15 },
-  { id: 'teal', name: 'Teal', h: 186, s: 0.8, tint: 0.15 },
-  { id: 'green', name: 'Green', h: 140, s: 0.55, tint: 0.15 },
-  { id: 'orange', name: 'Orange', h: 22, s: 0.88, tint: 0.15 },
-  { id: 'brown', name: 'Brown', h: 24, s: 0.42, tint: 0.15 },
-  { id: 'graphite', name: 'Graphite', h: 215, s: 0.12, tint: 0.35 },
+  { id: 'daylo', name: 'Daylo', h: 215, s: 0.89, h2: 226, s2: 0.42, tint: 0.3, hero: [226, 0.7] },
+  { id: 'blush', name: 'Blush', h: 334, s: 0.6, h2: 290, s2: 0.32, tint: 0.7, hero: [300, 0.3] },
+  { id: 'lavender', name: 'Lavender', h: 262, s: 0.6, h2: 300, s2: 0.38, tint: 0.6 },
+  { id: 'ocean', name: 'Ocean', h: 192, s: 0.8, h2: 222, s2: 0.55, tint: 0.5 },
+  { id: 'forest', name: 'Forest', h: 145, s: 0.5, h2: 80, s2: 0.42, tint: 0.45 },
+  { id: 'sunset', name: 'Sunset', h: 18, s: 0.85, h2: 345, s2: 0.6, tint: 0.55, hero: [350, 0.45] },
+  { id: 'mocha', name: 'Mocha', h: 24, s: 0.45, h2: 38, s2: 0.5, tint: 0.5 },
+  { id: 'berry', name: 'Berry', h: 322, s: 0.7, h2: 266, s2: 0.5, tint: 0.55, hero: [280, 0.45] },
+  { id: 'honey', name: 'Honey', h: 38, s: 0.9, h2: 18, s2: 0.6, tint: 0.55, hero: [24, 0.5] },
+  { id: 'graphite', name: 'Graphite', h: 215, s: 0.12, h2: 200, s2: 0.22, tint: 0.35 },
 ];
+// Colours people picked before the palettes existed, and the palette that replaces each
+export const RENAMED = { blue: 'daylo', pink: 'blush', purple: 'lavender', teal: 'ocean', green: 'forest', orange: 'sunset', brown: 'mocha' };
 
 // ---- colour maths -------------------------------------------------------------------------------------------
 const hsl = (h, s, l) => {
@@ -51,34 +60,36 @@ function palette(a) {
   const g = (sat) => sat * tint;   // saturation for the greys
   // Light theme
   const L = {
-    ivory: hsl(h, g(0.33), 0.97), soft: WHITE, panel: hsl(h, g(0.35), 0.95), raised: hsl(h, g(0.32), 0.91), oat: hsl(h, g(0.3), 0.88),
+    ivory: hsl(h, g(0.95), 0.955), soft: WHITE, panel: hsl(h, g(0.85), 0.94), raised: hsl(h, g(0.7), 0.9), oat: hsl(h, g(0.6), 0.87),
     charcoal: hsl(h, g(0.27), 0.17), muted: hsl(h, g(0.19), 0.32), faint: hsl(h, g(0.16), 0.4),
   };
   L.rust = darkest(h, s, WHITE, 4.8, 0.55);
   L.btn = L.rust;
   L['rust-strong'] = darkest(h, s, WHITE, 7.0, 0.5);
   L['rust-dark'] = darkest(h, s, L.ivory, 7.0, 0.5);
-  L.blush = darkest(h + 14, s * 0.9, WHITE, 4.6, 0.6);
-  L['blush-dark'] = darkest(h + 14, s * 0.9, WHITE, 6.0, 0.6);
+  const h2 = a.h2 ?? h + 14, s2 = a.s2 ?? s * 0.9;
+  const [hh, hs] = a.hero ?? [h, s];
+  L.blush = darkest(h2, s2, WHITE, 4.6, 0.6);
+  L['blush-dark'] = darkest(h2, s2, WHITE, 6.0, 0.6);
   L.deep = L.charcoal;
   // Banners: a flat, deep shade of the colour (not a bright gradient)
-  L['hero-from'] = hsl(h, Math.min(s, 0.55), 0.24);
-  L['hero-to'] = hsl(h, Math.min(s, 0.5), 0.17);
+  L['hero-from'] = hsl(hh, Math.min(hs, 0.7), 0.22);
+  L['hero-to'] = hsl(hh, Math.min(hs, 0.65), 0.15);
   L['tab-active'] = L.rust;
   // Dark theme
   const D = {
-    ivory: hsl(h, g(0.13), 0.105), soft: hsl(h, g(0.15), 0.168), panel: hsl(h, g(0.15), 0.202), raised: hsl(h, g(0.15), 0.25), oat: hsl(h, g(0.14), 0.265),
+    ivory: hsl(h, g(0.4), 0.1), soft: hsl(h, g(0.35), 0.165), panel: hsl(h, g(0.33), 0.2), raised: hsl(h, g(0.3), 0.25), oat: hsl(h, g(0.28), 0.265),
     charcoal: hsl(h, g(0.25), 0.96), muted: hsl(h, g(0.16), 0.81), faint: hsl(h, g(0.14), 0.72),
   };
   D.rust = lightest(h, s, D.soft, 4.6, 0.45);
   D.btn = darkest(h, s, WHITE, 5.2, 0.6);
   D['rust-strong'] = darkest(h, s, WHITE, 6.4, 0.6);
   D['rust-dark'] = lightest(h, s * 0.85, D.soft, 6.8, 0.5);
-  D.blush = lightest(h + 14, s * 0.85, D.soft, 7.5, 0.5);
+  D.blush = lightest(h2, s2 * 0.95, D.soft, 7.5, 0.5);
   D['blush-dark'] = D.blush;
   D.deep = D.raised;
-  D['hero-from'] = hsl(h, Math.min(s, 0.5), 0.2);
-  D['hero-to'] = hsl(h, g(0.18), 0.15);
+  D['hero-from'] = hsl(hh, Math.min(hs, 0.55), 0.2);
+  D['hero-to'] = hsl(hh, Math.min(hs, 0.4), 0.14);
   D['tab-active'] = lightest(h, s, D.soft, 5.5, 0.5);
   return { L, D };
 }
@@ -100,8 +111,8 @@ function check(id, theme, p) {
 
 // ---- write everything -----------------------------------------------------------------------------------------
 let out = `/* Generated by scripts/make-accents.mjs: do not edit by hand. The app colours people can pick in Settings.
-   Blue is the default palette in index.css. Every text pairing here is checked for at least 4.5:1 contrast. */\n`;
-const summary = [];
+   Daylo (the logo's blues) is the default; index.css keeps a fallback. Every text pairing here is checked for at least 4.5:1 contrast. */\n`;
+const summary = [], swatches = [];
 for (const a of ACCENTS) {
   const { L, D } = palette(a);
   check(a.id, 'light', L); check(a.id, 'dark', D);
@@ -109,6 +120,8 @@ for (const a of ACCENTS) {
   out += `\n:root[data-accent="${a.id}"], :root[data-accent="${a.id}"][data-theme="light"] {\n${block(L)}\n}\n`;
   out += `:root[data-accent="${a.id}"][data-theme="dark"] {\n${block(D)}\n}\n`;
   summary.push({ id: a.id, name: a.name, light: hex(L.rust), dark: hex(D.rust), bgLight: hex(L.ivory), bgDark: hex(D.ivory) });
+  swatches.push({ id: a.id, name: a.name, light: hex(L.rust), dark: hex(D.rust),
+    sw: { light: [hex(L.ivory), hex(L.rust), hex(L.blush), hex(L['hero-from'])], dark: [hex(D.ivory), hex(D.rust), hex(D.blush), hex(D['hero-from'])] } });
 
   const manifest = {
     id: '/', name: 'Daylo', short_name: 'Daylo',
@@ -116,13 +129,14 @@ for (const a of ACCENTS) {
     start_url: '/', scope: '/', display: 'standalone', orientation: 'any',
     background_color: hex(L.ivory), theme_color: hex(L.rust), lang: 'en', categories: ['productivity', 'lifestyle'],
     icons: [
-      { src: `/icons/${a.id}/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
-      { src: `/icons/${a.id}/icon-512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: `/icons/${a.id}/maskable-512.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
   writeFileSync(join(root, 'public', `manifest-${a.id}.webmanifest`), `${JSON.stringify(manifest, null, 2)}\n`);
 }
 writeFileSync(join(root, 'src', 'accents.css'), out);
+writeFileSync(join(root, 'src', 'lib', 'palettes.js'), `// Generated by scripts/make-accents.mjs: do not edit by hand. The palettes in Settings → Appearance, with the\n// colours shown on each card: page, main colour, second colour, banner.\nexport const PALETTES = ${JSON.stringify(swatches, null, 2)};\nexport const RENAMED = ${JSON.stringify(RENAMED)};\n`);
 
 console.table(summary);

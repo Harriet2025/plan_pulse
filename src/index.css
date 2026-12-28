@@ -110,6 +110,8 @@
 
 @layer components {
   .aura-bg { background: rgb(var(--ivory)); }
+  /* The logo's navy body would disappear on a dark page: a light rim keeps it visible with every palette */
+  :root[data-theme="dark"] .logo-body { stroke: #DCE5F7; stroke-width: 5; paint-order: stroke; }
 
   /* Phones: 16px text in fields, so iOS does not zoom the page when one is tapped */
   @media (max-width: 640px) { .field { font-size: 16px !important; } }
