@@ -79,6 +79,17 @@ export async function markDayPlan(id, date, state) {
   if (p) { if (state) p.marks[date] = state; else delete p.marks[date]; }
   return wait({ streak: null });
 }
+export async function markDose(id, date, slot, done) {
+  const p = db.dayPlans.find((x) => x.id === id);
+  const total = p?.doseTimes?.length ?? 0;
+  p.doses ??= {};
+  const list = new Set(p.doses[date] ?? []);
+  if (done) list.add(slot); else list.delete(slot);
+  p.doses[date] = [...list];
+  const n = [...list].filter((s) => s < total).length;
+  if (n === total) p.marks[date] = 'DONE'; else if (p.marks[date] === 'DONE') delete p.marks[date];
+  return wait({ plan: p, done: n, total, streak: null });
+}
 
 // Pages: a small in-memory copy of what supabase/pages.sql does (versions, trash entries, restore, purge), so the
 // screens can be tried and photographed without a database
@@ -173,7 +184,8 @@ export async function deleteEvent(id) { const i = db.events.findIndex((x) => x.i
 let planSeq = 9000;
 export async function createDayPlan(f) {
   const p = { id: ++planSeq, title: f.title, date: f.date, start: f.start ?? null, minutes: f.minutes ?? null, repeat: f.repeat ?? 'NONE', days: f.days ?? [], until: f.until ?? null,
-    private: !!f.private, subPlanId: null, marks: {}, kind: f.kind === 'habit' ? 'habit' : 'plan', icon: f.icon ?? null, perWeek: f.perWeek ?? null };
+    private: !!f.private, subPlanId: null, marks: {}, kind: f.kind === 'habit' ? 'habit' : 'plan', icon: f.icon ?? null, perWeek: f.perWeek ?? null,
+    doseTimes: f.doseTimes?.length ? [...f.doseTimes].sort() : null, doseLabel: f.doseLabel || null, doses: {} };
   db.dayPlans.push(p); return wait(p);
 }
 export async function updateDayPlan(id, f) {

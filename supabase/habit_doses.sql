@@ -29,6 +29,7 @@ create table public.day_plan_doses (
 );
 
 alter table public.day_plan_doses enable row level security;
+revoke all on public.day_plan_doses from public, anon, authenticated;   -- Supabase's default grants; only reading is allowed
 grant select on public.day_plan_doses to authenticated;
 create policy "own plan" on public.day_plan_doses for select to authenticated
   using (exists (select 1 from public.day_plans d where d.id = day_plan_id and d.user_id = (select auth.uid())));

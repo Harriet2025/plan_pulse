@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bestStreak, completion, doneInWeek, dueOn, history, milestones, openToday, scheduleText, streak, totalDone, weeklyCounts } from './habits';
+import { bestStreak, completion, doseProgress, doseWord, nextDose, spreadTimes, doneInWeek, dueOn, history, milestones, openToday, scheduleText, streak, totalDone, weeklyCounts } from './habits';
 import { plansOn } from './utils';
 
 // Wednesday 23 December 2026
@@ -80,5 +80,31 @@ describe('weekly-target habits', () => {
     const h = H({ perWeek: 2, date: D(-13), marks: done(-12, -10, -5, -3) });   // 14 days → 4 expected
     expect(completion(h, TODAY, 30)).toBe(100);
     expect(totalDone(h, TODAY)).toBe(4);
+  });
+});
+
+describe('doses', () => {
+  const h = { kind: 'habit', date: '2026-12-01', repeat: 'DAILY', days: [], marks: {}, doseTimes: ['07:00', '12:00', '18:00'], doseLabel: 'sachet', doses: { '2026-12-28': [0, 2, 5] } };
+  it('counts ticked doses, ignoring slots that no longer exist', () => {
+    expect(doseProgress(h, '2026-12-28')).toEqual({ done: 2, total: 3 });
+    expect(doseProgress(h, '2026-12-27')).toEqual({ done: 0, total: 3 });
+  });
+  it('a habit marked done counts every dose', () => {
+    expect(doseProgress({ ...h, marks: { '2026-12-27': 'DONE' } }, '2026-12-27')).toEqual({ done: 3, total: 3 });
+  });
+  it('finds the next dose and whether it is late', () => {
+    expect(nextDose(h, '2026-12-28', 13 * 60)).toEqual({ slot: 1, time: '12:00', late: true });
+    expect(nextDose(h, '2026-12-27', 6 * 60)).toEqual({ slot: 0, time: '07:00', late: false });
+    expect(nextDose({ ...h, doses: { '2026-12-28': [0, 1, 2] } }, '2026-12-28', 0)).toBeNull();
+  });
+  it('names doses', () => {
+    expect(doseWord(h, 1)).toBe('sachet');
+    expect(doseWord(h, 8)).toBe('sachets');
+    expect(doseWord({}, 2)).toBe('times');
+  });
+  it('spreads times through the day', () => {
+    expect(spreadTimes(8, '07:00', '21:00')).toEqual(['07:00', '09:00', '11:00', '13:00', '15:00', '17:00', '19:00', '21:00']);
+    expect(spreadTimes(1)).toEqual(['07:00']);
+    expect(spreadTimes(3, '08:00', '20:00')).toEqual(['08:00', '14:00', '20:00']);
   });
 });

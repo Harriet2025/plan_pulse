@@ -84,13 +84,16 @@ const fetchGoal = async (id) => fromGoal(await q(supabase.from('goals').select(G
 
 // A day plan: { id, title, date, start: 'HH:MM' | null, minutes, repeat: NONE|DAILY|WEEKLY|MONTHLY, days: [1..7], until,
 // private, subPlanId (the goal's plan it was scheduled for, or null), marks: { 'YYYY-MM-DD': 'DONE' | 'SKIPPED' },
-// kind: 'plan' | 'habit', icon (habits), perWeek (habits done "N times a week", else null) }
-const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, day_plan_marks(on_date, state)';
+// kind: 'plan' | 'habit', icon (habits), perWeek (habits done "N times a week", else null),
+// doseTimes (habits taken in doses: ['07:00', ...] or null), doseLabel ('sachet'), doses: { 'YYYY-MM-DD': [slot, ...] } }
+const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, dose_times, dose_label, day_plan_marks(on_date, state), day_plan_doses(on_date, slot)';
 const fromDayPlan = (p) => ({
   id: p.id, title: p.title, date: p.plan_date, start: hhmm(p.start_time), minutes: p.duration_min, repeat: p.repeat_rule,
   days: daysFromMask(p.repeat_days), until: p.repeat_until, private: !!p.is_private, subPlanId: p.sub_plan_id,
   marks: Object.fromEntries((p.day_plan_marks ?? []).map((m) => [m.on_date, m.state])),
   kind: p.kind === 'habit' ? 'habit' : 'plan', icon: p.icon ?? null, perWeek: p.per_week ?? null,
+  doseTimes: p.dose_times?.length ? p.dose_times.map(hhmm) : null, doseLabel: p.dose_label ?? null,
+  doses: (p.day_plan_doses ?? []).reduce((acc, d) => { (acc[d.on_date] ??= []).push(d.slot); return acc; }, {}),
 });
 const fetchDayPlan = async (id) => fromDayPlan(await q(supabase.from('day_plans').select(PLAN_COLUMNS).eq('id', id).single()));
 
@@ -651,6 +654,12 @@ function planColumns(f) {
     if (f.perWeek != null && !(Number.isInteger(f.perWeek) && f.perWeek >= 1 && f.perWeek <= 7)) throw new Error('Choose between 1 and 7 times a week.');
     out.per_week = f.perWeek ?? null;
   }
+  if ('doseTimes' in f) {
+    const times = f.doseTimes?.length ? [...new Set(f.doseTimes)].sort() : null;
+    if (times && (times.length > 24 || times.some((x) => !/^\d{2}:\d{2}$/.test(x)))) throw new Error('Pick up to 24 times, like 07:00.');
+    out.dose_times = times;
+  }
+  if ('doseLabel' in f) out.dose_label = String(f.doseLabel ?? '').trim().slice(0, 30) || null;
   return out;
 }
 
@@ -671,6 +680,11 @@ export async function updateDayPlan(id, fields) {
 export async function markDayPlan(id, date, state) {
   const r = await rpc('mark_day_plan', { p_id: id, p_date: date, p_state: state });
   return { plan: await fetchDayPlan(id), streak: r.streak };
+}
+/** Ticks (done true) or unticks one dose of a habit on a day. Returns { plan, done, total, streak }. */
+export async function markDose(id, date, slot, done) {
+  const r = await rpc('mark_dose', { p_id: id, p_date: date, p_slot: slot, p_done: !!done });
+  return { plan: await fetchDayPlan(id), done: r.done, total: r.total, streak: r.streak };
 }
 /** Deletes the plan and every day of it. */
 export async function deleteDayPlan(id) {

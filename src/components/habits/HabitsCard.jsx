@@ -1,12 +1,13 @@
 import { ArrowRight, Check, Plus } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { doneInWeek, doneOn, dueOn, habitsOf, streak } from '../../lib/habits';
+import { doneInWeek, doneOn, doseProgress, doseWord, dueOn, habitsOf, hasDoses, lastDose, nextDose, streak } from '../../lib/habits';
 import { cn, localDate } from '../../lib/utils';
 import { StreakFlame, cardShadow } from '../ui';
 
 // The Dashboard's way into Habits: today's habits with a tick each, or an invitation to start one.
 export default function HabitsCard() {
-  const { dayPlans, now, setView, toggleDayPlan } = useApp();
+  const { dayPlans, now, setView, toggleDayPlan, toggleDose } = useApp();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
   const today = localDate(now);
   const list = habitsOf(dayPlans).filter((h) => h.date <= today && (!h.until || h.until >= today) && dueOn(h, today)
     && (!h.perWeek || doneOn(h, today) || doneInWeek(h, now) < h.perWeek));
@@ -33,15 +34,28 @@ export default function HabitsCard() {
           {list.slice(0, 5).map((h) => {
             const d = doneOn(h, today);
             const s = streak(h, now);
+            const doses = hasDoses(h) ? doseProgress(h, today) : null;
+            const next = doses ? nextDose(h, today, nowMin) : null;
+            const last = doses ? lastDose(h, today) : null;
+            const tick = () => (next ? toggleDose(h.id, today, next.slot, true) : last !== null ? toggleDose(h.id, today, last, false) : toggleDayPlan(h.id, today, !d));
+            const label = next ? `Take ${doseWord(h, 1)} ${next.slot + 1} of ${doses.total} (${next.time}) for ${h.title}` : d ? `Undo ${h.title} today` : `Tick off ${h.title} for today`;
             return (
               <li key={h.id}>
-                <button type="button" onClick={() => toggleDayPlan(h.id, today, !d)} aria-pressed={d} aria-label={d ? `Undo ${h.title} today` : `Tick off ${h.title} for today`}
+                <button type="button" onClick={tick} aria-pressed={d} aria-label={label}
                   className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-2 text-left hover:bg-panel">
                   <span className={cn('relative grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-[15px] leading-none', d ? 'border-success bg-success/15' : 'border-oat bg-ivory')}>
                     <span aria-hidden="true">{h.icon || '✅'}</span>
                     {d && <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-success text-white"><Check className="h-2.5 w-2.5" strokeWidth={3} aria-hidden="true" /></span>}
                   </span>
-                  <span className={cn('min-w-0 flex-1 truncate text-sm font-semibold', d ? 'text-muted line-through' : 'text-charcoal')}>{h.title}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block truncate text-sm font-semibold', d ? 'text-muted line-through' : 'text-charcoal')}>{h.title}</span>
+                    {doses && !d && (
+                      <span className="mt-1 flex items-center gap-2">
+                        <span className="h-1 flex-1 overflow-hidden rounded-full bg-oat"><span className="block h-full rounded-full bg-rust" style={{ width: `${(doses.done / doses.total) * 100}%` }} /></span>
+                        <span className={cn('shrink-0 text-[11px] font-bold tabular-nums', next?.late ? 'text-warning' : 'text-muted')}>{doses.done}/{doses.total}{next ? ` · ${next.time}` : ''}</span>
+                      </span>
+                    )}
+                  </span>
                   <span className="flex shrink-0 items-center gap-0.5 text-xs font-bold tabular-nums text-muted" title={`${s.count} ${s.unit}${s.count === 1 ? '' : 's'} in a row`}>
                     <StreakFlame lit={s.count > 0} burning={false} className="h-3.5 w-3.5" />{s.count}
                   </span>

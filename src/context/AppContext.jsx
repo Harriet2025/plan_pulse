@@ -311,6 +311,15 @@ export function AppProvider({ children }) {
     await refresh();
     return true;
   });
+  /** Ticks or unticks one dose of a habit ("3 of 8 sachets"). The last dose of the day marks the habit done. */
+  const toggleDose = (id, date, slot, done) => run(async () => {
+    const res = await api.markDose(id, date, slot, done);
+    playSound(done ? 'check' : 'uncheck');
+    if (done && res.done === res.total) toast(`All ${res.total} done today. Well done!`);
+    streakMessages(res.streak).forEach((m, i) => setTimeout(() => toast(m), (i + 1) * 3000));
+    await refresh();
+    return true;
+  });
   /** Takes one day out of a repeating plan; the rest of the series stays. Offers Undo. */
   const skipDayPlan = (id, date) => run(async () => {
     await api.markDayPlan(id, date, 'SKIPPED');
@@ -652,7 +661,7 @@ export function AppProvider({ children }) {
     events, addEvent, editEvent, deleteEvent,
     money, ...moneyActions,
     content, createContent, updateContent, deleteContent, contentFocus, openContent, consumeContentFocus: () => setContentFocus(null),
-    dayPlans, addDayPlan, editDayPlan, toggleDayPlan, skipDayPlan, deleteDayPlan, planWeek,
+    dayPlans, addDayPlan, editDayPlan, toggleDayPlan, toggleDose, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),
     activeGoals, visibleGoals, rewardsTotal, rewards, notif, now, slipped, rescheduleItems,
     toastMsg, toast, dismissToast, rewardQueue, claimReward: () => {

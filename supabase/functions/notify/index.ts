@@ -251,6 +251,24 @@ async function planForDay(userId: string, day: string) {
   return { tasks, planned, unestimated };
 }
 
+/** A user's habits taken in doses (supabase/habit_doses.sql) on a day: each dose not ticked yet, with its time. */
+async function dosesForDay(userId: string, day: string) {
+  const { data } = await db.from('day_plans').select('id, title, icon, plan_date, repeat_rule, repeat_days, repeat_until, dose_times, dose_label, day_plan_marks(on_date), day_plan_doses(on_date, slot)')
+    .eq('user_id', userId).eq('kind', 'habit').not('dose_times', 'is', null).lte('plan_date', day)
+    .eq('day_plan_marks.on_date', day).eq('day_plan_doses.on_date', day);
+  const out: { id: number; title: string; slot: number; total: number; time: string; label: string }[] = [];
+  for (const p of data ?? []) {
+    if ((p.day_plan_marks ?? []).length || !occursOn(p, day)) continue;
+    const taken = new Set((p.day_plan_doses ?? []).map((d: any) => d.slot));
+    const times: string[] = p.dose_times ?? [];
+    times.forEach((t, slot) => {
+      if (taken.has(slot)) return;
+      out.push({ id: p.id, title: `${p.icon ? `${p.icon} ` : ''}${p.title}`, slot, total: times.length, time: t.slice(0, 5), label: p.dose_label || 'time' });
+    });
+  }
+  return out;
+}
+
 const fmtMinutes = (m: number) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`);
 function planSpan(start: string | null, minutes: number | null): string {
   if (start === null) return '';
@@ -350,6 +368,17 @@ async function tick() {
         const r = await pushToUser(u.id, {
           kind: 'plan', title: t.title.length > 90 ? `${t.title.slice(0, 89)}…` : t.title,
           body: `${t.minutes !== null ? planSpan(t.start, t.minutes) : 'Now'} · Daylo`, tag: `plan-${t.id}`, url: `${url}/`,
+        });
+        stats.reminders += r.sent; stats.failed += r.failed;
+      }
+      // Habits taken in doses: a reminder at each dose time not ticked yet
+      for (const d of await dosesForDay(u.id, w.day)) {
+        const at = Number(d.time.slice(0, 2)) * 60 + Number(d.time.slice(3, 5));
+        if (at > w.to || at <= w.from) continue;
+        if (!(await claim(u.id, 'dose', d.id, `${w.day} ${d.time}:00`))) continue;   // already sent
+        const r = await pushToUser(u.id, {
+          kind: 'plan', title: d.title.length > 90 ? `${d.title.slice(0, 89)}…` : d.title,
+          body: `${d.time} · ${d.label} ${d.slot + 1} of ${d.total}. Tick it in Daylo when done.`, tag: `dose-${d.id}-${d.slot}`, url: `${url}/`,
         });
         stats.reminders += r.sent; stats.failed += r.failed;
       }

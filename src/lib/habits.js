@@ -137,3 +137,35 @@ export function openToday(habits, today = new Date()) {
   const k = localDate(today);
   return habits.filter((h) => started(h, k) && dueOn(h, k) && !doneOn(h, k) && !(h.perWeek && doneInWeek(h, today) >= h.perWeek));
 }
+
+// ---- Doses (supabase/habit_doses.sql): a habit taken several times a day at set times ("8 sachets of water")
+export const hasDoses = (h) => !!h.doseTimes?.length;
+/** Which doses were ticked on a day, as a Set of slot numbers (only slots that still exist). */
+export const dosesOn = (h, key) => new Set((h.doses?.[key] ?? []).filter((s) => s < (h.doseTimes?.length ?? 0)));
+/** { done, total } for a day. A habit marked done by hand counts as all doses taken. */
+export function doseProgress(h, key) {
+  const total = h.doseTimes?.length ?? 0;
+  return { done: doneOn(h, key) ? total : dosesOn(h, key).size, total };
+}
+/** The next dose not ticked yet today: { slot, time, late } (late: its time has passed), or null. */
+export function nextDose(h, key, nowMinutes) {
+  const taken = dosesOn(h, key);
+  if (doneOn(h, key)) return null;
+  const i = (h.doseTimes ?? []).findIndex((_, s) => !taken.has(s));
+  if (i < 0) return null;
+  const t = h.doseTimes[i];
+  return { slot: i, time: t, late: Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) < nowMinutes };
+}
+/** "sachet" → "sachets" when there is more than one. */
+export const doseWord = (h, n) => { const w = h.doseLabel || 'time'; return n === 1 ? w : /s$/.test(w) ? w : `${w}s`; };
+/** Evenly spaced times from `from` to `to` (HH:MM), `count` of them: 8 from 07:00 to 21:00 → 07:00, 09:00, ... */
+export function spreadTimes(count, from = '07:00', to = '21:00') {
+  const a = Number(from.slice(0, 2)) * 60 + Number(from.slice(3, 5));
+  const b = Math.max(a, Number(to.slice(0, 2)) * 60 + Number(to.slice(3, 5)));
+  const n = Math.max(1, Math.min(24, count));
+  const step = n === 1 ? 0 : (b - a) / (n - 1);
+  const out = Array.from({ length: n }, (_, i) => { const m = Math.round((a + step * i) / 5) * 5; return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; });
+  return [...new Set(out)];
+}
+/** The last dose ticked on a day (to undo it), or null. */
+export const lastDose = (h, key) => { const s = [...dosesOn(h, key)]; return s.length ? Math.max(...s) : null; };

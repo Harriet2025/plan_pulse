@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, Check, Pencil, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { WEEKDAY_SHORT } from '../../lib/constants';
-import { bestStreak, completion, doneInWeek, doneOn, dueOn, habitsOf, history, milestones, scheduleText, streak, totalDone, weeklyCounts } from '../../lib/habits';
+import { bestStreak, completion, doneInWeek, doneOn, doseProgress, dosesOn, doseWord, dueOn, habitsOf, hasDoses, history, lastDose, milestones, nextDose, scheduleText, spreadTimes, streak, totalDone, weeklyCounts } from '../../lib/habits';
 import { POINTS } from '../../lib/rewards';
 import { cn, isoWeekday, localDate } from '../../lib/utils';
 import EmojiPicker from '../EmojiPicker';
@@ -13,7 +13,7 @@ import { StreakFlame, TwoTapButton, cardShadow, heroStyle } from '../ui';
 // so it keeps the Daylo streak going, earns points like any plan, shows in the day's plans, and can carry a reminder.
 
 const IDEAS = [
-  { icon: '💧', title: 'Drink 8 glasses of water', freq: 'DAILY' },
+  { icon: '💧', title: 'Drink 8 sachets of water', freq: 'DAILY', doses: 8, doseLabel: 'sachet' },
   { icon: '📖', title: 'Read for 20 minutes', freq: 'DAILY' },
   { icon: '🏃', title: 'Exercise', freq: 'TIMES', perWeek: 3 },
   { icon: '🙏', title: 'Quiet time and prayer', freq: 'DAILY' },
@@ -26,7 +26,7 @@ const unitText = (s) => `${s.count} ${s.unit}${s.count === 1 ? '' : 's'}`;
 const chip = (on) => cn('rounded-full border px-3 py-1.5 text-xs font-bold transition-colors', on ? 'border-rust bg-rust text-white' : 'border-oat bg-ivory text-charcoal hover:border-rust');
 
 export default function HabitsView() {
-  const { dayPlans, now, toggleDayPlan } = useApp();
+  const { dayPlans, now, toggleDayPlan, toggleDose } = useApp();
   const habits = useMemo(() => habitsOf(dayPlans), [dayPlans]);
   const today = localDate(now);
   const [selectedId, setSelectedId] = useState(null);
@@ -40,7 +40,17 @@ export default function HabitsView() {
   // Weekly-target habits that are met for the week no longer count as "to do"
   const counted = todayList.filter((h) => !h.perWeek || doneOn(h, today) || doneInWeek(h, now) < h.perWeek);
   const doneCount = counted.filter((h) => doneOn(h, today)).length;
-  const toggle = (h) => toggleDayPlan(h.id, today, !doneOn(h, today));
+  // Progress counts each dose: 3 of 8 sachets is 3/8 of that habit
+  const share = (h) => { if (!hasDoses(h)) return doneOn(h, today) ? 1 : 0; const p = doseProgress(h, today); return p.done / p.total; };
+  const progress = counted.length ? Math.round((counted.reduce((s, h) => s + share(h), 0) / counted.length) * 100) : 0;
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toggle = (h) => {
+    if (!hasDoses(h)) return toggleDayPlan(h.id, today, !doneOn(h, today));
+    const next = nextDose(h, today, nowMin);
+    if (next) return toggleDose(h.id, today, next.slot, true);
+    const last = lastDose(h, today);
+    return last !== null ? toggleDose(h.id, today, last, false) : toggleDayPlan(h.id, today, false);
+  };
 
   return (
     <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] items-start gap-5 xl:max-w-none xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] 2xl:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
@@ -55,7 +65,7 @@ export default function HabitsView() {
               <p className="mt-1 max-w-md text-sm text-white/80">
                 {!habits.length
                   ? 'Pick a habit, tick it off when you do it, and watch the streak grow.'
-                  : counted.length && doneCount === counted.length ? 'All done. Lovely work.' : `Each tick earns ${POINTS.plan} points and keeps your Daylo streak going.`}
+                  : counted.length && doneCount === counted.length ? 'All done. Lovely work.' : `${progress}% of today's habits done. Each finished habit earns ${POINTS.plan} points and keeps your streak going.`}
               </p>
             </div>
             <button type="button" onClick={() => setForm({})} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-soft px-4 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel">
@@ -63,8 +73,8 @@ export default function HabitsView() {
             </button>
           </div>
           {counted.length > 0 && (
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Done today" aria-valuemin={0} aria-valuemax={counted.length} aria-valuenow={doneCount}>
-              <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${(doneCount / counted.length) * 100}%` }} />
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label="Done today" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress} aria-valuetext={`${progress}%`}>
+              <div className="h-full rounded-full bg-white transition-[width] duration-500" style={{ width: `${progress}%` }} />
             </div>
           )}
         </section>
@@ -109,10 +119,16 @@ function HabitRow({ h, active, today, now, onSelect, onToggle }) {
   const done = doneOn(h, today);
   const s = streak(h, now);
   const week = h.perWeek ? doneInWeek(h, now) : null;
+  const doses = hasDoses(h) ? doseProgress(h, today) : null;
+  const next = doses ? nextDose(h, today, now.getHours() * 60 + now.getMinutes()) : null;
+  const tickLabel = doses
+    ? (next ? `Take ${doseWord(h, 1)} ${next.slot + 1} of ${doses.total} (${next.time}) for ${h.title}` : `Undo ${h.title} today`)
+    : done ? `Undo ${h.title} today` : `Tick off ${h.title} for today`;
   return (
-    <li className={cn('flex items-center gap-3 rounded-2xl border bg-ivory p-2.5 pr-3 transition-colors', active ? 'border-rust' : 'border-oat')}>
+    <li className={cn('rounded-2xl border bg-ivory p-2.5 pr-3 transition-colors', active ? 'border-rust' : 'border-oat')}>
+    <div className="flex items-center gap-3">
       {onToggle ? (
-        <button type="button" onClick={onToggle} aria-pressed={done} aria-label={done ? `Undo ${h.title} today` : `Tick off ${h.title} for today`}
+        <button type="button" onClick={onToggle} aria-pressed={done} aria-label={tickLabel}
           className={cn('relative grid h-12 w-12 shrink-0 place-items-center rounded-xl border-2 text-2xl transition-all active:scale-90', done ? 'border-success bg-success/15' : 'border-oat bg-soft hover:border-rust')}>
           <span aria-hidden="true">{h.icon || '✅'}</span>
           {done && <span className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-success text-white"><Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" /></span>}
@@ -124,6 +140,8 @@ function HabitRow({ h, active, today, now, onSelect, onToggle }) {
         <p className={cn('truncate text-sm font-bold text-charcoal', done && 'text-muted line-through decoration-2')}>{h.title}</p>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
           <span>{scheduleText(h)}</span>
+          {doses && <span className={cn('font-semibold', doses.done >= doses.total ? 'text-success' : 'text-charcoal')}>{doses.done} of {doses.total} {doseWord(h, doses.total)}</span>}
+          {next && <span className={cn('inline-flex items-center gap-0.5', next.late && 'font-semibold text-warning')}><Bell className="h-3 w-3" aria-hidden="true" />Next {next.time}</span>}
           {week !== null && <span className={cn('font-semibold', week >= h.perWeek ? 'text-success' : 'text-charcoal')}>{week} of {h.perWeek} this week</span>}
           {h.start && <span className="inline-flex items-center gap-0.5"><Bell className="h-3 w-3" aria-hidden="true" />{h.start}</span>}
         </p>
@@ -131,7 +149,40 @@ function HabitRow({ h, active, today, now, onSelect, onToggle }) {
       <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold tabular-nums text-charcoal" title={`Streak: ${unitText(s)}`}>
         <StreakFlame lit={s.count > 0} burning={false} className="h-4 w-4" />{s.count}<span className="sr-only"> {s.unit}{s.count === 1 ? '' : 's'} in a row</span>
       </span>
+    </div>
+    {doses && onToggle && <DoseChips h={h} today={today} className="mt-2.5 pl-[3.75rem]" />}
     </li>
+  );
+}
+
+/** One button per dose of the day, with its time: tap to tick, tap again to untick. Plus a bar of how far along. */
+function DoseChips({ h, today, className }) {
+  const { toggleDose } = useApp();
+  const taken = dosesOn(h, today);
+  const all = doneOn(h, today);
+  const p = doseProgress(h, today);
+  return (
+    <div className={className}>
+      <div className="h-1.5 overflow-hidden rounded-full bg-oat" role="progressbar" aria-label={`${h.title}: doses today`} aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}>
+        <div className={cn('h-full rounded-full transition-[width] duration-500', p.done >= p.total ? 'bg-success' : 'bg-rust')} style={{ width: `${(p.done / p.total) * 100}%` }} />
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`${h.title}: each ${doseWord(h, 1)}`}>
+        {h.doseTimes.map((time, slot) => {
+          const on = all || taken.has(slot);
+          return (
+            <li key={slot}>
+              <button type="button" aria-pressed={on} onClick={() => toggleDose(h.id, today, slot, !on)}
+                aria-label={`${doseWord(h, 1)} ${slot + 1} at ${time}: ${on ? 'taken. Untick' : 'not taken yet. Tick'}`}
+                className={cn('inline-flex min-h-[32px] items-center gap-1 rounded-full border px-2.5 text-[11px] font-bold tabular-nums transition-colors active:scale-95',
+                  on ? 'border-success bg-success/15 text-charcoal' : 'border-oat bg-soft text-muted hover:border-rust hover:text-charcoal')}>
+                {on ? <Check className="h-3 w-3 text-success" strokeWidth={3} aria-hidden="true" /> : <span className="h-2 w-2 rounded-full border border-faint" aria-hidden="true" />}
+                {time}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -164,10 +215,20 @@ function HabitForm({ habit, idea, today, now, onClose }) {
   const [remind, setRemind] = useState(!!habit?.start);
   const [time, setTime] = useState(habit?.start ?? '07:00');
   const [isPrivate, setIsPrivate] = useState(habit?.private ?? false);
+  const firstTimes = habit?.doseTimes ?? (idea?.doses ? spreadTimes(idea.doses) : null);
+  const [dosed, setDosed] = useState(!!firstTimes);
+  const [doseCount, setDoseCount] = useState(firstTimes?.length ?? 8);
+  const [doseFrom, setDoseFrom] = useState(firstTimes?.[0] ?? '07:00');
+  const [doseTo, setDoseTo] = useState(firstTimes?.[firstTimes.length - 1] ?? '21:00');
+  const [doseTimes, setDoseTimes] = useState(firstTimes ?? spreadTimes(8));
+  const [doseLabel, setDoseLabel] = useState(habit?.doseLabel ?? idea?.doseLabel ?? '');
+  const respread = (n, a, b) => { setDoseCount(n); setDoseFrom(a); setDoseTo(b); setDoseTimes(spreadTimes(n, a, b)); };
+  const useDoses = dosed && freq !== 'TIMES';
   const [busy, setBusy] = useState(false);
   const dayShared = partners.partners.filter((p) => p.my_shares?.day_plans);
 
-  const problem = !title.trim() ? 'Give your habit a name.' : freq === 'DAYS' && !days.length ? 'Pick at least one day.' : '';
+  const problem = !title.trim() ? 'Give your habit a name.' : freq === 'DAYS' && !days.length ? 'Pick at least one day.'
+    : dosed && freq !== 'TIMES' && new Set(doseTimes).size !== doseTimes.length ? 'Two doses have the same time. Change one.' : '';
   const toggleDay = (d) => setDays((ds) => (ds.includes(d) ? ds.filter((x) => x !== d) : [...ds, d].sort()));
 
   const submit = async (e) => {
@@ -177,7 +238,8 @@ function HabitForm({ habit, idea, today, now, onClose }) {
     const fields = {
       title: title.trim(), icon, private: isPrivate,
       repeat: freq === 'DAYS' ? 'WEEKLY' : 'DAILY', days: freq === 'DAYS' ? days : [], perWeek: freq === 'TIMES' ? Number(perWeek) : null,
-      start: remind ? time : null, minutes: habit?.minutes ?? null,
+      start: remind && !useDoses ? time : null, minutes: habit?.minutes ?? null,
+      doseTimes: useDoses ? doseTimes : null, doseLabel: useDoses ? doseLabel : null,
     };
     const ok = editing
       ? await editDayPlan(habit.id, fields, 'Habit updated.')
@@ -226,10 +288,51 @@ function HabitForm({ habit, idea, today, now, onClose }) {
         </label>
       )}
 
-      <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs font-semibold text-charcoal">
+      {freq !== 'TIMES' && (
+        <>
+          <p className="mt-4 text-[11px] font-semibold text-muted">Each day</p>
+          <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="Times a day">
+            <button type="button" aria-pressed={!dosed} className={chip(!dosed)} onClick={() => setDosed(false)}>Once</button>
+            <button type="button" aria-pressed={dosed} className={chip(dosed)} onClick={() => setDosed(true)}>Several times, at set times</button>
+          </div>
+          {dosed && (
+            <fieldset className="mt-2 rounded-2xl border border-oat bg-ivory p-3">
+              <legend className="sr-only">Doses</legend>
+              <div className="grid grid-cols-2 items-end gap-2 text-[11px] font-semibold text-muted sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+                <label className="block">How many
+                  <select className="field mt-1 !py-1.5 sm:!w-auto" value={doseCount} onChange={(e) => respread(Number(e.target.value), doseFrom, doseTo)}>
+                    {Array.from({ length: 11 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="block min-w-0">Called
+                  <input className="field mt-1 !py-1.5" value={doseLabel} onChange={(e) => setDoseLabel(e.target.value)} placeholder="e.g. sachet, glass, page" maxLength={30} />
+                </label>
+                <label className="block">From
+                  <input type="time" className="field mt-1 !py-1.5" value={doseFrom} onChange={(e) => e.target.value && respread(doseCount, e.target.value, doseTo)} />
+                </label>
+                <label className="block">To
+                  <input type="time" className="field mt-1 !py-1.5" value={doseTo} onChange={(e) => e.target.value && respread(doseCount, doseFrom, e.target.value)} />
+                </label>
+              </div>
+              <p className="mt-3 text-[11px] font-semibold text-muted">Times (change any of them)</p>
+              <ul className="mt-1 flex flex-wrap gap-1.5">
+                {doseTimes.map((tm, i) => (
+                  <li key={i}>
+                    <input type="time" aria-label={`Time ${i + 1}`} className="field !w-[6.5rem] !py-1 text-xs tabular-nums" value={tm}
+                      onChange={(e) => e.target.value && setDoseTimes((ts) => ts.map((x, j) => (j === i ? e.target.value : x)))} />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 flex items-center gap-1 text-[11px] text-muted"><Bell className="h-3 w-3" aria-hidden="true" />You get a reminder at each time, and the habit is done when you tick them all.</p>
+            </fieldset>
+          )}
+        </>
+      )}
+
+      {!useDoses && <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs font-semibold text-charcoal">
         <input type="checkbox" className="h-4 w-4 accent-rust" checked={remind} onChange={(e) => setRemind(e.target.checked)} />Remind me
-      </label>
-      {remind && (
+      </label>}
+      {remind && !useDoses && (
         <label className="mt-2 block text-[11px] font-semibold text-muted sm:max-w-[10rem]">At
           <input type="time" className="field mt-1 !py-1.5" value={time} onChange={(e) => e.target.value && setTime(e.target.value)} required />
         </label>
@@ -267,10 +370,17 @@ function HabitDetail({ habit: h, now, today, onEdit }) {
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-oat bg-ivory text-2xl" aria-hidden="true">{h.icon || '✅'}</span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-lg font-extrabold leading-tight text-charcoal">{h.title}</h2>
-          <p className="mt-0.5 text-xs text-muted">{scheduleText(h)}{h.start ? ` · reminder at ${h.start}` : ''} · since {nice(h.date)}</p>
+          <p className="mt-0.5 text-xs text-muted">{scheduleText(h)}{hasDoses(h) ? ` · ${h.doseTimes.length} ${doseWord(h, h.doseTimes.length)} a day, ${h.doseTimes[0]} to ${h.doseTimes[h.doseTimes.length - 1]}` : h.start ? ` · reminder at ${h.start}` : ''} · since {nice(h.date)}</p>
         </div>
         <button type="button" onClick={onEdit} aria-label="Edit habit" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-oat bg-ivory text-muted hover:border-rust hover:text-charcoal"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
       </div>
+
+      {hasDoses(h) && dueOn(h, today) && h.date <= today && (
+        <div>
+          <h3 className="text-[12px] font-bold uppercase tracking-[0.14em] text-muted">Today: {doseProgress(h, today).done} of {h.doseTimes.length} {doseWord(h, h.doseTimes.length)}</h3>
+          <DoseChips h={h} today={today} className="mt-2" />
+        </div>
+      )}
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
         <Stat label="Streak" value={unitText(s)} icon={<StreakFlame lit={s.count > 0} burning={s.count > 0} className="h-4 w-4" />} />

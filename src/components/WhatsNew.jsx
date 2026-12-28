@@ -7,6 +7,8 @@ import { cardShadow } from './ui';
 // A one-time banner near the top of the Dashboard when Daylo gains something new. Newest first; each one shows until
 // you try it or dismiss it, then the next unseen one (if any) takes its place.
 const NEWS = [
+  { key: 'auragoal.seen.doses', title: 'New in Habits: doses at set times', view: 'habits',
+    text: 'For things you do several times a day, like 8 sachets of water. Set the times, get a reminder at each one and tick them off.' },
   { key: 'auragoal.seen.palettes', title: 'New: 10 colour palettes', view: 'settings',
     text: 'Make Daylo yours. Pick a palette in Settings → Appearance and the whole app changes: page, cards, buttons and banners.' },
   { key: 'auragoal.seen.tithe', title: 'New in Money: Tithe', view: 'money',

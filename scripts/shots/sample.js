@@ -185,6 +185,8 @@ export function sample() {
       marks: doneOn(...Array.from({ length: 60 }, (_, i) => -i - 1).filter((n) => ![-9, -23, -24, -41, -55].includes(n))) }),
     plan({ kind: 'habit', icon: '🏋️', title: 'Gym', date: day(-70), minutes: 60, repeat: 'DAILY', perWeek: 3,
       marks: doneOn(-1, -3, -6, -8, -10, -12, -15, -16, -19, -22, -24, -26, -29, -31, -36, -38, -40, -43, -45, -47) }),
+    plan({ kind: 'habit', icon: '💊', title: 'Take my medicine', date: day(-14), minutes: null, repeat: 'DAILY',
+      doseTimes: ['08:00', '14:00', '20:00'], doseLabel: 'dose', doses: { [today]: [0] }, marks: doneOn(...Array.from({ length: 13 }, (_, i) => -i - 1)) }),
     plan({ kind: 'habit', icon: '📵', title: 'No social media before 9 am', date: day(-35), minutes: null, repeat: 'WEEKLY', days: [1, 2, 3, 4, 5],
       marks: doneOn(...Array.from({ length: 34 }, (_, i) => -i - 1)) }),
   ];
