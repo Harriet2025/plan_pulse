@@ -414,6 +414,9 @@ export function computeAnalytics(goals, allCategories = []) {
   };
 }
 
+/** The token in an emailed password-reset link (https://the-site/#reset=<token hash>), or null. */
+export const readResetToken = () => /^#reset=([0-9a-f]{40,128})$/i.exec(window.location.hash)?.[1]?.toLowerCase() ?? null;
+
 /** The partner invite in an emailed link (#invite=<their email>[&account=1]), or null. */
 export function readInvite() {
   const m = /^#invite=([^&]+)(&account=1)?$/.exec(window.location.hash);

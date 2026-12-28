@@ -39,7 +39,7 @@ const startMode = (resetToken, invite) => {
 
 // mode: signup | login | forgot | reset.  resetToken comes from the emailed link (#reset=...).
 export default function AuthScreen({ resetToken = null, onResetDone }) {
-  const { signIn, signInWithGoogle, bootError, boot, user, toast } = useApp();   // `user` is set when someone who is already signed in opens a reset link
+  const { signIn, signInWithGoogle, bootError, boot, user } = useApp();
   const [invite] = useState(readInvite);   // opened from a partner invite email: their email is filled in
   const [mode, setMode] = useState(() => startMode(resetToken, invite));
   const [name, setName] = useState('');
@@ -94,7 +94,6 @@ export default function AuthScreen({ resetToken = null, onResetDone }) {
       try {
         const msg = await api.resetPassword(resetToken, password);
         onResetDone?.();
-        if (user) toast(msg);   // already signed in: they land back in the app, so say it there
         go('login');
         setNotice(msg);
       } catch (ex) { setError(ex.message); }

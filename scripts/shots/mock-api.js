@@ -163,6 +163,7 @@ export async function purgePage(id) {
 
 // Everything else changes nothing
 const noop = () => ok();
+export const openedFromRecoveryLink = async () => false;
 export const signup = noop, login = noop, googleSignIn = noop, logout = noop, requestPasswordReset = noop, resetPassword = noop;
 export const uploadAvatar = noop, deleteAvatar = noop, reschedule = noop;
 let eventSeq = 8000;

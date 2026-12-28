@@ -6,7 +6,7 @@ import { pushFlag } from '../lib/push';
 import confetti from 'canvas-confetti';
 import { computeRewards } from '../lib/rewards';
 import { eventReminders, eventsOn } from '../lib/calendar';
-import { addDays, callName, daysUntil, fmtSpan, localDate, plansOn, readInvite } from '../lib/utils';
+import { addDays, callName, daysUntil, fmtSpan, localDate, plansOn, readInvite, readResetToken } from '../lib/utils';
 import { clearDraft, clearUserDrafts, flushOpenEditors, listDrafts, tidyDrafts } from '../lib/drafts';
 
 const Ctx = createContext(null);
@@ -141,10 +141,16 @@ export function AppProvider({ children }) {
 
   // Ask the server who is signed in. If it is unreachable, the sign-in screen explains why.
   const [bootError, setBootError] = useState('');
+  const [recovering, setRecovering] = useState(false);   // opened from Supabase's own reset link: only the new-password form
+  const endRecovery = useCallback(() => { setRecovering(false); api.logout().catch(() => {}); }, []);
   const boot = useCallback(async () => {
     setBootError('');
     try {
-      if (await api.getCurrentUser()) {
+      // A reset link never shows whoever was signed in on this device before: sign them out first, then the link decides
+      if (readResetToken()) { await api.logout().catch(() => {}); setBooted(true); return; }
+      const current = await api.getCurrentUser();
+      if (current && await api.openedFromRecoveryLink()) { setRecovering(true); setBooted(true); return; }
+      if (current) {
         await refresh();
         // Signed up from a partner invite: confirming their email brings them back here, to the invite
         if (localStorage.getItem('auragoal.openPartners')) { localStorage.removeItem('auragoal.openPartners'); setView('partners'); }
@@ -625,7 +631,7 @@ export function AppProvider({ children }) {
   };
 
   const value = {
-    booted, bootError, boot, user, goals, reviews, categories, online, syncedAt, refresh,
+    booted, bootError, boot, recovering, endRecovery, user, goals, reviews, categories, online, syncedAt, refresh,
     createCategory, updateCategory, deleteCategory, updateGoal, renameTask, setTaskEstimate,
     nextOpen, openNext: () => setNextOpen(true), closeNext: () => setNextOpen(false), focus, setFocus,
     journal, saveJournal, deleteJournal, reflectGoal, openReflection: (id) => setReflectGoal(id), closeReflection: () => setReflectGoal(null),

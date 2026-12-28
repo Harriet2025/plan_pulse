@@ -12,7 +12,7 @@ import LegalPage from './components/public/LegalPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import CommandPalette from './components/CommandPalette';
 import { navigate, usePath } from './lib/route';
-import { readInvite } from './lib/utils';
+import { readInvite, readResetToken } from './lib/utils';
 
 // The dashboard comes with the first download; everything else is its own small file, fetched quietly right after
 // sign-in (so opening a section stays instant) and kept by the browser between visits.
@@ -46,8 +46,8 @@ function PageLoading() {
   );
 }
 
-// The emailed reset link looks like  https://the-site/#reset=<token hash>, from the template in Supabase's Auth settings
-const readResetToken = () => /^#reset=([0-9a-f]{40,128})$/i.exec(window.location.hash)?.[1]?.toLowerCase() ?? null;
+// The emailed reset link looks like  https://the-site/#reset=<token hash>, from the template in Supabase's Auth settings.
+// Supabase's standard reset link instead signs the person in for a moment (`recovering`); both open the same form.
 
 // The public pages (/, /start, /terms, /privacy, /contact) for visitors; the app itself once signed in.
 //   /          the preview page for visitors, the dashboard for someone signed in
@@ -57,7 +57,7 @@ const readResetToken = () => /^#reset=([0-9a-f]{40,128})$/i.exec(window.location
 const LEGAL = ['/terms', '/privacy', '/contact'];
 
 export default function App() {
-  const { booted, user } = useApp();
+  const { booted, user, recovering, endRecovery } = useApp();
   const path = usePath();
   const [resetToken, setResetToken] = useState(readResetToken);
   const finishReset = () => { window.history.replaceState(null, '', window.location.pathname + window.location.search); setResetToken(null); };
@@ -75,6 +75,7 @@ export default function App() {
     );
   }
   if (resetToken) return <AuthScreen resetToken={resetToken} onResetDone={finishReset} />;
+  if (recovering) return <AuthScreen resetToken="session" onResetDone={endRecovery} />;
   if (!user) {
     if (path === '/start' || readInvite()) return <AuthScreen />;
     return <Landing />;

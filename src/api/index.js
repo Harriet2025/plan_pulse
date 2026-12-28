@@ -115,6 +115,8 @@ const authError = (error) => {
   return new Error(error.message);
 };
 
+export { openedFromRecoveryLink } from '../lib/supabase';
+
 export async function getCurrentUser() {
   const { data } = await supabase.auth.getSession();
   return data.session ? rpc('my_profile') : null;
@@ -158,18 +160,27 @@ export async function logout() {
 
 /** Asks for a reset link by email. The answer is always the same, whether or not the address has an account. */
 export async function requestPasswordReset(email) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/` });
   if (error && /rate limit|too many|failed to fetch/i.test(error.message)) throw authError(error);
   return 'If an account uses that email, a reset link is on its way. It works for 60 minutes.';
 }
-/** Sets a new password using the token from the emailed link (#reset=...), which works on any device. */
+/**
+ * Sets a new password. `token` is the one from the emailed link (#reset=...), which works on any device, or 'session'
+ * when Supabase's own reset link has already signed the person in just for this. Either way the device ends signed
+ * out, so the person signs in with the new password, and nobody else's account is ever left open on it.
+ */
 export async function resetPassword(token, password) {
-  const { data: before } = await supabase.auth.getSession();
-  const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' });
-  if (error) throw new Error('This reset link is invalid or has expired. Ask for a new one.');
+  if (token !== 'session') {
+    await supabase.auth.signOut({ scope: 'local' });
+    const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' });
+    if (error) throw new Error('This reset link is invalid or has expired. Ask for a new one.');
+  } else {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) throw new Error('This reset link is invalid or has expired. Ask for a new one.');
+  }
   const { error: failed } = await supabase.auth.updateUser({ password });
+  await supabase.auth.signOut({ scope: 'local' });
   if (failed) throw authError(failed);
-  if (!before.session) await supabase.auth.signOut({ scope: 'local' });   // they sign in with the new password
   return 'Your password is changed. Sign in with it now.';
 }
 

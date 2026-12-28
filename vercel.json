@@ -1,4 +1,28 @@
 {
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "dayloapp.vercel.app"
+        }
+      ],
+      "destination": "https://daylo.mhdigilab.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "planpulse-zeta.vercel.app"
+        }
+      ],
+      "destination": "https://daylo.mhdigilab.com/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/(start|terms|privacy|contact)",
