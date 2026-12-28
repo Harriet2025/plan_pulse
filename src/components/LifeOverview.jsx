@@ -32,7 +32,7 @@ function Tile({ icon, label, value, caption, onClick, warn = false }) {
 const dayName = (key, today) => (key === today ? 'Today' : daysUntil(key) === 1 ? 'Tomorrow'
   : new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }));
 
-export default function LifeOverview() {
+export default function LifeOverview({ rail = false }) {
   const { user, goals, activeGoals, dayPlans, events, money, content, now, setView, openDay } = useApp();
   const [form, setForm] = useState(null);   // { type: 'event' } | { type: 'money', kind }
   const today = localDate(now);
@@ -80,7 +80,7 @@ export default function LifeOverview() {
     <section aria-labelledby="lifeH">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="lifeH" className="text-sm font-extrabold text-charcoal">Your life at a glance</h2>
-        <div className="flex flex-wrap gap-1.5">
+        <div className={rail ? 'grid w-full grid-cols-2 gap-1.5' : 'flex flex-wrap gap-1.5'}>
           <button type="button" onClick={() => openDay(today)} className={quick}><ListPlus className="h-4 w-4 text-rust-dark" aria-hidden="true" />Plan</button>
           <button type="button" onClick={() => setForm({ type: 'event' })} className={quick}><CalendarPlus className="h-4 w-4 text-rust-dark" aria-hidden="true" />Event</button>
           {hasMoney && (
@@ -92,7 +92,7 @@ export default function LifeOverview() {
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className={cn('mt-3 grid grid-cols-2 gap-3', !rail && 'md:grid-cols-4')}>
         <Tile icon={<SectionIcon id="planner" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Today" onClick={() => openDay(today)}
           value={all.length ? `${doneToday} of ${all.length} done` : 'Free day'}
           caption={load.tasks.length ? `${load.tasks.length} left${load.planned ? ` · ${fmtMinutes(load.planned)}` : ''}` : all.length ? 'All done. Well done!' : 'Tap to plan your day'} />

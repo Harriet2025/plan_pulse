@@ -14,11 +14,9 @@ import { FocusCard, WeekNudge } from './WeeklyPlan';
 import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
-import ProjectsCard from './projects/ProjectsCard';
-import MoneyCard from './money/MoneyCard';
-import ContentCard from './content/ContentCard';
 import WhatsNew from './WhatsNew';
 import LifeOverview from './LifeOverview';
+import { ActivityChart, AreasPanel, GoalsProgress, MoneyBars, RailTabs, WeekCompare } from './dashboard/DashParts';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
 const getReviewed = () => { try { return new Set(JSON.parse(localStorage.getItem(REVIEWED_KEY) || '[]')); } catch { return new Set(); } };
@@ -150,7 +148,7 @@ function Hero() {
   return (
     // Blue hero. All text on it is white, which keeps well over 4.5:1 on every part of the gradient.
     <section className="relative overflow-hidden rounded-xl bg-rust p-5 text-white md:p-7" style={heroStyle}>
-      <div className="relative flex flex-wrap items-center justify-between gap-6">
+      <div className="relative flex flex-wrap items-center justify-between gap-6 md:flex-nowrap">
         <div className="min-w-0 max-w-xl">
           <p className="hidden text-xs font-bold uppercase tracking-[0.2em] text-white md:block">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
           <h2 className="pr-24 text-2xl font-extrabold leading-tight tracking-tight text-white md:mt-2 md:pr-0 md:text-4xl">{greeting()}, {first}</h2>
@@ -173,7 +171,7 @@ function Hero() {
           </div>
         </div>
         <div className="absolute right-0 top-0 md:relative md:flex md:flex-col md:items-center md:gap-3">
-          <div className="relative h-20 w-20 md:h-40 md:w-40" role="img" aria-label={ringHelp}>
+          <div className="relative h-20 w-20 md:h-36 md:w-36" role="img" aria-label={ringHelp}>
             <Ring pct={overall} track="rgba(255,255,255,.25)" stroke="#fff" />
             <div className="absolute inset-0 grid place-items-center text-center">
               <div>
@@ -380,30 +378,6 @@ function WeekStrip() {
   );
 }
 
-function FocusAreas() {
-  const { categories, activeGoals } = useApp();
-  const rows = categories.map((c) => {
-    const gs = activeGoals.filter((g) => g.category_id === c.id);
-    return { c, goals: gs.length, ...taskTotals(gs) };
-  }).filter((x) => x.goals).sort((a, b) => b.total - a.total).slice(0, 4);
-  return (
-    <section className="hidden rounded-3xl border border-oat bg-soft p-5 xl:block" style={cardShadow} aria-labelledby="focusH">
-      <div className="flex items-center justify-between"><h2 id="focusH" className="text-sm font-extrabold text-charcoal">Focus areas</h2><span className="text-[11px] font-bold uppercase tracking-[0.16em] text-muted">By category</span></div>
-      <div className="mt-4 grid gap-4">
-        {rows.length ? rows.map(({ c, pct }) => (
-          <div key={c.id}>
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex min-w-0 items-center gap-2 font-bold text-charcoal"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} /><span className="truncate">{c.name}</span></span>
-              <span className="text-xs font-bold tabular-nums text-muted">{pct}%</span>
-            </div>
-            <Bar pct={pct} className="mt-1.5" fillStyle={{ background: c.color }} label={`${c.name} progress`} />
-          </div>
-        )) : <p className="text-sm text-muted">Your categories will appear here as you add goals.</p>}
-      </div>
-    </section>
-  );
-}
-
 // Types out one quote at a time, then fades to the next
 function QuoteCard() {
   const { openGoalModal } = useApp();
@@ -436,25 +410,6 @@ function QuoteCard() {
       </div>
       <button type="button" onClick={() => openGoalModal()} className="relative mt-3 rounded-lg bg-rust px-4 py-2 text-xs font-extrabold text-white hover:bg-rust-strong">Set a new goal</button>
     </section>
-  );
-}
-
-function RightRail() {
-  return (
-    <aside className="contents md:grid md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:gap-6 xl:order-last" aria-label="Streak, reminders and motivation">
-      <div className="max-md:order-1 md:contents"><ProjectsCard /></div>
-      <div className="max-md:order-1 md:contents"><PagesCard /></div>
-      <div className="max-md:order-1 md:contents"><MoneyCard /></div>
-      <div className="max-md:order-1 md:contents"><ContentCard /></div>
-      <div className="max-md:order-1 md:contents"><FocusCard /></div>
-      <div className="max-md:order-2 md:contents"><WeekStrip /></div>
-      <section className="hidden rounded-3xl border border-oat bg-soft p-5 xl:block" style={cardShadow} aria-labelledby="railH">
-        <div className="flex items-center justify-between"><h2 id="railH" className="text-sm font-extrabold text-charcoal">Reminders &amp; deadlines</h2><span className="grid h-8 w-8 place-items-center rounded-lg bg-rust/10 text-rust-dark"><BellRing className="h-4 w-4" aria-hidden="true" /></span></div>
-        <NotifList className="-mx-2 mt-3 grid max-h-72 gap-0.5 overflow-y-auto overflow-x-hidden" empty={<p className="py-6 text-center text-sm text-muted">Nothing coming up. Give a plan a time and you get a reminder when it starts.</p>} />
-      </section>
-      <FocusAreas />
-      <div className="max-md:order-3 md:contents"><QuoteCard /></div>
-    </aside>
   );
 }
 
@@ -591,27 +546,57 @@ function GoalsPanel() {
   );
 }
 
+/** True on wide screens (xl, 1280px and up), where the Dashboard gets its side column. */
+function useWide() {
+  const q = '(min-width: 1280px)';
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia?.(q);
+    if (!m) return undefined;
+    const fn = () => setWide(m.matches);
+    m.addEventListener('change', fn);
+    return () => m.removeEventListener('change', fn);
+  }, []);
+  return wide;
+}
+
+// The layout: a main column (welcome, goals progress, charts, areas, the day, every goal) and, on wide screens, a
+// side column (everything at a glance, reminders and partners, the streak week, focus, pages, a quote).
 export default function Dashboard() {
+  const wide = useWide();
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6">
-      <Hero />
-      <WeekNudge />
-      <EveningNudge />
-      <ReviewNudge />
-      <InstallNudge />
-      <WhatsNew />
-      <CatchUpBanner />
-      <LifeOverview />
-      {/* The day: what to do, what is coming, and today's habits */}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 md:gap-6 xl:grid-cols-3">
-        <LoadCard />
-        <UpcomingCard />
-        <HabitsCard />
-      </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <RightRail />
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:gap-6">
+        <Hero />
+        <WeekNudge />
+        <EveningNudge />
+        <ReviewNudge />
+        <InstallNudge />
+        <WhatsNew />
+        <CatchUpBanner />
+        {!wide && <LifeOverview />}
+        <GoalsProgress />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="md:col-span-2 2xl:col-span-1"><ActivityChart /></div>
+          <WeekCompare />
+          <MoneyBars />
+        </div>
+        <AreasPanel />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
+          <LoadCard />
+          <UpcomingCard />
+          <HabitsCard />
+        </div>
         <GoalsPanel />
       </div>
+      <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:gap-6" aria-label="At a glance">
+        {wide && <LifeOverview rail />}
+        <RailTabs />
+        <WeekStrip />
+        <FocusCard />
+        <PagesCard />
+        <QuoteCard />
+      </aside>
     </div>
   );
 }
