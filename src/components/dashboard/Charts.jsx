@@ -7,6 +7,7 @@ import { catIcon } from '../../lib/constants';
 import { habitsOf } from '../../lib/habits';
 import { addDays, cn, daysUntil, localDate } from '../../lib/utils';
 import { InfoTip, cardShadow } from '../ui';
+import SortAreas, { useUnsorted } from './SortAreas';
 
 // The progress charts on the main Dashboard and on each area's dashboard (src/lib/areas.js does the counting).
 // Every area keeps its own colour everywhere: its bar, its slice of the donut, its part of each day's column, and the
@@ -14,7 +15,7 @@ import { InfoTip, cardShadow } from '../ui';
 
 const card = 'min-w-0 rounded-2xl border border-oat bg-soft p-4 md:p-5';
 const head = 'text-sm font-extrabold text-charcoal';
-const NONE = { id: 'none', name: 'No area', color: '#94A3B8' };
+const NONE = { id: 'none', name: 'Not sorted yet', color: '#94A3B8' };
 const shortDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
 const shortDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const monthName = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'short' });
@@ -80,6 +81,8 @@ export function EffortDonut({ period, categoryId = null }) {
   for (const d of days) for (const [k, n] of Object.entries(d.byArea)) totals[k] = (totals[k] ?? 0) + n;
   const parts = Object.entries(totals).map(([k, n]) => ({ a: k === 'none' ? NONE : findArea(categories, Number(k)), n })).sort((x, y) => y.n - x.n);
   const sum = parts.reduce((s, p) => s + p.n, 0);
+  const unsorted = useUnsorted();
+  const [sorting, setSorting] = useState(false);
   const R = 52, C = 2 * Math.PI * R;
   let at = 0;
   return (
@@ -97,7 +100,7 @@ export function EffortDonut({ period, categoryId = null }) {
           <text x="70" y="68" textAnchor="middle" fontSize="24" fontWeight="800" fill="rgb(var(--charcoal))">{sum}</text>
           <text x="70" y="86" textAnchor="middle" fontSize="10" fontWeight="600" fill="rgb(var(--muted))">done</text>
         </svg>
-        <ul className="grid min-w-0 flex-1 gap-1.5 text-xs">
+        <ul className="grid min-w-0 flex-1 basis-32 grid-cols-[minmax(0,1fr)] gap-1.5 text-xs">
           {parts.slice(0, 6).map((p) => (
             <li key={p.a.id} className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: p.a.color }} aria-hidden="true" />
@@ -108,6 +111,13 @@ export function EffortDonut({ period, categoryId = null }) {
           {!sum && <li className="text-muted">Tick off plans, habits and goal steps and the split shows here.</li>}
         </ul>
       </div>
+      {categoryId == null && unsorted.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-panel px-3 py-2.5">
+          <p className="min-w-0 flex-1 basis-48 text-xs text-muted"><b className="text-charcoal">{unsorted.length} plan{unsorted.length === 1 ? ' is' : 's are'} not in an area yet,</b> so {unsorted.length === 1 ? 'it shows' : 'they show'} as grey.</p>
+          <button type="button" onClick={() => setSorting(true)} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-extrabold text-white hover:bg-primary-hover">Sort them into areas</button>
+        </div>
+      )}
+      {sorting && <SortAreas onClose={() => setSorting(false)} />}
     </section>
   );
 }
@@ -183,13 +193,45 @@ export function WeekSchedule({ categoryId = null, onAdd }) {
   const { dayPlans, events, goals, categories, now, openDay } = useApp();
   const week = useMemo(() => weekSchedule({ dayPlans, events, goals }, now, eventsOn, categoryId), [dayPlans, events, goals, now, categoryId]);
   const today = localDate(now);
+  const [pick, setPick] = useState(null);   // phones: the day shown
+  const sel = week.find((d) => d.key === pick) ?? week.find((d) => d.key === today) ?? week[0];
+  const when = (it) => it.time ?? (it.kind === 'event' ? 'All day' : it.kind === 'habit' ? 'Habit' : 'Any time');
   return (
     <section className={card} style={cardShadow} aria-labelledby="wsH">
       <div className="flex items-center justify-between gap-2">
         <h2 id="wsH" className={head}>Weekly schedule</h2>
         {onAdd && <button type="button" onClick={onAdd} className="inline-flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-primary-hover"><Plus className="h-3.5 w-3.5" aria-hidden="true" />Add to timetable</button>}
       </div>
-      <div className="no-scrollbar -mx-1 mt-3 overflow-x-auto px-1">
+      {/* Phones: pick a day, see its list */}
+      <div className="mt-3 md:hidden">
+        <div className="grid grid-cols-7 gap-1" role="tablist" aria-label="Day of the week">
+          {week.map((d) => {
+            const on = d.key === sel.key;
+            return (
+              <button key={d.key} type="button" role="tab" aria-selected={on} onClick={() => setPick(d.key)} aria-label={`${shortDay(d.key)} ${shortDate(d.key)}: ${d.items.length} thing${d.items.length === 1 ? '' : 's'}`}
+                className={cn('flex flex-col items-center rounded-xl border py-1.5', on ? 'border-rust bg-rust text-white' : d.key === today ? 'border-rust/50 bg-rust/5 text-charcoal' : 'border-oat bg-ivory text-charcoal')}>
+                <span className={cn('text-[10px] font-bold uppercase', on ? 'text-white/85' : 'text-muted')}>{shortDay(d.key).slice(0, 3)}</span>
+                <span className="text-sm font-extrabold tabular-nums">{Number(d.key.slice(8))}</span>
+                <span className={cn('mt-0.5 h-1 w-1 rounded-full', d.items.length ? (on ? 'bg-white' : 'bg-rust') : 'bg-transparent')} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        <ul className="mt-3 grid gap-1.5" aria-label={`${shortDay(sel.key)} ${shortDate(sel.key)}`}>
+          {sel.items.map((it) => {
+            const a = findArea(categories, it.area);
+            return (
+              <li key={it.id} className="flex items-center gap-3 rounded-lg border border-oat border-l-[3px] bg-ivory px-3 py-2" style={{ borderLeftColor: a.color }}>
+                <span className={cn('min-w-0 flex-1 text-sm font-semibold leading-snug', it.done ? 'text-muted line-through' : 'text-charcoal')}>{it.title}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted">{when(it)}</span>
+              </li>
+            );
+          })}
+          {!sel.items.length && <li className="rounded-lg border border-dashed border-oat py-4 text-center text-sm text-muted">Nothing planned. A free day.</li>}
+        </ul>
+        <button type="button" onClick={() => openDay(sel.key)} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-rust-dark hover:underline">Open this day in the planner<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
+      </div>
+      <div className="no-scrollbar -mx-1 mt-3 hidden overflow-x-auto px-1 md:block">
         <ol className="grid min-w-[44rem] grid-cols-7 gap-2">
           {week.map((d) => (
             <li key={d.key} className={cn('min-w-0 rounded-xl border p-2', d.key === today ? 'border-rust bg-rust/5' : 'border-oat bg-ivory')}>
@@ -203,7 +245,7 @@ export function WeekSchedule({ categoryId = null, onAdd }) {
                   return (
                     <li key={it.id} className="rounded-md border-l-[3px] bg-soft px-1.5 py-1" style={{ borderColor: a.color }}>
                       <span className={cn('block truncate text-[11px] font-semibold', it.done ? 'text-muted line-through' : 'text-charcoal')}>{it.title}</span>
-                      <span className="block text-[10px] text-faint">{it.time ?? (it.kind === 'event' ? 'All day' : it.kind === 'habit' ? 'Habit' : 'Any time')}</span>
+                      <span className="block text-[10px] text-faint">{when(it)}</span>
                     </li>
                   );
                 })}

@@ -61,7 +61,7 @@ function Invites({ onAccepted }) {
   const { partners: { incoming, outgoing }, partnerAction, toast } = useApp();
   if (!incoming.length && !outgoing.length) return null;
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       {incoming.map((i) => (
         <motion.div key={`i${i.id}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border-2 border-rust/40 bg-rust/5 p-3">
           <div className="flex items-center gap-3">
@@ -87,7 +87,7 @@ function Invites({ onAccepted }) {
           </span>
           <button type="button" onClick={async () => { const m = await partnerAction('resend', { id: o.id, email: o.email }); if (typeof m === 'string') toast(m); }}
             className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-bold text-rust-dark hover:bg-oat/60">Email again</button>
-          <button type="button" onClick={() => partnerAction('decline', { id: o.id })} aria-label={`Cancel the invite to ${o.email}`} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-oat/60 hover:text-danger"><X className="h-4 w-4" aria-hidden="true" /></button>
+          <button type="button" onClick={() => partnerAction('decline', { id: o.id })} aria-label={`Cancel the invite to ${o.email}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-oat/60 hover:text-danger"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
       ))}
     </div>
@@ -98,12 +98,12 @@ function PartnerList({ selected, onSelect }) {
   const { partners: { partners } } = useApp();
   if (!partners.length) return null;
   return (
-    <ul className="grid gap-1.5" aria-label="Your partners">
+    <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5" aria-label="Your partners">
       {partners.map((p) => (
         <li key={p.id}>
           <button type="button" onClick={() => onSelect(p.id)} aria-current={selected === p.id ? 'true' : undefined}
             className={cn('flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition-colors', selected === p.id ? 'border-rust bg-rust/10' : 'border-oat bg-soft hover:border-blush')}>
-            <span className="relative">
+            <span className="relative shrink-0">
               <Avatar user={p.partner} className="h-11 w-11 text-base" />
               {p.partner.streak_active_today && <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full bg-success text-on-status ring-2 ring-soft" title="Active today"><Check className="h-2.5 w-2.5" strokeWidth={4} aria-hidden="true" /></span>}
             </span>
@@ -117,7 +117,7 @@ function PartnerList({ selected, onSelect }) {
                   : p.last ? `${p.last.mine ? 'You: ' : ''}${p.last.kind === 'CHEER' ? `cheered ${p.last.body}` : p.last.kind === 'NUDGE' ? 'sent a nudge 👋' : p.last.kind === 'IMAGE' ? `📷 ${p.last.body || 'Photo'}` : p.last.kind === 'VIDEO' ? `🎬 ${p.last.body || 'Video'}` : p.last.body}` : 'Say hello 👋'}
               </span>
             </span>
-            {p.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rust px-1.5 text-[11px] font-extrabold tabular-nums text-white" aria-label={`${p.unread} unread`}>{p.unread}</span>}
+            {p.unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-rust px-1.5 text-[11px] font-extrabold tabular-nums text-white" aria-label={`${p.unread} unread`}>{p.unread}</span>}
           </button>
         </li>
       ))}
@@ -747,7 +747,7 @@ export default function PartnersView() {
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-      <aside className={cn('grid gap-4', entry && 'hidden lg:grid')} aria-label="Partners and invites">
+      <aside className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4', entry && 'hidden lg:grid')} aria-label="Partners and invites">
         <PartnerList selected={selected} onSelect={setSelected} />
         <Invites onAccepted={setSelected} />
         <InviteForm />

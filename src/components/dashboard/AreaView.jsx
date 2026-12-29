@@ -209,13 +209,13 @@ function Untagged({ area }) {
   if (!list.length) return null;
   return (
     <section className={card} style={cardShadow} aria-labelledby="utH">
-      <h2 id="utH" className="text-sm font-extrabold text-charcoal">Belongs to {area.name}?</h2>
-      <p className="mt-0.5 text-xs text-muted">These repeat but have no area yet.</p>
+      <h2 id="utH" className="text-sm font-extrabold text-charcoal">Are any of these for {area.name}?</h2>
+      <p className="mt-0.5 text-xs text-muted">They are not in any area yet. Add the ones that belong here.</p>
       <ul className="mt-2 grid gap-1">
         {list.map((p) => (
           <li key={p.id} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-panel">
             <span className="min-w-0 flex-1 truncate text-sm text-charcoal">{p.icon ? `${p.icon} ` : ''}{p.title}</span>
-            <button type="button" onClick={() => editDayPlan(p.id, { categoryId: area.id }, `Filed under ${area.name}.`)} className="shrink-0 rounded-lg border border-oat bg-ivory px-2 py-1 text-[11px] font-bold text-charcoal hover:border-rust">Add here</button>
+            <button type="button" onClick={() => editDayPlan(p.id, { categoryId: area.id }, `Filed under ${area.name}.`)} className="shrink-0 rounded-lg border border-oat bg-ivory px-2 py-1 text-[11px] font-bold text-charcoal hover:border-rust">Add to {area.name}</button>
           </li>
         ))}
       </ul>

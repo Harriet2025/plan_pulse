@@ -14,7 +14,6 @@ import { FocusCard, WeekNudge } from './WeeklyPlan';
 import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
-import WhatsNew from './WhatsNew';
 import LifeOverview from './LifeOverview';
 import { ActivityChart, GoalsProgress, MoneyBars, RailTabs, WeekCompare } from './dashboard/DashParts';
 import { AreaProgress, DeadlinesNotes, DoneChart, EffortDonut, HabitsChart, PROGRESS_HELP, PeriodTabs, WeekSchedule } from './dashboard/Charts';
@@ -104,7 +103,17 @@ function HeroRewards() {
   const { rewards: r, setView } = useApp();
   const t = r.today, w = r.week;
   return (
-    <div className="relative mt-5 grid grid-cols-1 gap-4 border-t border-white/20 pt-4 pr-8 sm:grid-cols-3 sm:gap-6">
+    <>
+    {/* Phones: one short row */}
+    <div className="mt-4 flex items-center gap-1 border-t border-white/20 pt-3 sm:hidden">
+      <dl className="grid min-w-0 flex-1 grid-cols-3 gap-2 text-white">
+        <div className="min-w-0"><dt className="truncate text-[11px] text-white/80">Today</dt><dd className="truncate text-sm font-extrabold tabular-nums">{t.perfect ? 'Perfect' : t.total ? `${t.done} / ${t.total}` : '—'}</dd></div>
+        <div className="min-w-0"><dt className="truncate text-[11px] text-white/80">Level {r.level.n}</dt><dd><button type="button" onClick={() => setView('history')} className="max-w-full truncate text-left text-sm font-extrabold hover:underline">{r.level.name}</button></dd></div>
+        <div className="min-w-0"><dt className="truncate text-[11px] text-white/80">This week</dt><dd className="truncate text-sm font-extrabold">{w.medal ? w.medal.name : `${w.perfect} perfect`}</dd></div>
+      </dl>
+      <InfoTip text={REWARDS_HELP} label="How points and medals work" align="right" className="[&>button]:text-white [&>button:hover]:bg-white/20" />
+    </div>
+    <div className="relative mt-5 hidden grid-cols-1 gap-4 border-t border-white/20 pt-4 pr-8 sm:grid sm:grid-cols-3 sm:gap-6">
       <span className="absolute right-0 top-4"><InfoTip text={REWARDS_HELP} label="How points and medals work" align="right" className="[&>button]:text-white [&>button:hover]:bg-white/20" /></span>
       <HeroStat emoji={t.perfect ? { name: 'star' } : { name: 'check' }} value={t.perfect ? 'Perfect day' : t.total ? `${t.done} / ${t.total}` : '—'}
         caption={t.perfect ? 'Every plan for today is done' : t.total ? "Today's plans done" : 'Nothing planned today'} />
@@ -116,6 +125,7 @@ function HeroRewards() {
       <HeroStat emoji={w.medal ? { char: w.medal.emoji } : { name: 'medal' }} value={w.medal ? w.medal.name : `${w.perfect} perfect day${w.perfect === 1 ? '' : 's'}`}
         caption={w.next ? `This week · ${w.next.days - w.perfect} more for ${w.next.name.replace(' week', '')}` : 'This week · top medal!'} />
     </div>
+    </>
   );
 }
 
@@ -150,16 +160,16 @@ function Hero() {
 
   return (
     // The welcome, on the user's own cover (a photo or a preset). The cover keeps a dark veil, so the white text reads.
-    <Cover board="home" fallback="daylo" color="rgb(var(--rust))" label="Welcome" className="p-5 pt-12 md:p-7">
+    <Cover board="home" fallback="daylo" color="rgb(var(--rust))" label="Welcome" className="p-5 pt-11 md:p-7">
       <div className="relative flex flex-wrap items-center justify-between gap-6 md:flex-nowrap">
         <div className="min-w-0 max-w-xl">
           <p className="hidden text-xs font-bold uppercase tracking-[0.2em] text-white md:block">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
           <h2 className="pr-24 text-2xl font-extrabold leading-tight tracking-tight text-white md:mt-2 md:pr-0 md:text-4xl">{greeting()}, {first}</h2>
           <p className="mt-2 pr-24 text-sm leading-relaxed text-white md:pr-0 md:text-base">{sub}</p>
-          <div className="mt-4 grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-3">
-            <button type="button" onClick={openNext} className="col-span-2 inline-flex items-center justify-center gap-2 rounded-xl bg-soft px-5 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel"><Compass className="h-4 w-4" aria-hidden="true" />What should I do now?</button>
-            <button type="button" onClick={() => openGoalModal()} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2.5 md:px-5 text-sm font-bold text-white hover:bg-white/25"><Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />New goal</button>
-            <button type="button" onClick={() => setView('history')} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2.5 md:px-5 text-sm font-bold text-white hover:bg-white/25"><BarChart3 className="h-4 w-4" aria-hidden="true" />View progress</button>
+          <div className="mt-4 flex gap-2 md:flex-wrap md:gap-3">
+            <button type="button" onClick={openNext} className="inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-soft px-3 py-2.5 text-sm font-extrabold text-rust-dark hover:bg-panel md:flex-none md:px-5"><Compass className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate"><span className="md:hidden">What now?</span><span className="hidden md:inline">What should I do now?</span></span></button>
+            <button type="button" onClick={() => openGoalModal()} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2.5 md:px-5 text-sm font-bold text-white hover:bg-white/25"><Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />New goal</button>
+            <button type="button" onClick={() => setView('history')} aria-label="View progress" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/15 px-3 py-2.5 md:px-5 text-sm font-bold text-white hover:bg-white/25"><BarChart3 className="h-4 w-4" aria-hidden="true" /><span className="hidden md:inline">View progress</span></button>
           </div>
           {/* Phones: which period the ring shows, and the switch to change it */}
           <div className="mt-4 flex items-center justify-between gap-2 md:hidden">
@@ -562,7 +572,6 @@ export default function Dashboard() {
         <EveningNudge />
         <ReviewNudge />
         <InstallNudge />
-        <WhatsNew />
         <CatchUpBanner />
         <LifeOverview />
         <div className="xl:hidden"><MyDashboards /></div>
