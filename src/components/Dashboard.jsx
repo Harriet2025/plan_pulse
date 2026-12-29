@@ -150,7 +150,7 @@ function Hero() {
 
   return (
     // The welcome, on the user's own cover (a photo or a preset). The cover keeps a dark veil, so the white text reads.
-    <Cover board="home" fallback="daylo" color="rgb(var(--rust))" label="Welcome" className="p-5 pt-14 md:p-7 md:pt-14">
+    <Cover board="home" fallback="daylo" color="rgb(var(--rust))" label="Welcome" className="p-5 pt-12 md:p-7">
       <div className="relative flex flex-wrap items-center justify-between gap-6 md:flex-nowrap">
         <div className="min-w-0 max-w-xl">
           <p className="hidden text-xs font-bold uppercase tracking-[0.2em] text-white md:block">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>

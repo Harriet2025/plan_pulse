@@ -54,13 +54,15 @@ export default function Cover({ board, categoryId = null, color, fallback = 'are
   };
 
   return (
-    <section className={cn('relative isolate overflow-hidden rounded-3xl text-white', className)} aria-label={label}>
+    <section className={cn('group/cover relative isolate overflow-hidden rounded-3xl text-white', className)} aria-label={label}>
       <div className="absolute inset-0 -z-10 bg-deep" style={coverStyle(b?.cover, { url, color, y, fallback })} aria-hidden="true" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/65 via-black/25 to-black/0" aria-hidden="true" />
       <div className="absolute right-3 top-3 z-10">
         <button ref={toggle} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog"
-          className="inline-flex items-center gap-1.5 rounded-lg bg-black/35 px-2.5 py-1.5 text-xs font-bold text-white backdrop-blur hover:bg-black/50">
-          <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />{busy ? 'Uploading…' : 'Change cover'}
+          aria-label={busy ? 'Uploading cover' : 'Change cover'}
+          className={cn('inline-flex items-center gap-1.5 rounded-lg bg-black/35 p-2 text-xs font-bold text-white backdrop-blur transition-opacity hover:bg-black/50 [@media(hover:hover)]:px-2.5 [@media(hover:hover)]:py-1.5',
+            !open && !busy && '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/cover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100')}>
+          <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden [@media(hover:hover)]:inline">{busy ? 'Uploading…' : 'Change cover'}</span>
         </button>
         {open && (
           <div ref={panel} role="dialog" aria-label="Change cover" className="absolute right-0 top-10 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl border border-oat bg-soft p-3 text-charcoal shadow-xl">

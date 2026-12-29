@@ -85,8 +85,8 @@ export default function AreaView() {
       <AnimatePresence>{form === 'plan' && <TimetableForm key="tf" area={c} onClose={() => setForm(null)} />}</AnimatePresence>
       {form === 'event' && <EventForm at={{ date: localDate(now), categoryId: c.id }} onClose={() => setForm(null)} />}
 
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-        {tiles.map((t) => <Tile key={t.label} {...t} />)}
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-oat bg-oat md:grid-cols-5" style={cardShadow}>
+        {tiles.map((t, i) => <Tile key={t.label} {...t} wide={i === tiles.length - 1 && tiles.length % 2 === 1} />)}
       </dl>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -116,17 +116,16 @@ export default function AreaView() {
   );
 }
 
-function Tile({ label, value, sub, color, icon: Icon, bar }) {
+function Tile({ label, value, sub, color, icon: Icon, bar, wide }) {
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-2xl border border-oat bg-soft p-4" style={cardShadow}>
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} aria-hidden="true" />
-      <dt className="flex items-center gap-2 text-xs font-bold text-muted">
-        <span className="grid h-7 w-7 place-items-center rounded-lg text-white" style={{ background: color }} aria-hidden="true"><Icon className="h-4 w-4" /></span>{label}
+    <div className={cn('min-w-0 bg-soft px-4 py-3.5', wide && 'col-span-2 md:col-span-1')}>
+      <dt className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted">
+        <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} strokeWidth={2.2} aria-hidden="true" /><span className="truncate">{label}</span>
       </dt>
-      <dd className="mt-2">
-        <span className="block truncate text-2xl font-extrabold tabular-nums text-charcoal">{value}</span>
+      <dd className="mt-1.5">
+        <span className="block truncate text-xl font-extrabold tabular-nums text-charcoal">{value}</span>
         <span className="block truncate text-xs text-muted">{sub}</span>
-        {bar != null && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-oat"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, bar)}%`, background: color }} /></span>}
+        {bar != null && <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-oat"><span className="block h-full rounded-full" style={{ width: `${Math.min(100, bar)}%`, background: color }} /></span>}
       </dd>
     </div>
   );

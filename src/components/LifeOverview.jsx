@@ -15,19 +15,19 @@ import { EntryForm } from './money/MoneyForms';
 // money, content, streak). Each shows where things stand and opens its section. The buttons add a plan, an event or
 // a money entry straight from here.
 
-// Each tile has its own colour (its icon, the stripe on top and its bar), so the row never reads as one grey block
-function Tile({ Icon, color, label, value, caption, onClick, warn = false, pct = null }) {
+// One panel split by thin lines, like a summary sheet. Each part keeps its own colour, but only in its small icon and
+// its bar, so the row stays calm instead of eight loud cards.
+function Tile({ Icon, color, label, value, caption, onClick, warn = false, pct = null, wide = false }) {
   return (
     <button type="button" onClick={onClick} aria-label={`${label}: ${value}. ${caption}`}
-      className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-oat bg-soft p-3.5 pt-4 text-left transition-colors hover:border-rust" style={cardShadow}>
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} aria-hidden="true" />
-      <span className="flex min-w-0 items-center gap-2">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white" style={{ background: color }} aria-hidden="true"><Icon className="h-4 w-4" strokeWidth={2.2} /></span>
-        <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted">{label}</span>
+      className={cn('flex min-w-0 flex-col bg-soft px-4 py-3.5 text-left transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rust', wide && 'col-span-2')}>
+      <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted">
+        <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} strokeWidth={2.2} aria-hidden="true" />
+        <span className="truncate">{label}</span>
       </span>
-      <span className="mt-2 truncate text-xl font-extrabold tabular-nums text-charcoal">{value}</span>
-      <span className={cn('mt-0.5 truncate text-xs', warn ? 'font-semibold text-danger' : 'text-muted')}>{caption}</span>
-      {pct != null && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-oat" aria-hidden="true"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} /></span>}
+      <span className="mt-1.5 truncate text-lg font-extrabold tabular-nums text-charcoal">{value}</span>
+      <span className={cn('truncate text-xs', warn ? 'font-semibold text-danger' : 'text-muted')}>{caption}</span>
+      {pct != null && <span className="mt-2.5 block h-1 overflow-hidden rounded-full bg-oat" aria-hidden="true"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} /></span>}
     </button>
   );
 }
@@ -95,7 +95,7 @@ export default function LifeOverview({ rail = false }) {
         </div>
       </div>
 
-      <div className={cn('mt-3 grid grid-cols-2 gap-3', !rail && 'md:grid-cols-4')}>
+      <div className={cn('mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-oat bg-oat', !rail && 'md:grid-cols-4')} style={cardShadow}>
         <Tile Icon={ClipboardCheck} color="#2563EB" pct={all.length ? Math.round((100 * doneToday) / all.length) : null} label="Today" onClick={() => openDay(today)}
           value={all.length ? `${doneToday} of ${all.length} done` : 'Free day'}
           caption={load.tasks.length ? `${load.tasks.length} left${load.planned ? ` · ${fmtMinutes(load.planned)}` : ''}` : all.length ? 'All done. Well done!' : 'Tap to plan your day'} />
@@ -120,7 +120,7 @@ export default function LifeOverview({ rail = false }) {
             value={`${posts.late.length + posts.soon.length} to post`} warn={posts.late.length > 0}
             caption={posts.late.length ? `${posts.late.length} late` : `${content.filter((c) => c.stage === 'IDEA').length} ideas waiting`} />
         )}
-        <Tile Icon={Trophy} color="#DC2626" label="Streak" onClick={() => setView('history')}
+        <Tile Icon={Trophy} color="#DC2626" wide={!posts} label="Streak" onClick={() => setView('history')}
           value={`${user.streak_count ?? 0} day${user.streak_count === 1 ? '' : 's'}`}
           caption={`Best ${user.best_streak ?? 0} · see your progress`} />
       </div>
