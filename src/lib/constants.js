@@ -1,4 +1,4 @@
-import { GraduationCap, Briefcase, Church, UserRound, HeartPulse, Users, Wallet, Shapes, Tag } from 'lucide-react';
+import { GraduationCap, Briefcase, Church, HandHeart, UserRound, HeartPulse, Users, Wallet, Shapes, Tag } from 'lucide-react';
 
 // Life areas. Day / Week / Month / Year are not categories: they are a goal's horizon (see HORIZONS below).
 // The ids match the categories table. Sober, desaturated hues (navy, slate, teal, olive, bronze) that read as
@@ -6,7 +6,7 @@ import { GraduationCap, Briefcase, Church, UserRound, HeartPulse, Users, Wallet,
 export const CATEGORIES = [
   { id: 1,  name: 'School',   color: '#2563EB' },
   { id: 2,  name: 'Work',     color: '#4338CA' },
-  { id: 3,  name: 'Church',   color: '#7E22CE' },
+  { id: 3,  name: 'Spiritual', color: '#7E22CE' },
   { id: 8,  name: 'Personal', color: '#0E7490' },
   { id: 10, name: 'Health',   color: '#DC2626' },
   { id: 11, name: 'Family',   color: '#C2410C' },
@@ -15,7 +15,7 @@ export const CATEGORIES = [
 ];
 
 export const CAT_ICONS = {
-  School: GraduationCap, Work: Briefcase, Church, Personal: UserRound, Health: HeartPulse, Family: Users, Finance: Wallet, Others: Shapes,
+  School: GraduationCap, Work: Briefcase, Spiritual: HandHeart, Church, Personal: UserRound, Health: HeartPulse, Family: Users, Finance: Wallet, Others: Shapes,
 };
 export const catIcon = (name) => CAT_ICONS[name] || Tag;   // personal categories get a tag
 
@@ -64,7 +64,7 @@ export const TEMPLATES = [
   { title: 'Ace my exams', cat: 'School', timeframe: 'MONTHLY', priority: 'HIGH', tasks: ['Make a study timetable', 'Revise one topic every day', 'Practise past questions', 'Review weak areas'] },
   { title: 'Get fit this month', cat: 'Health', timeframe: 'MONTHLY', priority: 'MEDIUM', tasks: ['Walk 20 minutes every day', 'Workout three times a week', 'Drink enough water', 'Sleep before 10pm'] },
   { title: 'Finish my work project', cat: 'Work', timeframe: 'WEEKLY', priority: 'HIGH', tasks: ['List the deliverables', 'Draft the first version', 'Get feedback', 'Submit the final version'] },
-  { title: 'Grow in my faith this month', cat: 'Church', timeframe: 'MONTHLY', priority: 'MEDIUM', tasks: ['Read a chapter every morning', 'Pray for ten minutes a day', 'Join a Bible study group'] },
+  { title: 'Grow in my faith this month', cat: 'Spiritual', timeframe: 'MONTHLY', priority: 'MEDIUM', tasks: ['Read a chapter every morning', 'Pray for ten minutes a day', 'Join a Bible study group'] },
   { title: 'Get a first class this year', cat: 'School', timeframe: 'YEARLY', priority: 'HIGH', tasks: ['Go to class regularly', 'Submit all assignments on time', 'Study hard before every exam'] },
 ];
 

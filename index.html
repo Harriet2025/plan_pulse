@@ -32,7 +32,7 @@
         var a = localStorage.getItem("auragoal.accent");
         var renamed = { blue: "daylo", pink: "blush", purple: "lavender", teal: "ocean", green: "forest", orange: "sunset", brown: "mocha" };
         if (renamed[a]) a = renamed[a];
-        if (!/^(daylo|blush|lavender|ocean|forest|sunset|mocha|berry|honey|graphite)$/.test(a || "")) a = "daylo";
+        if (!/^(daylo|blush|lavender|ocean|forest|sunset|mocha|berry|honey|graphite|navygold|steel|emerald|lagoon|olive|crimson|indigo|espresso|carbon|royal)$/.test(a || "")) a = "daylo";
         d.setAttribute("data-accent", a);
         var base = "/icons";
         document.querySelector("link[rel=icon]").setAttribute("href", base + "/favicon-32.png");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaStats, daysBetween, deadlines, doneByDay, periodRange, planArea, weekSchedule } from './areas';
+import { areaStats, daysBetween, deadlines, doneByDay, periodRange, planArea, planAreas, weekSchedule } from './areas';
 
 // Wednesday 23 December 2026, noon
 const now = new Date(2026, 11, 23, 12);
@@ -32,6 +32,18 @@ describe('areas', () => {
     expect(s).toMatchObject({ plansDue: 3, plansDone: 2, habitsDue: 3, habitsDone: 2, stepsTotal: 2, stepsDone: 1, done: 3, due: 5, pct: 60, minutesDone: 60 });
     expect(areaStats({ goals, dayPlans }, null, 'WEEKLY', now)).toMatchObject({ plansDue: 4, plansDone: 3 });
     expect(areaStats({ goals: [], dayPlans: [] }, 1, 'WEEKLY', now).pct).toBeNull();
+  });
+  it('a plan can be in several areas: it counts fully in each, and is shared in the split', () => {
+    const p = plan({ id: 7, date: '2026-12-22', areaIds: [2, 4], categoryId: 2, marks: { '2026-12-22': 'DONE' } });
+    expect(planAreas(p, goals)).toEqual([2, 4]);
+    expect(areaStats({ goals: [], dayPlans: [p] }, 2, 'WEEKLY', now)).toMatchObject({ plansDue: 1, plansDone: 1 });
+    expect(areaStats({ goals: [], dayPlans: [p] }, 4, 'WEEKLY', now)).toMatchObject({ plansDue: 1, plansDone: 1 });
+    expect(areaStats({ goals: [], dayPlans: [p] }, 3, 'WEEKLY', now).plansDue).toBe(0);
+    const day = doneByDay({ goals: [], dayPlans: [p] }, 'WEEKLY', now).find((d) => d.key === '2026-12-22');
+    expect(day.total).toBe(1);
+    expect(day.byArea).toEqual({ 2: 0.5, 4: 0.5 });
+    const wk = weekSchedule({ dayPlans: [p], events: [], goals: [] }, now, noEvents, 4);
+    expect(wk.find((d) => d.key === '2026-12-22').items.map((i) => i.title)).toEqual(['x']);
   });
   it('a day counts only steps ticked that day', () => {
     const s = areaStats({ goals, dayPlans: [] }, 1, 'DAILY', new Date(2026, 11, 22, 12));

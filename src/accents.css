@@ -410,3 +410,413 @@
   --hero-to: 31 35 40;
   --tab-active: 150 160 173;
 }
+
+:root[data-accent="navygold"], :root[data-accent="navygold"][data-theme="light"] {
+  --ivory: 244 244 243;
+  --soft: 255 255 255;
+  --panel: 241 240 239;
+  --raised: 231 230 228;
+  --oat: 223 222 220;
+  --charcoal: 44 44 42;
+  --muted: 83 82 80;
+  --faint: 103 102 101;
+  --rust: 152 104 8;
+  --btn: 152 104 8;
+  --rust-strong: 119 82 6;
+  --rust-dark: 111 76 6;
+  --blush: 79 114 196;
+  --blush-dark: 60 95 179;
+  --deep: 44 44 42;
+  --hero-from: 22 40 90;
+  --hero-to: 15 28 61;
+  --tab-active: 152 104 8;
+}
+:root[data-accent="navygold"][data-theme="dark"] {
+  --ivory: 26 26 25;
+  --soft: 43 42 41;
+  --panel: 52 51 50;
+  --raised: 65 64 62;
+  --oat: 69 68 66;
+  --charcoal: 245 245 245;
+  --muted: 207 207 206;
+  --faint: 184 184 183;
+  --rust: 218 149 11;
+  --btn: 145 99 8;
+  --rust-strong: 127 87 7;
+  --rust-dark: 228 169 51;
+  --blush: 172 188 225;
+  --blush-dark: 172 188 225;
+  --deep: 65 64 62;
+  --hero-from: 23 38 79;
+  --hero-to: 21 29 50;
+  --tab-active: 242 166 13;
+}
+
+:root[data-accent="steel"], :root[data-accent="steel"][data-theme="light"] {
+  --ivory: 244 243 243;
+  --soft: 255 255 255;
+  --panel: 240 239 239;
+  --raised: 231 229 228;
+  --oat: 223 222 221;
+  --charcoal: 44 43 43;
+  --muted: 83 81 81;
+  --faint: 103 102 101;
+  --rust: 193 77 10;
+  --btn: 193 77 10;
+  --rust-strong: 151 60 8;
+  --rust-dark: 141 56 7;
+  --blush: 84 120 156;
+  --blush-dark: 71 101 132;
+  --deep: 44 43 43;
+  --hero-from: 39 55 73;
+  --hero-to: 27 37 50;
+  --tab-active: 193 77 10;
+}
+:root[data-accent="steel"][data-theme="dark"] {
+  --ivory: 26 25 25;
+  --soft: 43 42 41;
+  --panel: 52 51 50;
+  --raised: 65 63 63;
+  --oat: 69 67 66;
+  --charcoal: 245 245 245;
+  --muted: 207 206 206;
+  --faint: 184 183 183;
+  --rust: 243 103 21;
+  --btn: 184 74 10;
+  --rust-strong: 161 64 8;
+  --rust-dark: 237 162 118;
+  --blush: 171 190 208;
+  --blush-dark: 171 190 208;
+  --deep: 65 63 63;
+  --hero-from: 36 50 66;
+  --hero-to: 25 35 46;
+  --tab-active: 245 129 61;
+}
+
+:root[data-accent="emerald"], :root[data-accent="emerald"][data-theme="light"] {
+  --ivory: 242 245 244;
+  --soft: 255 255 255;
+  --panel: 238 242 240;
+  --raised: 227 232 230;
+  --oat: 219 225 223;
+  --charcoal: 42 45 44;
+  --muted: 79 84 82;
+  --faint: 100 104 103;
+  --rust: 19 130 89;
+  --btn: 19 130 89;
+  --rust-strong: 14 101 69;
+  --rust-dark: 14 95 65;
+  --blush: 83 113 198;
+  --blush-dark: 61 94 184;
+  --deep: 42 45 44;
+  --hero-from: 25 42 87;
+  --hero-to: 17 28 59;
+  --tab-active: 19 130 89;
+}
+:root[data-accent="emerald"][data-theme="dark"] {
+  --ivory: 24 27 26;
+  --soft: 40 44 43;
+  --panel: 48 54 52;
+  --raised: 61 67 65;
+  --oat: 65 70 68;
+  --charcoal: 244 245 245;
+  --muted: 205 208 207;
+  --faint: 182 185 184;
+  --rust: 29 201 138;
+  --btn: 18 123 84;
+  --rust-strong: 15 108 74;
+  --rust-dark: 46 209 149;
+  --blush: 175 189 227;
+  --blush-dark: 175 189 227;
+  --deep: 61 67 65;
+  --hero-from: 23 38 79;
+  --hero-to: 21 29 50;
+  --tab-active: 32 223 153;
+}
+
+:root[data-accent="lagoon"], :root[data-accent="lagoon"][data-theme="light"] {
+  --ivory: 245 243 242;
+  --soft: 255 255 255;
+  --panel: 241 239 238;
+  --raised: 231 228 228;
+  --oat: 224 220 220;
+  --charcoal: 45 42 42;
+  --muted: 83 80 80;
+  --faint: 104 101 100;
+  --rust: 212 55 30;
+  --btn: 212 55 30;
+  --rust-strong: 166 43 24;
+  --rust-dark: 155 40 22;
+  --blush: 23 129 133;
+  --blush-dark: 20 110 113;
+  --deep: 45 42 42;
+  --hero-from: 22 83 90;
+  --hero-to: 15 57 61;
+  --tab-active: 212 55 30;
+}
+:root[data-accent="lagoon"][data-theme="dark"] {
+  --ivory: 27 25 24;
+  --soft: 44 41 41;
+  --panel: 53 50 49;
+  --raised: 66 62 62;
+  --oat: 69 66 66;
+  --charcoal: 245 245 245;
+  --muted: 207 206 206;
+  --faint: 185 183 183;
+  --rust: 231 109 90;
+  --btn: 202 52 29;
+  --rust-strong: 177 45 25;
+  --rust-dark: 232 161 150;
+  --blush: 43 207 212;
+  --blush-dark: 43 207 212;
+  --deep: 66 62 62;
+  --hero-from: 23 73 79;
+  --hero-to: 21 47 50;
+  --tab-active: 235 131 115;
+}
+
+:root[data-accent="olive"], :root[data-accent="olive"][data-theme="light"] {
+  --ivory: 245 247 240;
+  --soft: 255 255 255;
+  --panel: 241 244 236;
+  --raised: 232 235 224;
+  --oat: 224 228 216;
+  --charcoal: 45 47 40;
+  --muted: 83 86 77;
+  --faint: 104 107 97;
+  --rust: 98 122 41;
+  --btn: 98 122 41;
+  --rust-strong: 76 95 32;
+  --rust-dark: 72 90 30;
+  --blush: 157 106 39;
+  --blush-dark: 134 90 33;
+  --deep: 45 47 40;
+  --hero-from: 59 73 39;
+  --hero-to: 40 50 27;
+  --tab-active: 98 122 41;
+}
+:root[data-accent="olive"][data-theme="dark"] {
+  --ivory: 27 29 22;
+  --soft: 44 46 38;
+  --panel: 53 56 46;
+  --raised: 66 69 58;
+  --oat: 70 73 62;
+  --charcoal: 245 246 244;
+  --muted: 207 209 204;
+  --faint: 185 187 181;
+  --rust: 138 172 57;
+  --btn: 93 116 39;
+  --rust-strong: 81 102 34;
+  --rust-dark: 165 193 100;
+  --blush: 223 186 137;
+  --blush-dark: 223 186 137;
+  --deep: 66 69 58;
+  --hero-from: 54 66 36;
+  --hero-to: 37 46 25;
+  --tab-active: 153 191 64;
+}
+
+:root[data-accent="crimson"], :root[data-accent="crimson"][data-theme="light"] {
+  --ivory: 244 243 243;
+  --soft: 255 255 255;
+  --panel: 240 239 239;
+  --raised: 231 228 229;
+  --oat: 223 221 221;
+  --charcoal: 44 43 43;
+  --muted: 83 81 81;
+  --faint: 103 101 101;
+  --rust: 217 42 65;
+  --btn: 217 42 65;
+  --rust-strong: 172 30 49;
+  --rust-dark: 160 28 46;
+  --blush: 93 118 154;
+  --blush-dark: 78 100 131;
+  --deep: 44 43 43;
+  --hero-from: 42 52 70;
+  --hero-to: 29 36 48;
+  --tab-active: 217 42 65;
+}
+:root[data-accent="crimson"][data-theme="dark"] {
+  --ivory: 26 25 25;
+  --soft: 43 41 41;
+  --panel: 52 50 50;
+  --raised: 65 63 63;
+  --oat: 69 66 67;
+  --charcoal: 245 245 245;
+  --muted: 207 206 206;
+  --faint: 184 183 183;
+  --rust: 229 107 123;
+  --btn: 208 37 60;
+  --rust-strong: 183 32 52;
+  --rust-dark: 231 159 169;
+  --blush: 175 188 206;
+  --blush-dark: 175 188 206;
+  --deep: 65 63 63;
+  --hero-from: 38 48 64;
+  --hero-to: 27 33 45;
+  --tab-active: 233 129 143;
+}
+
+:root[data-accent="indigo"], :root[data-accent="indigo"][data-theme="light"] {
+  --ivory: 242 245 245;
+  --soft: 255 255 255;
+  --panel: 238 241 242;
+  --raised: 227 231 232;
+  --oat: 219 224 225;
+  --charcoal: 42 45 45;
+  --muted: 79 83 84;
+  --faint: 100 104 104;
+  --rust: 12 125 147;
+  --btn: 12 125 147;
+  --rust-strong: 9 97 115;
+  --rust-dark: 9 91 108;
+  --blush: 92 92 214;
+  --blush-dark: 81 81 212;
+  --deep: 42 45 45;
+  --hero-from: 25 25 87;
+  --hero-to: 17 17 59;
+  --tab-active: 12 125 147;
+}
+:root[data-accent="indigo"][data-theme="dark"] {
+  --ivory: 24 27 27;
+  --soft: 40 44 44;
+  --panel: 48 53 54;
+  --raised: 61 66 67;
+  --oat: 65 69 70;
+  --charcoal: 244 245 245;
+  --muted: 205 207 208;
+  --faint: 182 185 185;
+  --rust: 17 180 212;
+  --btn: 11 119 141;
+  --rust-strong: 10 104 123;
+  --rust-dark: 57 196 223;
+  --blush: 185 185 236;
+  --blush-dark: 185 185 236;
+  --deep: 61 66 67;
+  --hero-from: 23 23 79;
+  --hero-to: 21 21 50;
+  --tab-active: 19 200 236;
+}
+
+:root[data-accent="espresso"], :root[data-accent="espresso"][data-theme="light"] {
+  --ivory: 242 245 244;
+  --soft: 255 255 255;
+  --panel: 238 241 240;
+  --raised: 228 231 230;
+  --oat: 220 224 223;
+  --charcoal: 42 45 44;
+  --muted: 80 83 82;
+  --faint: 100 104 103;
+  --rust: 37 128 98;
+  --btn: 37 128 98;
+  --rust-strong: 29 100 77;
+  --rust-dark: 27 93 71;
+  --blush: 154 107 66;
+  --blush-dark: 130 90 56;
+  --deep: 42 45 44;
+  --hero-from: 76 52 36;
+  --hero-to: 52 36 25;
+  --tab-active: 37 128 98;
+}
+:root[data-accent="espresso"][data-theme="dark"] {
+  --ivory: 24 27 26;
+  --soft: 41 44 43;
+  --panel: 49 53 52;
+  --raised: 62 66 64;
+  --oat: 66 69 68;
+  --charcoal: 245 245 245;
+  --muted: 206 207 207;
+  --faint: 183 185 184;
+  --rust: 52 178 136;
+  --btn: 35 122 93;
+  --rust-strong: 31 107 81;
+  --rust-dark: 98 198 165;
+  --blush: 213 185 161;
+  --blush-dark: 213 185 161;
+  --deep: 62 66 64;
+  --hero-from: 69 47 33;
+  --hero-to: 48 33 23;
+  --tab-active: 57 198 151;
+}
+
+:root[data-accent="carbon"], :root[data-accent="carbon"][data-theme="light"] {
+  --ivory: 244 244 243;
+  --soft: 255 255 255;
+  --panel: 240 240 239;
+  --raised: 230 230 229;
+  --oat: 222 222 221;
+  --charcoal: 43 44 43;
+  --muted: 82 82 81;
+  --faint: 102 102 102;
+  --rust: 77 127 27;
+  --btn: 77 127 27;
+  --rust-strong: 60 99 21;
+  --rust-dark: 56 92 19;
+  --blush: 91 121 136;
+  --blush-dark: 77 102 115;
+  --deep: 43 44 43;
+  --hero-from: 52 55 61;
+  --hero-to: 35 37 41;
+  --tab-active: 77 127 27;
+}
+:root[data-accent="carbon"][data-theme="dark"] {
+  --ivory: 26 26 25;
+  --soft: 42 43 42;
+  --panel: 51 52 50;
+  --raised: 64 64 63;
+  --oat: 68 68 67;
+  --charcoal: 245 245 245;
+  --muted: 207 207 206;
+  --faint: 184 184 183;
+  --rust: 115 189 40;
+  --btn: 73 121 26;
+  --rust-strong: 64 105 22;
+  --rust-dark: 128 198 57;
+  --blush: 174 191 200;
+  --blush-dark: 174 191 200;
+  --deep: 64 64 63;
+  --hero-from: 47 50 55;
+  --hero-to: 33 35 39;
+  --tab-active: 128 210 45;
+}
+
+:root[data-accent="royal"], :root[data-accent="royal"][data-theme="light"] {
+  --ivory: 244 244 243;
+  --soft: 255 255 255;
+  --panel: 241 240 239;
+  --raised: 231 230 228;
+  --oat: 223 222 220;
+  --charcoal: 44 44 42;
+  --muted: 83 82 80;
+  --faint: 103 102 101;
+  --rust: 161 100 8;
+  --btn: 161 100 8;
+  --rust-strong: 126 78 7;
+  --rust-dark: 117 73 6;
+  --blush: 127 97 209;
+  --blush-dark: 108 74 202;
+  --deep: 44 44 42;
+  --hero-from: 45 28 84;
+  --hero-to: 31 19 57;
+  --tab-active: 161 100 8;
+}
+:root[data-accent="royal"][data-theme="dark"] {
+  --ivory: 26 26 25;
+  --soft: 43 42 41;
+  --panel: 52 51 50;
+  --raised: 65 64 62;
+  --oat: 69 68 66;
+  --charcoal: 245 245 245;
+  --muted: 207 207 206;
+  --faint: 184 184 183;
+  --rust: 218 135 11;
+  --btn: 153 95 8;
+  --rust-strong: 134 83 7;
+  --rust-dark: 231 167 71;
+  --blush: 195 181 232;
+  --blush-dark: 195 181 232;
+  --deep: 65 64 62;
+  --hero-from: 41 26 77;
+  --hero-to: 30 21 50;
+  --tab-active: 242 150 13;
+}

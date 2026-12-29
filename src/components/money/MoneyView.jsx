@@ -11,6 +11,7 @@ import {
 } from '../../lib/money';
 import { cn, localDate } from '../../lib/utils';
 import { Bar, InfoTip, cardShadow, heroStyle } from '../ui';
+import Cover from '../dashboard/Cover';
 import { AccountForm, BudgetForm, EntryForm, SavingsForm } from './MoneyForms';
 
 // Money (supabase/money.sql): accounts, entries, budgets and savings goals the user types in by hand. Daylo never
@@ -145,7 +146,8 @@ function MoneyHome() {
 
   return (
     <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] gap-5">
-      <section className="relative overflow-hidden rounded-3xl p-5 text-white md:p-6" style={heroStyle} aria-label="Money">
+      {/* Money is a dashboard of its own, with a cover the user can change (a photo or a pattern) */}
+      <Cover board="money" fallback="forest" color="#15803D" label="Money" corner="bottom" className="p-5 pt-11 md:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.14em] text-white/70">
@@ -180,7 +182,7 @@ function MoneyHome() {
             </div>
           ))}
         </dl>
-      </section>
+      </Cover>
 
       <div className="grid grid-cols-5 gap-1 rounded-xl border border-oat bg-panel p-1 lg:flex lg:w-max" role="group" aria-label="Show">
         {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => go(t.id)} className={tabCls(tab === t.id)}><t.icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />{t.label}</button>)}

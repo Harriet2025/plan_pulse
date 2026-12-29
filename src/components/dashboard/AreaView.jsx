@@ -5,7 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { PROGRESS_HELP, DeadlinesNotes, DoneChart, HabitsChart, PeriodTabs, WeekSchedule } from './Charts';
 import Cover from './Cover';
 import EventForm from '../calendar/EventForm';
-import { areaStats, deadlines, planArea } from '../../lib/areas';
+import { areaStats, deadlines, planArea, planAreas } from '../../lib/areas';
 import { eventsOn } from '../../lib/calendar';
 import { WEEKDAY_SHORT, catIcon } from '../../lib/constants';
 import { doneOn, dueOn, habitsOf } from '../../lib/habits';
@@ -175,7 +175,7 @@ function GoalBars({ area, goals, onOpen }) {
 function AreaHabits({ area }) {
   const { dayPlans, goals, now, toggleDayPlan, setView } = useApp();
   const today = localDate(now);
-  const list = habitsOf(dayPlans).filter((h) => planArea(h, goals) === area.id && h.date <= today && dueOn(h, today));
+  const list = habitsOf(dayPlans).filter((h) => planAreas(h, goals).includes(area.id) && h.date <= today && dueOn(h, today));
   return (
     <section className={card} style={cardShadow} aria-labelledby="ahH">
       <div className="flex items-center justify-between gap-2">
@@ -215,7 +215,7 @@ function Untagged({ area }) {
         {list.map((p) => (
           <li key={p.id} className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-panel">
             <span className="min-w-0 flex-1 truncate text-sm text-charcoal">{p.icon ? `${p.icon} ` : ''}{p.title}</span>
-            <button type="button" onClick={() => editDayPlan(p.id, { categoryId: area.id }, `Filed under ${area.name}.`)} className="shrink-0 rounded-lg border border-oat bg-ivory px-2 py-1 text-[11px] font-bold text-charcoal hover:border-rust">Add to {area.name}</button>
+            <button type="button" onClick={() => editDayPlan(p.id, { areaIds: [area.id] }, `Added to ${area.name}.`)} className="shrink-0 rounded-lg border border-oat bg-ivory px-2 py-1 text-[11px] font-bold text-charcoal hover:border-rust">Add to {area.name}</button>
           </li>
         ))}
       </ul>
@@ -241,7 +241,7 @@ function TimetableForm({ area, onClose }) {
     if (problem || busy) return;
     setBusy(true);
     const ok = await addDayPlan({
-      title: title.trim(), date: once ? date : localDate(now), start, minutes: Number(minutes), categoryId: area.id,
+      title: title.trim(), date: once ? date : localDate(now), start, minutes: Number(minutes), areaIds: [area.id],
       repeat: once ? 'NONE' : days.length === 7 ? 'DAILY' : 'WEEKLY', days: once || days.length === 7 ? [] : days, until: null,
     }, `Added to your ${area.name} timetable. You get a reminder at ${start}.`);
     setBusy(false);

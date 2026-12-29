@@ -270,7 +270,7 @@ const PEOPLE = [
   { who: 'Working people', img: '/images/office.jpg', pos: 'object-[72%_center]', card: '/shots/goal-work.webp',
     line: 'A full-time job and a side business, with the savings goal still moving every week.',
     alt: 'A goal in Daylo: Launch my catering side business, with its steps and progress.' },
-  { who: 'Church and family', img: '/images/family.jpg', pos: 'object-[55%_center]', card: '/shots/goal-church.webp',
+  { who: 'Faith and family', img: '/images/family.jpg', pos: 'object-[55%_center]', card: '/shots/goal-church.webp',
     line: 'Choir rehearsal, the Bible reading plan and time with the family get their place in the week too.',
     alt: 'A goal in Daylo: Lead the youth choir rehearsal, with its steps and progress.' },
 ];
@@ -355,7 +355,7 @@ const STEPS = [
     body: 'For a week, a month or the whole year. Give it a deadline and list the plans that will get you there, one per line.',
     alt: 'The New goal form: a goal for this week, Get my driving licence, with three plans and a finish date.' },
   { tab: 'Category', title: 'Put it where it belongs.', img: '/shots/categories.webp', fit: 'screen',
-    body: 'School, Work, Church, Family, Health, Finance and Personal are ready for you. Missing one? Make your own, like Catering business, in your own colour.',
+    body: 'School, Work, Spiritual, Family, Health, Finance and Personal are ready for you. Missing one? Make your own, like Catering business, in your own colour.',
     alt: 'Categories: making a new one called Catering business with a colour, above the built-in categories and their progress.' },
   { tab: 'Steps', title: 'Tick it off, step by step.', img: '/shots/goal-work.webp', fit: 'card', w: 588, h: 567,
     body: "Every plan you finish fills the goal's bar, so you always know how far along you are and what is next.",

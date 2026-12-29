@@ -7,7 +7,6 @@ import { catIcon } from '../../lib/constants';
 import { habitsOf } from '../../lib/habits';
 import { addDays, cn, daysUntil, localDate } from '../../lib/utils';
 import { InfoTip, cardShadow } from '../ui';
-import SortAreas, { useUnsorted } from './SortAreas';
 
 // The progress charts on the main Dashboard and on each area's dashboard (src/lib/areas.js does the counting).
 // Every area keeps its own colour everywhere: its bar, its slice of the donut, its part of each day's column, and the
@@ -15,7 +14,7 @@ import SortAreas, { useUnsorted } from './SortAreas';
 
 const card = 'min-w-0 rounded-2xl border border-oat bg-soft p-4 md:p-5';
 const head = 'text-sm font-extrabold text-charcoal';
-const NONE = { id: 'none', name: 'Not sorted yet', color: '#94A3B8' };
+const NONE = { id: 'none', name: 'No area chosen', color: '#94A3B8' };
 const shortDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' });
 const shortDate = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const monthName = (ym) => new Date(`${ym}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'short' });
@@ -81,8 +80,6 @@ export function EffortDonut({ period, categoryId = null }) {
   for (const d of days) for (const [k, n] of Object.entries(d.byArea)) totals[k] = (totals[k] ?? 0) + n;
   const parts = Object.entries(totals).map(([k, n]) => ({ a: k === 'none' ? NONE : findArea(categories, Number(k)), n })).sort((x, y) => y.n - x.n);
   const sum = parts.reduce((s, p) => s + p.n, 0);
-  const unsorted = useUnsorted();
-  const [sorting, setSorting] = useState(false);
   const R = 52, C = 2 * Math.PI * R;
   let at = 0;
   return (
@@ -111,13 +108,6 @@ export function EffortDonut({ period, categoryId = null }) {
           {!sum && <li className="text-muted">Tick off plans, habits and goal steps and the split shows here.</li>}
         </ul>
       </div>
-      {categoryId == null && unsorted.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-panel px-3 py-2.5">
-          <p className="min-w-0 flex-1 basis-48 text-xs text-muted"><b className="text-charcoal">{unsorted.length} plan{unsorted.length === 1 ? ' is' : 's are'} not in an area yet,</b> so {unsorted.length === 1 ? 'it shows' : 'they show'} as grey.</p>
-          <button type="button" onClick={() => setSorting(true)} className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-xs font-extrabold text-white hover:bg-primary-hover">Sort them into areas</button>
-        </div>
-      )}
-      {sorting && <SortAreas onClose={() => setSorting(false)} />}
     </section>
   );
 }
@@ -194,6 +184,8 @@ export function WeekSchedule({ categoryId = null, onAdd }) {
   const week = useMemo(() => weekSchedule({ dayPlans, events, goals }, now, eventsOn, categoryId), [dayPlans, events, goals, now, categoryId]);
   const today = localDate(now);
   const [pick, setPick] = useState(null);   // phones: the day shown
+  const [full, setFull] = useState(() => new Set());   // computers: days showing everything
+  const toggleFull = (key) => setFull((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const sel = week.find((d) => d.key === pick) ?? week.find((d) => d.key === today) ?? week[0];
   const when = (it) => it.time ?? (it.kind === 'event' ? 'All day' : it.kind === 'habit' ? 'Habit' : 'Any time');
   return (
@@ -240,7 +232,7 @@ export function WeekSchedule({ categoryId = null, onAdd }) {
                 <span className="block text-sm font-extrabold text-charcoal">{Number(d.key.slice(8))}</span>
               </button>
               <ul className="mt-1.5 grid gap-1">
-                {d.items.slice(0, 5).map((it) => {
+                {(full.has(d.key) ? d.items : d.items.slice(0, 5)).map((it) => {
                   const a = findArea(categories, it.area);
                   return (
                     <li key={it.id} className="rounded-md border-l-[3px] bg-soft px-1.5 py-1" style={{ borderColor: a.color }}>
@@ -249,7 +241,14 @@ export function WeekSchedule({ categoryId = null, onAdd }) {
                     </li>
                   );
                 })}
-                {d.items.length > 5 && <li className="text-[10px] font-semibold text-muted">+{d.items.length - 5} more</li>}
+                {d.items.length > 5 && (
+                  <li>
+                    <button type="button" onClick={() => toggleFull(d.key)} aria-expanded={full.has(d.key)}
+                      className="w-full rounded-md px-1 py-0.5 text-left text-[11px] font-bold text-rust-dark hover:bg-rust/10">
+                      {full.has(d.key) ? 'Show less' : `+${d.items.length - 5} more`}
+                    </button>
+                  </li>
+                )}
                 {!d.items.length && <li className="text-[10px] text-faint">Free</li>}
               </ul>
             </li>

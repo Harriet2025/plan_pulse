@@ -200,6 +200,206 @@ export const PALETTES = [
         "#2D3239"
       ]
     }
+  },
+  {
+    "id": "navygold",
+    "name": "Navy & Gold",
+    "light": "#986808",
+    "dark": "#DA950B",
+    "sw": {
+      "light": [
+        "#F4F4F3",
+        "#986808",
+        "#4F72C4",
+        "#16285A"
+      ],
+      "dark": [
+        "#1A1A19",
+        "#DA950B",
+        "#ACBCE1",
+        "#17264F"
+      ]
+    }
+  },
+  {
+    "id": "steel",
+    "name": "Steel & Orange",
+    "light": "#C14D0A",
+    "dark": "#F36715",
+    "sw": {
+      "light": [
+        "#F4F3F3",
+        "#C14D0A",
+        "#54789C",
+        "#273749"
+      ],
+      "dark": [
+        "#1A1919",
+        "#F36715",
+        "#ABBED0",
+        "#243242"
+      ]
+    }
+  },
+  {
+    "id": "emerald",
+    "name": "Emerald & Navy",
+    "light": "#138259",
+    "dark": "#1DC98A",
+    "sw": {
+      "light": [
+        "#F2F5F4",
+        "#138259",
+        "#5371C6",
+        "#192A57"
+      ],
+      "dark": [
+        "#181B1A",
+        "#1DC98A",
+        "#AFBDE3",
+        "#17264F"
+      ]
+    }
+  },
+  {
+    "id": "lagoon",
+    "name": "Teal & Coral",
+    "light": "#D4371E",
+    "dark": "#E76D5A",
+    "sw": {
+      "light": [
+        "#F5F3F2",
+        "#D4371E",
+        "#178185",
+        "#16535A"
+      ],
+      "dark": [
+        "#1B1918",
+        "#E76D5A",
+        "#2BCFD4",
+        "#17494F"
+      ]
+    }
+  },
+  {
+    "id": "olive",
+    "name": "Olive & Sand",
+    "light": "#627A29",
+    "dark": "#8AAC39",
+    "sw": {
+      "light": [
+        "#F5F7F0",
+        "#627A29",
+        "#9D6A27",
+        "#3B4927"
+      ],
+      "dark": [
+        "#1B1D16",
+        "#8AAC39",
+        "#DFBA89",
+        "#364224"
+      ]
+    }
+  },
+  {
+    "id": "crimson",
+    "name": "Crimson & Slate",
+    "light": "#D92A41",
+    "dark": "#E56B7B",
+    "sw": {
+      "light": [
+        "#F4F3F3",
+        "#D92A41",
+        "#5D769A",
+        "#2A3446"
+      ],
+      "dark": [
+        "#1A1919",
+        "#E56B7B",
+        "#AFBCCE",
+        "#263040"
+      ]
+    }
+  },
+  {
+    "id": "indigo",
+    "name": "Indigo & Cyan",
+    "light": "#0C7D93",
+    "dark": "#11B4D4",
+    "sw": {
+      "light": [
+        "#F2F5F5",
+        "#0C7D93",
+        "#5C5CD6",
+        "#191957"
+      ],
+      "dark": [
+        "#181B1B",
+        "#11B4D4",
+        "#B9B9EC",
+        "#17174F"
+      ]
+    }
+  },
+  {
+    "id": "espresso",
+    "name": "Espresso & Mint",
+    "light": "#258062",
+    "dark": "#34B288",
+    "sw": {
+      "light": [
+        "#F2F5F4",
+        "#258062",
+        "#9A6B42",
+        "#4C3424"
+      ],
+      "dark": [
+        "#181B1A",
+        "#34B288",
+        "#D5B9A1",
+        "#452F21"
+      ]
+    }
+  },
+  {
+    "id": "carbon",
+    "name": "Carbon & Lime",
+    "light": "#4D7F1B",
+    "dark": "#73BD28",
+    "sw": {
+      "light": [
+        "#F4F4F3",
+        "#4D7F1B",
+        "#5B7988",
+        "#34373D"
+      ],
+      "dark": [
+        "#1A1A19",
+        "#73BD28",
+        "#AEBFC8",
+        "#2F3237"
+      ]
+    }
+  },
+  {
+    "id": "royal",
+    "name": "Royal & Amber",
+    "light": "#A16408",
+    "dark": "#DA870B",
+    "sw": {
+      "light": [
+        "#F4F4F3",
+        "#A16408",
+        "#7F61D1",
+        "#2D1C54"
+      ],
+      "dark": [
+        "#1A1A19",
+        "#DA870B",
+        "#C3B5E8",
+        "#291A4D"
+      ]
+    }
   }
 ];
 export const RENAMED = {"blue":"daylo","pink":"blush","purple":"lavender","teal":"ocean","green":"forest","orange":"sunset","brown":"mocha"};

@@ -15,7 +15,7 @@ import PagesCard from './pages/PagesCard';
 import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
 import LifeOverview from './LifeOverview';
-import { ActivityChart, GoalsProgress, MoneyBars, RailTabs, WeekCompare } from './dashboard/DashParts';
+import { ActivityChart, GoalsProgress, RailTabs, WeekCompare } from './dashboard/DashParts';
 import { AreaProgress, DeadlinesNotes, DoneChart, EffortDonut, HabitsChart, PROGRESS_HELP, PeriodTabs, WeekSchedule } from './dashboard/Charts';
 import Cover from './dashboard/Cover';
 import MyDashboards from './dashboard/MyDashboards';
@@ -249,6 +249,7 @@ function LoadCard() {
   const load = dayLoad(dayPlans, user, today);
   const heavy = nextHeavyDay(dayPlans, user, 7);
   const ui = LOAD_UI[load.state];
+  const [all, setAll] = useState(false);   // "+3 more" shows the rest
   const pct = load.capacity ? Math.min(100, Math.round((100 * load.planned) / load.capacity)) : load.planned ? 100 : 0;
   const message = load.tasks.length === 0 ? 'Nothing left for today.'
     : load.state === 'rest' ? 'Planned on a rest day.'
@@ -270,7 +271,7 @@ function LoadCard() {
       <Bar pct={pct} height="h-2.5" className="mt-2.5" fill={ui.bar} label="Time planned today" />
       {load.tasks.length > 0 && (
         <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1" aria-label="Today's plans">
-          {load.tasks.slice(0, 5).map((x) => (
+          {(all ? load.tasks : load.tasks.slice(0, 5)).map((x) => (
             <li key={x.plan.id}>
               <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-oat/50">
                 <input type="checkbox" className="h-4 w-4 accent-rust" checked={false} onChange={() => toggleDayPlan(x.plan.id, today, true)} />
@@ -279,7 +280,9 @@ function LoadCard() {
               </label>
             </li>
           ))}
-          {load.tasks.length > 5 && <li className="px-1.5 text-xs font-semibold text-muted">+{load.tasks.length - 5} more</li>}
+          {load.tasks.length > 5 && (
+            <li><button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="rounded-md px-1.5 py-0.5 text-xs font-bold text-rust-dark hover:bg-rust/10">{all ? 'Show less' : `+${load.tasks.length - 5} more`}</button></li>
+          )}
         </ul>
       )}
       <p className="mt-3 text-sm leading-snug text-muted" aria-live="polite">{message}</p>
@@ -589,10 +592,9 @@ export default function Dashboard() {
             <HabitsChart />
           </div>
         </section>
-        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className="md:col-span-2 2xl:col-span-1"><ActivityChart /></div>
+        <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <ActivityChart />
           <WeekCompare />
-          <MoneyBars />
         </div>
         <WeekSchedule />
         <GoalsProgress />

@@ -22,7 +22,7 @@ export function useCover(board, categoryId) {
   return { b, url };
 }
 
-export default function Cover({ board, categoryId = null, color, fallback = 'area', label, className, children }) {
+export default function Cover({ board, categoryId = null, color, fallback = 'area', label, className, children, corner = 'top' }) {
   const { setCover, uploadCover, toast } = useApp();
   const { b, url } = useCover(board, categoryId);
   const [open, setOpen] = useState(false);
@@ -54,10 +54,13 @@ export default function Cover({ board, categoryId = null, color, fallback = 'are
   };
 
   return (
-    <section className={cn('group/cover relative isolate overflow-hidden rounded-3xl text-white', className)} aria-label={label}>
-      <div className="absolute inset-0 -z-10 bg-deep" style={coverStyle(b?.cover, { url, color, y, fallback })} aria-hidden="true" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/65 via-black/25 to-black/0" aria-hidden="true" />
-      <div className="absolute right-3 top-3 z-10">
+    // The picture sits in its own clipped layer, so the Change cover panel can open past the cover's edge
+    <section className={cn('group/cover relative isolate rounded-3xl text-white', open && 'z-30', className)} aria-label={label}>
+      <div className="absolute inset-0 -z-10 overflow-hidden rounded-3xl" aria-hidden="true">
+        <div className="absolute inset-0 bg-deep" style={coverStyle(b?.cover, { url, color, y, fallback })} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/0" />
+      </div>
+      <div className={cn('absolute right-3 top-3 z-10', corner === 'bottom' && 'md:bottom-3 md:top-auto')}>
         <button ref={toggle} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog"
           aria-label={busy ? 'Uploading cover' : 'Change cover'}
           className={cn('inline-flex items-center gap-1.5 rounded-lg bg-black/35 p-2 text-xs font-bold text-white backdrop-blur transition-opacity hover:bg-black/50 [@media(hover:hover)]:px-2.5 [@media(hover:hover)]:py-1.5',
@@ -65,7 +68,7 @@ export default function Cover({ board, categoryId = null, color, fallback = 'are
           <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden [@media(hover:hover)]:inline">{busy ? 'Uploading…' : 'Change cover'}</span>
         </button>
         {open && (
-          <div ref={panel} role="dialog" aria-label="Change cover" className="absolute right-0 top-10 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl border border-oat bg-soft p-3 text-charcoal shadow-xl">
+          <div ref={panel} role="dialog" aria-label="Change cover" className={cn('absolute right-0 top-10 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl border border-oat bg-soft p-3 text-charcoal shadow-xl', corner === 'bottom' && 'md:bottom-10 md:top-auto')}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-extrabold">Cover</p>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-oat/60"><X className="h-4 w-4" aria-hidden="true" /></button>

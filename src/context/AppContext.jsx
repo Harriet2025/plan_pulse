@@ -391,6 +391,17 @@ export function AppProvider({ children }) {
   const addEvent = (fields) => run(async () => { await api.createEvent(fields); await refresh(); toast('Added to your calendar.'); return true; });
   const editEvent = (id, fields) => run(async () => { await api.updateEvent(id, fields); await refresh(); toast('Event updated.'); return true; });
   const deleteEvent = (id) => run(async () => { await api.deleteEvent(id); await refresh(); toast('Event deleted.'); return true; });
+  // Photos on an event, as memories. Several at once: each is added in turn, and one that fails doesn't stop the rest
+  const addEventPhotos = (eventId, files) => run(async () => {
+    let added = 0, failed = null;
+    for (const f of files) { try { await api.addEventPhoto(eventId, f); added += 1; } catch (e) { failed = e.message; } }
+    await refresh();
+    if (failed) toast(added ? `${added} added. One didn't: ${failed}` : failed);
+    else toast(added === 1 ? 'Photo added.' : `${added} photos added.`);
+    return added > 0;
+  });
+  const deleteEventPhoto = (photo) => run(async () => { await api.deleteEventPhoto(photo); await refresh(); toast('Photo deleted.'); return true; });
+  const captionEventPhoto = (id, caption) => run(async () => { await api.captionEventPhoto(id, caption); await refresh(); return true; });
   /** Saves the weekly planning ritual: focus goals and their plans' days. */
   const planWeek = (monday, focus, plans) => run(async () => {
     const n = await api.planWeek(monday, focus, plans);
@@ -682,7 +693,7 @@ export function AppProvider({ children }) {
     openDay: (key) => { setPlannerAt({ horizon: 'DAILY', key }); setView('planner'); },
     partners, refreshPartners, setPartners, partnerAction, unreadTotal, sharedGoals, refreshShared, partnerOpen,
     openPartner: (id, tab = 'chat') => { setPartnerOpen({ id, tab }); setView('partners'); }, consumePartnerOpen: () => setPartnerOpen(null), shareGoal, markTeamPlan,
-    events, addEvent, editEvent, deleteEvent,
+    events, addEvent, editEvent, deleteEvent, addEventPhotos, deleteEventPhoto, captionEventPhoto,
     money, ...moneyActions, boards, ...boardActions, areaId, openArea,
     content, createContent, updateContent, deleteContent, contentFocus, openContent, consumeContentFocus: () => setContentFocus(null),
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, toggleDose, skipDayPlan, deleteDayPlan, planWeek,

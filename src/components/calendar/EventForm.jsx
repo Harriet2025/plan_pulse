@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { eventFields } from '../../lib/calendar';
 import { cn } from '../../lib/utils';
 import { TwoTapButton } from '../ui';
+import EventPhotos from './EventPhotos';
 
 const REPEATS = [['NONE', 'Does not repeat'], ['WEEKLY', 'Every week'], ['MONTHLY', 'Every month'], ['YEARLY', 'Every year']];
 const REMINDERS = [['', 'No reminder'], ['0', 'When it starts'], ['5', '5 minutes before'], ['10', '10 minutes before'], ['15', '15 minutes before'],
@@ -116,6 +117,8 @@ export default function EventForm({ event, at, onClose }) {
         <label className={cn(label, 'mt-3')}>Notes (optional)
           <textarea className="field mt-1 min-h-[4.5rem]" value={f.notes} onChange={set('notes')} maxLength={2000} />
         </label>
+
+        {editing ? <EventPhotos eventId={event.id} /> : <p className="mt-3 text-[11px] text-muted">After you add the event, you can keep photos with it.</p>}
 
         {!f.allDay && f.remind !== '' && <p className="mt-2 text-[11px] text-muted">Reminders show while Daylo is open in a tab or installed app.</p>}
         {problem && (tried || f.title) && <p className="mt-3 text-xs font-semibold text-danger" role="alert">{problem}</p>}

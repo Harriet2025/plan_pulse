@@ -1,26 +1,24 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, CalendarPlus, Clapperboard, ClipboardCheck, Flame, FolderKanban, ListPlus, Target, Trophy, Wallet } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Clapperboard, ClipboardCheck, Flame, FolderKanban, ListPlus, Target, Trophy } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { eventsOn } from '../lib/calendar';
 import { doneInWeek, doneOn, dueOn, habitsOf } from '../lib/habits';
-import { accountBalances, formatMoney, titheSummary, totalBalance } from '../lib/money';
 import { myTasks, projectsOf } from '../lib/projects';
 import { upcoming } from '../lib/content';
 import { addDays, cn, daysUntil, dayLoad, fmtMinutes, localDate, plansOn, taskTotals } from '../lib/utils';
 import { cardShadow } from './ui';
 import EventForm from './calendar/EventForm';
-import { EntryForm } from './money/MoneyForms';
 
 // The top of the Dashboard: one tile for each part of life Daylo keeps (today, goals, habits, calendar, projects,
-// money, content, streak). Each shows where things stand and opens its section. The buttons add a plan, an event or
-// a money entry straight from here.
+// content, streak). Each shows where things stand and opens its section. The buttons add a plan or an event straight
+// from here. Money has its own dashboard (My dashboards → Money), so it is not repeated here.
 
 // One panel split by thin lines, like a summary sheet. Each part keeps its own colour, but only in its small icon and
 // its bar, so the row stays calm instead of eight loud cards.
 function Tile({ Icon, color, label, value, caption, onClick, warn = false, pct = null, wide = false }) {
   return (
     <button type="button" onClick={onClick} aria-label={`${label}: ${value}. ${caption}`}
-      className={cn('flex min-w-0 flex-col bg-soft px-4 py-3.5 text-left transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rust', wide && 'col-span-2')}>
+      className={cn('flex min-w-0 flex-col bg-soft px-4 py-3.5 text-left transition-colors hover:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-rust', wide && 'col-span-2 md:col-span-3')}>
       <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-muted">
         <Icon className="h-3.5 w-3.5 shrink-0" style={{ color }} strokeWidth={2.2} aria-hidden="true" />
         <span className="truncate">{label}</span>
@@ -36,8 +34,8 @@ const dayName = (key, today) => (key === today ? 'Today' : daysUntil(key) === 1 
   : new Date(`${key}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }));
 
 export default function LifeOverview({ rail = false }) {
-  const { user, goals, activeGoals, dayPlans, events, money, content, now, setView, openDay } = useApp();
-  const [form, setForm] = useState(null);   // { type: 'event' } | { type: 'money', kind }
+  const { user, goals, activeGoals, dayPlans, events, content, now, setView, openDay } = useApp();
+  const [form, setForm] = useState(null);   // { type: 'event' }
   const today = localDate(now);
 
   // Today: the day's plans (habits included), done and left
@@ -66,16 +64,7 @@ export default function LifeOverview({ rail = false }) {
   const due = tasks.late.length + tasks.today.length + tasks.week.length;
   const projects = projectsOf(goals).filter((p) => p.status === 'ACTIVE').length;
 
-  // Money, following "Hide amounts"
-  let hidden = false;
-  try { hidden = localStorage.getItem('auragoal.money.hidden') === '1'; } catch { /* fine */ }
-  const m = (n) => (hidden ? '•••••' : formatMoney(n, money.currency, { whole: n >= 1000 }));
-  const hasMoney = money.ready && money.accounts.length > 0;
-  const total = hasMoney ? totalBalance(money.accounts, accountBalances(money.accounts, money.tx)) : 0;
-  const tithe = hasMoney && money.tithe?.percent ? titheSummary(money.tx, money.tithe, today, today).owed : 0;
-
   const posts = content ? upcoming(content, today) : null;
-  const goTithe = () => { try { localStorage.setItem('auragoal.money.tab', tithe > 0 ? 'tithe' : 'overview'); } catch { /* fine */ } setView('money'); };
   const toGoals = () => document.getElementById('listHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const quick = 'inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-oat bg-soft px-3 text-xs font-bold text-charcoal hover:border-rust';
 
@@ -86,16 +75,10 @@ export default function LifeOverview({ rail = false }) {
         <div className={rail ? 'grid w-full grid-cols-2 gap-1.5' : 'flex flex-wrap gap-1.5'}>
           <button type="button" onClick={() => openDay(today)} className={quick}><ListPlus className="h-4 w-4 text-rust-dark" aria-hidden="true" />Plan</button>
           <button type="button" onClick={() => setForm({ type: 'event' })} className={quick}><CalendarPlus className="h-4 w-4 text-rust-dark" aria-hidden="true" />Event</button>
-          {hasMoney && (
-            <>
-              <button type="button" onClick={() => setForm({ type: 'money', kind: 'INCOME' })} className={quick}><ArrowDownLeft className="h-4 w-4 text-success" aria-hidden="true" />Money in</button>
-              <button type="button" onClick={() => setForm({ type: 'money', kind: 'EXPENSE' })} className={quick}><ArrowUpRight className="h-4 w-4 text-rust-dark" aria-hidden="true" />Money out</button>
-            </>
-          )}
         </div>
       </div>
 
-      <div className={cn('mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-oat bg-oat', !rail && 'md:grid-cols-4')} style={cardShadow}>
+      <div className={cn('mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-oat bg-oat', !rail && 'md:grid-cols-3')} style={cardShadow}>
         <Tile Icon={ClipboardCheck} color="#2563EB" pct={all.length ? Math.round((100 * doneToday) / all.length) : null} label="Today" onClick={() => openDay(today)}
           value={all.length ? `${doneToday} of ${all.length} done` : 'Free day'}
           caption={load.tasks.length ? `${load.tasks.length} left${load.planned ? ` · ${fmtMinutes(load.planned)}` : ''}` : all.length ? 'All done. Well done!' : 'Tap to plan your day'} />
@@ -112,21 +95,17 @@ export default function LifeOverview({ rail = false }) {
         <Tile Icon={FolderKanban} color="#4338CA" label="Projects" onClick={() => setView('projects')}
           value={`${due} task${due === 1 ? '' : 's'} due`} warn={tasks.late.length > 0}
           caption={tasks.late.length ? `${tasks.late.length} late` : projects ? `This week · ${projects} active project${projects === 1 ? '' : 's'}` : 'No projects yet'} />
-        <Tile Icon={Wallet} color="#B45309" label="Money" onClick={goTithe}
-          value={hasMoney ? m(total) : 'Set up'}
-          caption={!hasMoney ? 'Track money in and out' : tithe > 0 ? `Tithe to pay: ${m(tithe)}` : 'In all your accounts'} />
         {posts && (
           <Tile Icon={Clapperboard} color="#BE185D" label="Content" onClick={() => setView('content')}
             value={`${posts.late.length + posts.soon.length} to post`} warn={posts.late.length > 0}
             caption={posts.late.length ? `${posts.late.length} late` : `${content.filter((c) => c.stage === 'IDEA').length} ideas waiting`} />
         )}
-        <Tile Icon={Trophy} color="#DC2626" wide={!posts} label="Streak" onClick={() => setView('history')}
+        <Tile Icon={Trophy} color="#DC2626" wide={!!posts} label="Streak" onClick={() => setView('history')}
           value={`${user.streak_count ?? 0} day${user.streak_count === 1 ? '' : 's'}`}
           caption={`Best ${user.best_streak ?? 0} · see your progress`} />
       </div>
 
       {form?.type === 'event' && <EventForm at={{ date: today }} onClose={() => setForm(null)} />}
-      {form?.type === 'money' && <EntryForm start={{ kind: form.kind }} onClose={() => setForm(null)} />}
     </section>
   );
 }

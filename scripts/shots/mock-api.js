@@ -178,19 +178,25 @@ export const openedFromRecoveryLink = async () => false;
 export const signup = noop, login = noop, googleSignIn = noop, logout = noop, requestPasswordReset = noop, resetPassword = noop;
 export const uploadAvatar = noop, deleteAvatar = noop, reschedule = noop;
 let eventSeq = 8000;
-export async function createEvent(f) { const e = { id: ++eventSeq, ...f }; db.events.push(e); return wait(e); }
+export async function createEvent(f) { const e = { id: ++eventSeq, photos: [], ...f }; db.events.push(e); return wait(e); }
+let photoSeq = 100;
+export async function addEventPhoto(eventId, file) { const e = db.events.find((x) => x.id === eventId); const path = `mock/m${++photoSeq}`; mockPhotos.set(path, URL.createObjectURL(file)); (e.photos ??= []).push({ id: photoSeq, path, caption: null, created_at: new Date().toISOString() }); return wait(null); }
+export async function deleteEventPhoto(photo) { for (const e of db.events) e.photos = (e.photos ?? []).filter((x) => x.id !== photo.id); return wait(null); }
+export async function captionEventPhoto(id, caption) { for (const e of db.events) for (const x of e.photos ?? []) if (x.id === id) x.caption = caption || null; return wait(null); }
+export async function memoryUrl(path) { return mockPhotos.get(path) ?? null; }
 export async function updateEvent(id, f) { const e = db.events.find((x) => x.id === id); if (e) Object.assign(e, f); return wait(e); }
 export async function deleteEvent(id) { const i = db.events.findIndex((x) => x.id === id); if (i >= 0) db.events.splice(i, 1); return wait(null); }
 let planSeq = 9000;
 export async function createDayPlan(f) {
   const p = { id: ++planSeq, title: f.title, date: f.date, start: f.start ?? null, minutes: f.minutes ?? null, repeat: f.repeat ?? 'NONE', days: f.days ?? [], until: f.until ?? null,
     private: !!f.private, subPlanId: null, marks: {}, kind: f.kind === 'habit' ? 'habit' : 'plan', icon: f.icon ?? null, perWeek: f.perWeek ?? null,
-    doseTimes: f.doseTimes?.length ? [...f.doseTimes].sort() : null, doseLabel: f.doseLabel || null, doses: {}, categoryId: f.categoryId || null };
+    doseTimes: f.doseTimes?.length ? [...f.doseTimes].sort() : null, doseLabel: f.doseLabel || null, doses: {}, areaIds: f.areaIds ?? (f.categoryId ? [f.categoryId] : []) };
+  p.categoryId = p.areaIds[0] ?? null;
   db.dayPlans.push(p); return wait(p);
 }
 export async function updateDayPlan(id, f) {
   const p = db.dayPlans.find((x) => x.id === id);
-  if (p) { const { kind, ...rest } = f; Object.assign(p, rest); }   // kind is fixed once made, as in the database
+  if (p) { const { kind, ...rest } = f; Object.assign(p, rest); if ('areaIds' in f) p.categoryId = f.areaIds[0] ?? null; }   // kind is fixed once made, as in the database
   return wait(p);
 }
 export async function deleteDayPlan(id) { const i = db.dayPlans.findIndex((x) => x.id === id); if (i >= 0) db.dayPlans.splice(i, 1); return wait(null); }

@@ -31,6 +31,17 @@ export const ACCENTS = [
   { id: 'berry', name: 'Berry', h: 322, s: 0.7, h2: 266, s2: 0.5, tint: 0.55, hero: [280, 0.45] },
   { id: 'honey', name: 'Honey', h: 38, s: 0.9, h2: 18, s2: 0.6, tint: 0.55, hero: [24, 0.5] },
   { id: 'graphite', name: 'Graphite', h: 215, s: 0.12, h2: 200, s2: 0.22, tint: 0.35 },
+  // Two-colour palettes: a deep banner in one colour, buttons and highlights in another, plain near-grey pages
+  { id: 'navygold', name: 'Navy & Gold', h: 40, s: 0.9, h2: 222, s2: 0.5, tint: 0.08, hero: [224, 0.6] },
+  { id: 'steel', name: 'Steel & Orange', h: 22, s: 0.9, h2: 210, s2: 0.3, tint: 0.06, hero: [212, 0.3] },
+  { id: 'emerald', name: 'Emerald & Navy', h: 158, s: 0.75, h2: 224, s2: 0.5, tint: 0.15, hero: [224, 0.55] },
+  { id: 'lagoon', name: 'Teal & Coral', h: 8, s: 0.75, h2: 182, s2: 0.7, tint: 0.1, hero: [186, 0.6] },
+  { id: 'olive', name: 'Olive & Sand', h: 78, s: 0.5, h2: 34, s2: 0.6, tint: 0.3, hero: [85, 0.3] },
+  { id: 'crimson', name: 'Crimson & Slate', h: 352, s: 0.7, h2: 215, s2: 0.25, tint: 0.06, hero: [218, 0.25] },
+  { id: 'indigo', name: 'Indigo & Cyan', h: 190, s: 0.85, h2: 240, s2: 0.6, tint: 0.15, hero: [240, 0.55] },
+  { id: 'espresso', name: 'Espresso & Mint', h: 160, s: 0.55, h2: 28, s2: 0.4, tint: 0.1, hero: [24, 0.35] },
+  { id: 'carbon', name: 'Carbon & Lime', h: 90, s: 0.65, h2: 200, s2: 0.2, tint: 0.03, hero: [220, 0.08] },
+  { id: 'royal', name: 'Royal & Amber', h: 36, s: 0.9, h2: 256, s2: 0.55, tint: 0.08, hero: [258, 0.5] },
 ];
 // Colours people picked before the palettes existed, and the palette that replaces each
 export const RENAMED = { blue: 'daylo', pink: 'blush', purple: 'lavender', teal: 'ocean', green: 'forest', orange: 'sunset', brown: 'mocha' };

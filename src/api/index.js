@@ -86,13 +86,15 @@ const fetchGoal = async (id) => fromGoal(await q(supabase.from('goals').select(G
 // private, subPlanId (the goal's plan it was scheduled for, or null), marks: { 'YYYY-MM-DD': 'DONE' | 'SKIPPED' },
 // kind: 'plan' | 'habit', icon (habits), perWeek (habits done "N times a week", else null),
 // doseTimes (habits taken in doses: ['07:00', ...] or null), doseLabel ('sachet'), doses: { 'YYYY-MM-DD': [slot, ...] } }
-const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, dose_times, dose_label, category_id, day_plan_marks(on_date, state), day_plan_doses(on_date, slot)';
+const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, dose_times, dose_label, category_id, area_ids, day_plan_marks(on_date, state), day_plan_doses(on_date, slot)';
 const fromDayPlan = (p) => ({
   id: p.id, title: p.title, date: p.plan_date, start: hhmm(p.start_time), minutes: p.duration_min, repeat: p.repeat_rule,
   days: daysFromMask(p.repeat_days), until: p.repeat_until, private: !!p.is_private, subPlanId: p.sub_plan_id,
   marks: Object.fromEntries((p.day_plan_marks ?? []).map((m) => [m.on_date, m.state])),
   kind: p.kind === 'habit' ? 'habit' : 'plan', icon: p.icon ?? null, perWeek: p.per_week ?? null,
-  categoryId: p.category_id ?? null,
+  // The areas it belongs to (several allowed, e.g. Work and Tech); categoryId is the first, for older code
+  areaIds: p.area_ids?.length ? p.area_ids : p.category_id ? [p.category_id] : [],
+  categoryId: p.area_ids?.[0] ?? p.category_id ?? null,
   doseTimes: p.dose_times?.length ? p.dose_times.map(hhmm) : null, doseLabel: p.dose_label ?? null,
   doses: (p.day_plan_doses ?? []).reduce((acc, d) => { (acc[d.on_date] ??= []).push(d.slot); return acc; }, {}),
 });
@@ -396,11 +398,12 @@ export async function deleteNote(id) {
 
 // ---- Calendar events (supabase/calendar_events.sql) --------------------
 
-const EVENT_COLUMNS = 'id, title, starts_on, ends_on, start_time, end_time, repeat_rule, repeat_until, category_id, location, notes, remind_min';
+const EVENT_COLUMNS = 'id, title, starts_on, ends_on, start_time, end_time, repeat_rule, repeat_until, category_id, location, notes, remind_min, event_photos(id, path, caption, created_at)';
 const fromEvent = (e) => ({
   id: e.id, title: e.title, start: e.starts_on, end: e.ends_on, startTime: e.start_time ? e.start_time.slice(0, 5) : null,
   endTime: e.end_time ? e.end_time.slice(0, 5) : null, repeat: e.repeat_rule, until: e.repeat_until, categoryId: e.category_id,
   location: e.location, notes: e.notes, remind: e.remind_min,
+  photos: (e.event_photos ?? []).map((ph) => ({ id: ph.id, path: ph.path, caption: ph.caption, created_at: ph.created_at })).sort((a, b) => (a.created_at < b.created_at ? -1 : 1)),
 });
 const eventColumns = (f) => ({
   title: String(f.title ?? '').trim(), starts_on: f.start, ends_on: f.end ?? f.start, start_time: f.startTime || null, end_time: f.endTime || null,
@@ -415,7 +418,43 @@ export async function updateEvent(id, fields) {
   return fromEvent(await q(supabase.from('calendar_events').update(eventColumns(fields)).eq('id', id).select(EVENT_COLUMNS).single()));
 }
 export async function deleteEvent(id) {
+  // Its photos' files first (the rows go with the event)
+  const photos = await q(supabase.from('event_photos').select('path').eq('event_id', id)).catch(() => []);
   await q(supabase.from('calendar_events').delete().eq('id', id));
+  if (photos?.length) await supabase.storage.from('memories').remove(photos.map((ph) => ph.path));
+}
+
+// ---- Photos on events, as memories (supabase/memories_areas.sql, part 22) ----
+/** Adds a photo to an event: made at most 2000 pixels wide. Returns the event's photos. */
+export async function addEventPhoto(eventId, file) {
+  const id = await myId();
+  const { blob, mime } = await prepareChatPhoto(file, 2000);
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new Error('Use a JPG, PNG or WebP image.');
+  const path = `${id}/${eventId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from('memories').upload(path, blob, { contentType: mime });
+  if (error) throw new Error(/size|large/i.test(error.message) ? 'That photo is too large. Choose one under 10 MB.' : error.message);
+  try {
+    await q(supabase.from('event_photos').insert({ event_id: eventId, path }));
+  } catch (e) {
+    await supabase.storage.from('memories').remove([path]);
+    throw e;
+  }
+}
+export async function deleteEventPhoto(photo) {
+  await q(supabase.from('event_photos').delete().eq('id', photo.id));
+  await supabase.storage.from('memories').remove([photo.path]);
+}
+export async function captionEventPhoto(id, caption) {
+  await q(supabase.from('event_photos').update({ caption: String(caption ?? '').trim().slice(0, 200) || null }).eq('id', id));
+}
+/** A short-lived link to one of your event photos. */
+export async function memoryUrl(path) {
+  const known = coverLinks.get(`m:${path}`);
+  if (known && known.until > Date.now()) return known.url;
+  const { data, error } = await supabase.storage.from('memories').createSignedUrl(path, 3600);
+  if (error) return null;
+  coverLinks.set(`m:${path}`, { url: data.signedUrl, until: Date.now() + 50 * 60000 });
+  return data.signedUrl;
 }
 
 // ---- Money (supabase/money.sql) ----------------------------------------
@@ -740,7 +779,11 @@ function planColumns(f) {
     if (times && (times.length > 24 || times.some((x) => !/^\d{2}:\d{2}$/.test(x)))) throw new Error('Pick up to 24 times, like 07:00.');
     out.dose_times = times;
   }
-  if ('categoryId' in f) out.category_id = f.categoryId || null;
+  if ('areaIds' in f) {
+    const ids = [...new Set((f.areaIds ?? []).map(Number).filter(Boolean))];
+    if (ids.length > 5) throw new Error('A plan can be in up to 5 areas.');
+    out.area_ids = ids;
+  } else if ('categoryId' in f) out.area_ids = f.categoryId ? [Number(f.categoryId)] : [];
   if ('doseLabel' in f) out.dose_label = String(f.doseLabel ?? '').trim().slice(0, 30) || null;
   return out;
 }

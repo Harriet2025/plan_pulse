@@ -78,13 +78,14 @@ export default function TopBar() {
   const theme = useTheme();
   const resting = user.rest_today && !user.streak_active_today;
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+  const todayShort = new Date().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 
   return (
     <header className="relative z-20 flex h-14 items-center gap-x-2 border-b border-oat bg-soft px-3 md:h-16 md:gap-x-4 md:px-6">
       <SectionIcon id={view} tile className="hidden h-9 w-9 sm:grid" iconClassName="h-[18px] w-[18px]" />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base font-semibold tracking-tight text-charcoal md:text-lg">{view === 'area' ? `${categories.find((c) => c.id === areaId)?.name ?? 'Area'} dashboard` : TITLES[view]}</h1>
-        <p className="truncate text-xs text-muted">{today}</p>
+        <p className="truncate text-xs text-muted"><span className="sm:hidden">{todayShort}</span><span className="hidden sm:inline">{today}</span></p>
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 md:gap-2">

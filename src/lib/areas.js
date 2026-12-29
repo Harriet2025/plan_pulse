@@ -1,6 +1,7 @@
 // Progress by area of life (School, Health…) for a day, week, month or year: what the dashboards' charts show.
 // Pure functions over what the app already has (goals with steps, day plans and habits, events), unit-tested.
-//   * A plan or habit belongs to an area by its own category, or else by the goal its step comes from.
+//   * A plan or habit belongs to its own areas (it can have several, e.g. Work and Tech), or else to the area of the
+//     goal its step comes from. In an area's numbers it counts fully; in the split across areas it is shared equally.
 //   * "Due" counts every day a plan or habit happens in the period, up to today. "Done" counts those ticked.
 //   * Goal steps count when the goal is of that period (a week's goals for the week…) or, for a day, when ticked that day.
 //   * Progress = (plans and habits done + goal steps done) ÷ (plans and habits due + goal steps), as a whole percent.
@@ -26,21 +27,24 @@ export function daysBetween(from, to) {
   return out;
 }
 
-/** The area of a plan or habit: its own, or its goal's (when it was scheduled for a goal's step). */
-export function planArea(plan, goals) {
-  if (plan.categoryId) return plan.categoryId;
-  if (!plan.subPlanId) return null;
+/** The areas of a plan or habit: its own, or its goal's (when it was scheduled for a goal's step). [] when none. */
+export function planAreas(plan, goals) {
+  const own = plan.areaIds?.length ? plan.areaIds : plan.categoryId ? [plan.categoryId] : [];
+  if (own.length) return own;
+  if (!plan.subPlanId) return [];
   const g = goals.find((x) => x.sub_plans.some((t) => t.id === plan.subPlanId));
-  return g?.category_id ?? null;
+  return g?.category_id ? [g.category_id] : [];
 }
+/** The first area of a plan or habit, or null. */
+export const planArea = (plan, goals) => planAreas(plan, goals)[0] ?? null;
 
-/** Plans and habits on one day: [{ plan, area, done }] (skipped days and "N a week" habits not done that day left out). */
+/** Plans and habits on one day: [{ plan, areas, done }] (skipped days and "N a week" habits not done that day left out). */
 function dayItems(dayPlans, goals, key, areaOf) {
   const out = [];
   for (const p of dayPlans) {
     if (!occursOn(p, key) || p.marks?.[key] === 'SKIPPED') continue;
     if (p.perWeek && p.marks?.[key] !== 'DONE') continue;
-    out.push({ plan: p, area: areaOf(p), done: p.marks?.[key] === 'DONE' });
+    out.push({ plan: p, areas: areaOf(p), done: p.marks?.[key] === 'DONE' });
   }
   return out;
 }
@@ -55,12 +59,12 @@ const goalInPeriod = (g, period, from) => g.timeframe === period
 export function areaStats({ goals, dayPlans }, categoryId, period, now) {
   const { from, to } = periodRange(period, now);
   const cache = new Map();
-  const areaOf = (p) => { if (!cache.has(p.id)) cache.set(p.id, planArea(p, goals)); return cache.get(p.id); };
-  const mine = (area) => categoryId == null || area === categoryId;
+  const areaOf = (p) => { if (!cache.has(p.id)) cache.set(p.id, planAreas(p, goals)); return cache.get(p.id); };
+  const mine = (areas) => categoryId == null || areas.includes(categoryId);
   let plansDue = 0, plansDone = 0, minutesDone = 0, habitsDue = 0, habitsDone = 0;
   for (const key of daysBetween(from, to)) {
     for (const it of dayItems(dayPlans, goals, key, areaOf)) {
-      if (!mine(it.area)) continue;
+      if (!mine(it.areas)) continue;
       plansDue += 1;
       if (it.done) { plansDone += 1; minutesDone += it.plan.minutes ?? 0; }
       if (it.plan.kind === 'habit') { habitsDue += 1; if (it.done) habitsDone += 1; }
@@ -84,21 +88,27 @@ export function areaStats({ goals, dayPlans }, categoryId, period, now) {
 export function doneByDay({ goals, dayPlans }, period, now, categoryId = null) {
   const { from, end, today } = periodRange(period, now);
   const cache = new Map();
-  const areaOf = (p) => { if (!cache.has(p.id)) cache.set(p.id, planArea(p, goals)); return cache.get(p.id); };
+  const areaOf = (p) => { if (!cache.has(p.id)) cache.set(p.id, planAreas(p, goals)); return cache.get(p.id); };
   const stepDays = new Map();   // day -> [area]
   for (const g of goals) for (const t of g.sub_plans) {
     if (!t.done || !t.doneAt) continue;
     const k = localDate(new Date(t.doneAt));
     if (!stepDays.has(k)) stepDays.set(k, []);
-    stepDays.get(k).push(g.category_id ?? null);
+    stepDays.get(k).push(g.category_id ? [g.category_id] : []);
   }
   const span = period === 'DAILY' ? daysBetween(localDate(addDays(parseDay(today), -6)), today) : daysBetween(from, end);
   const days = span.map((key) => {
     const byArea = {};
     let total = 0;
     if (key <= today) {
-      const add = (a) => { if (categoryId != null && a !== categoryId) return; const k = a ?? 'none'; byArea[k] = (byArea[k] ?? 0) + 1; total += 1; };
-      for (const it of dayItems(dayPlans, goals, key, areaOf)) if (it.done) add(it.area);
+      // One thing done counts once; with several areas, each area gets an equal share of it
+      const add = (areas) => {
+        if (categoryId != null) { if (areas.includes(categoryId)) { byArea[categoryId] = (byArea[categoryId] ?? 0) + 1; total += 1; } return; }
+        if (!areas.length) byArea.none = (byArea.none ?? 0) + 1;
+        for (const a of areas) byArea[a] = (byArea[a] ?? 0) + 1 / areas.length;
+        total += 1;
+      };
+      for (const it of dayItems(dayPlans, goals, key, areaOf)) if (it.done) add(it.areas);
       for (const a of stepDays.get(key) ?? []) add(a);
     }
     return { key, total, byArea, future: key > today };
@@ -124,9 +134,9 @@ export function weekSchedule({ dayPlans, events, goals }, now, eventsOn, categor
     const items = [];
     for (const p of dayPlans) {
       if (!occursOn(p, key) || p.marks?.[key] === 'SKIPPED' || (p.perWeek && p.marks?.[key] !== 'DONE')) continue;
-      const area = planArea(p, goals);
-      if (categoryId != null && area !== categoryId) continue;
-      items.push({ id: `p${p.id}`, kind: p.kind === 'habit' ? 'habit' : 'plan', title: p.title, time: p.start, area, done: p.marks?.[key] === 'DONE', plan: p });
+      const areas = planAreas(p, goals);
+      if (categoryId != null && !areas.includes(categoryId)) continue;
+      items.push({ id: `p${p.id}`, kind: p.kind === 'habit' ? 'habit' : 'plan', title: p.title, time: p.start, area: areas[0] ?? null, areas, done: p.marks?.[key] === 'DONE', plan: p });
     }
     for (const o of eventsOn(events, key)) {
       if (categoryId != null && o.ev.categoryId !== categoryId) continue;

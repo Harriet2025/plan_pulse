@@ -161,7 +161,7 @@ export function sample() {
   const stat = goals[0].sub_plans[3], photos = goals[1].sub_plans[2], friday = goals[2].sub_plans[2];
 
   let pid = 500;
-  const plan = (f) => ({ id: ++pid, start: null, minutes: 30, repeat: 'NONE', days: [], until: null, private: false, subPlanId: null, marks: {}, kind: 'plan', icon: null, perWeek: null, ...f });
+  const plan = (f) => { const p = { id: ++pid, start: null, minutes: 30, repeat: 'NONE', days: [], until: null, private: false, subPlanId: null, marks: {}, kind: 'plan', icon: null, perWeek: null, ...f }; p.areaIds ??= p.categoryId ? [p.categoryId] : []; return p; };
   const doneOn = (...ns) => Object.fromEntries(ns.map((n) => [day(n), 'DONE']));
   const dayPlans = [
     plan({ title: 'Morning run', date: day(-30), start: '05:45', minutes: 35, repeat: 'WEEKLY', days: [1, 3, 5], marks: doneOn(-2, 0, -5, -7, -9, -12) }),
@@ -236,7 +236,7 @@ export function sample() {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, planning_day: 7, week_planned: true },
     categories: [
       { id: 1, name: 'School', color: '#3B6690', personal: false }, { id: 2, name: 'Work', color: '#2F4A6D', personal: false },
-      { id: 3, name: 'Church', color: '#5E5A85', personal: false }, { id: 8, name: 'Personal', color: '#2F7470', personal: false },
+      { id: 3, name: 'Spiritual', color: '#5E5A85', personal: false }, { id: 8, name: 'Personal', color: '#2F7470', personal: false },
       { id: 10, name: 'Health', color: '#4A7A58', personal: false }, { id: 11, name: 'Family', color: '#8A6440', personal: false },
       { id: 12, name: 'Finance', color: '#6F6A3C', personal: false }, { id: 9, name: 'Others', color: '#5B6573', personal: false },
     ],
