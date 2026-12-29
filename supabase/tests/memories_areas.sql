@@ -58,12 +58,12 @@ end $t$;
 do $t$ declare a bigint[] := current_setting('t.a')::bigint[]; p bigint := current_setting('t.p')::bigint; c bigint; r record; begin
   insert into public.categories (name, color_code) values ('Tech test', '#2563EB') returning id into c;
   update public.day_plans set area_ids = array[c, a[1]] where id = p;
-  delete from public.categories where id = c;
+  perform public.delete_category(c);
   select area_ids, category_id into r from public.day_plans where id = p;
   if r.area_ids <> array[a[1]] or r.category_id <> a[1] then raise exception 'FAIL M4a: a deleted first area leaves the plan, the rest stay (%)', r.area_ids; end if;
   insert into public.categories (name, color_code) values ('Tech test 2', '#2563EB') returning id into c;
   update public.day_plans set area_ids = array[a[1], c, a[2]] where id = p;
-  delete from public.categories where id = c;
+  perform public.delete_category(c);
   select area_ids, category_id into r from public.day_plans where id = p;
   if r.area_ids <> array[a[1], a[2]] or r.category_id <> a[1] then raise exception 'FAIL M4b: a deleted middle area leaves the plan (%)', r.area_ids; end if;
 end $t$;
