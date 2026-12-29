@@ -91,7 +91,6 @@ end $t$;
 
 -- B6: cover photos: only in your own folder
 do $t$ declare failed boolean := false; begin
-  if not exists (select 1 from storage.buckets where id = 'covers' and not public) then raise exception 'FAIL B6a: a private covers bucket'; end if;
   begin insert into storage.objects (bucket_id, name, owner_id) values ('covers', 'bbbbbbbb-0000-4000-8000-0000000000e2/y.jpg', 'aaaaaaaa-0000-4000-8000-0000000000e1'); exception when others then failed := true; end;
   if not failed then raise exception 'FAIL B6b: no upload into another user''s folder'; end if;
 end $t$;
@@ -108,5 +107,8 @@ do $t$ declare failed boolean := false; begin
 end $t$;
 
 reset role;
+do $t$ begin
+  if not exists (select 1 from storage.buckets where id = 'covers' and not public) then raise exception 'FAIL B6a: a private covers bucket'; end if;
+end $t$;
 select 'All dashboard database checks passed' as result;
 rollback;
