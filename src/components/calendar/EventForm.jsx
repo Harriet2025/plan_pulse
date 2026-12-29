@@ -23,7 +23,7 @@ export default function EventForm({ event, at, onClose }) {
     ? { title: event.title, start: event.start, end: event.end, allDay: !event.startTime, startTime: event.startTime ?? '09:00', endTime: event.endTime ?? '',
       repeat: event.repeat, until: event.until ?? '', categoryId: event.categoryId, location: event.location ?? '', notes: event.notes ?? '', remind: event.remind == null ? '' : String(event.remind) }
     : { title: '', start: at.date, end: at.date, allDay: !at.time, startTime: at.time ?? '09:00', endTime: at.time ? plusHour(at.time) : '10:00',
-      repeat: 'NONE', until: '', categoryId: null, location: '', notes: '', remind: '' }));
+      repeat: 'NONE', until: '', categoryId: at.categoryId ?? null, location: '', notes: '', remind: '' }));
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));

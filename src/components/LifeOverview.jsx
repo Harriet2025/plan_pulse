@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarPlus, ListPlus, Target } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, CalendarPlus, Clapperboard, ClipboardCheck, Flame, FolderKanban, ListPlus, Target, Trophy, Wallet } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { eventsOn } from '../lib/calendar';
 import { doneInWeek, doneOn, dueOn, habitsOf } from '../lib/habits';
 import { accountBalances, formatMoney, titheSummary, totalBalance } from '../lib/money';
 import { myTasks, projectsOf } from '../lib/projects';
 import { upcoming } from '../lib/content';
-import { addDays, cn, daysUntil, dayLoad, fmtMinutes, localDate, plansOn } from '../lib/utils';
-import { SectionIcon, cardShadow } from './ui';
+import { addDays, cn, daysUntil, dayLoad, fmtMinutes, localDate, plansOn, taskTotals } from '../lib/utils';
+import { cardShadow } from './ui';
 import EventForm from './calendar/EventForm';
 import { EntryForm } from './money/MoneyForms';
 
@@ -15,16 +15,19 @@ import { EntryForm } from './money/MoneyForms';
 // money, content, streak). Each shows where things stand and opens its section. The buttons add a plan, an event or
 // a money entry straight from here.
 
-function Tile({ icon, label, value, caption, onClick, warn = false }) {
+// Each tile has its own colour (its icon, the stripe on top and its bar), so the row never reads as one grey block
+function Tile({ Icon, color, label, value, caption, onClick, warn = false, pct = null }) {
   return (
     <button type="button" onClick={onClick} aria-label={`${label}: ${value}. ${caption}`}
-      className="flex min-w-0 flex-col rounded-2xl border border-oat bg-soft p-3.5 text-left transition-colors hover:border-rust" style={cardShadow}>
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-oat bg-soft p-3.5 pt-4 text-left transition-colors hover:border-rust" style={cardShadow}>
+      <span className="absolute inset-x-0 top-0 h-1" style={{ background: color }} aria-hidden="true" />
       <span className="flex min-w-0 items-center gap-2">
-        {icon}
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white" style={{ background: color }} aria-hidden="true"><Icon className="h-4 w-4" strokeWidth={2.2} /></span>
         <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted">{label}</span>
       </span>
       <span className="mt-2 truncate text-xl font-extrabold tabular-nums text-charcoal">{value}</span>
       <span className={cn('mt-0.5 truncate text-xs', warn ? 'font-semibold text-danger' : 'text-muted')}>{caption}</span>
+      {pct != null && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-oat" aria-hidden="true"><span className="block h-full rounded-full" style={{ width: `${pct}%`, background: color }} /></span>}
     </button>
   );
 }
@@ -93,31 +96,31 @@ export default function LifeOverview({ rail = false }) {
       </div>
 
       <div className={cn('mt-3 grid grid-cols-2 gap-3', !rail && 'md:grid-cols-4')}>
-        <Tile icon={<SectionIcon id="planner" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Today" onClick={() => openDay(today)}
+        <Tile Icon={ClipboardCheck} color="#2563EB" pct={all.length ? Math.round((100 * doneToday) / all.length) : null} label="Today" onClick={() => openDay(today)}
           value={all.length ? `${doneToday} of ${all.length} done` : 'Free day'}
           caption={load.tasks.length ? `${load.tasks.length} left${load.planned ? ` · ${fmtMinutes(load.planned)}` : ''}` : all.length ? 'All done. Well done!' : 'Tap to plan your day'} />
-        <Tile icon={<span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-oat bg-panel text-rust-dark" aria-hidden="true"><Target className="h-4 w-4" strokeWidth={1.9} /></span>}
+        <Tile Icon={Target} color="#C2410C" pct={mine.length ? taskTotals(mine).pct : null}
           label="Goals" onClick={toGoals}
           value={`${mine.length} active`}
           caption={next ? `Next: ${next.title}` : mine.length ? 'No deadlines set' : 'Set your first goal'} />
-        <Tile icon={<SectionIcon id="habits" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Habits" onClick={() => setView('habits')}
+        <Tile Icon={Flame} color="#15803D" pct={habits.length ? Math.round((100 * habitsDone) / habits.length) : null} label="Habits" onClick={() => setView('habits')}
           value={habits.length ? `${habitsDone} of ${habits.length}` : '—'}
           caption={!habits.length ? (habitsOf(dayPlans).length ? 'None due today' : 'Start a habit') : habitsDone === habits.length ? 'All done today' : `${habits.length - habitsDone} to go today`} />
-        <Tile icon={<SectionIcon id="calendar" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Next 7 days" onClick={() => setView('calendar')}
+        <Tile Icon={CalendarDays} color="#7E22CE" label="Next 7 days" onClick={() => setView('calendar')}
           value={`${soon.length} event${soon.length === 1 ? '' : 's'}`}
           caption={soon.length ? `${dayName(soon[0].key, today)} · ${soon[0].o.ev.title}` : 'Nothing on the calendar'} />
-        <Tile icon={<SectionIcon id="projects" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Projects" onClick={() => setView('projects')}
+        <Tile Icon={FolderKanban} color="#4338CA" label="Projects" onClick={() => setView('projects')}
           value={`${due} task${due === 1 ? '' : 's'} due`} warn={tasks.late.length > 0}
           caption={tasks.late.length ? `${tasks.late.length} late` : projects ? `This week · ${projects} active project${projects === 1 ? '' : 's'}` : 'No projects yet'} />
-        <Tile icon={<SectionIcon id="money" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Money" onClick={goTithe}
+        <Tile Icon={Wallet} color="#B45309" label="Money" onClick={goTithe}
           value={hasMoney ? m(total) : 'Set up'}
           caption={!hasMoney ? 'Track money in and out' : tithe > 0 ? `Tithe to pay: ${m(tithe)}` : 'In all your accounts'} />
         {posts && (
-          <Tile icon={<SectionIcon id="content" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Content" onClick={() => setView('content')}
+          <Tile Icon={Clapperboard} color="#BE185D" label="Content" onClick={() => setView('content')}
             value={`${posts.late.length + posts.soon.length} to post`} warn={posts.late.length > 0}
             caption={posts.late.length ? `${posts.late.length} late` : `${content.filter((c) => c.stage === 'IDEA').length} ideas waiting`} />
         )}
-        <Tile icon={<SectionIcon id="history" tile className="h-7 w-7" iconClassName="h-4 w-4" />} label="Streak" onClick={() => setView('history')}
+        <Tile Icon={Trophy} color="#DC2626" label="Streak" onClick={() => setView('history')}
           value={`${user.streak_count ?? 0} day${user.streak_count === 1 ? '' : 's'}`}
           caption={`Best ${user.best_streak ?? 0} · see your progress`} />
       </div>

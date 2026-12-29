@@ -86,12 +86,13 @@ const fetchGoal = async (id) => fromGoal(await q(supabase.from('goals').select(G
 // private, subPlanId (the goal's plan it was scheduled for, or null), marks: { 'YYYY-MM-DD': 'DONE' | 'SKIPPED' },
 // kind: 'plan' | 'habit', icon (habits), perWeek (habits done "N times a week", else null),
 // doseTimes (habits taken in doses: ['07:00', ...] or null), doseLabel ('sachet'), doses: { 'YYYY-MM-DD': [slot, ...] } }
-const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, dose_times, dose_label, day_plan_marks(on_date, state), day_plan_doses(on_date, slot)';
+const PLAN_COLUMNS = 'id, title, plan_date, start_time, duration_min, repeat_rule, repeat_days, repeat_until, is_private, sub_plan_id, kind, icon, per_week, dose_times, dose_label, category_id, day_plan_marks(on_date, state), day_plan_doses(on_date, slot)';
 const fromDayPlan = (p) => ({
   id: p.id, title: p.title, date: p.plan_date, start: hhmm(p.start_time), minutes: p.duration_min, repeat: p.repeat_rule,
   days: daysFromMask(p.repeat_days), until: p.repeat_until, private: !!p.is_private, subPlanId: p.sub_plan_id,
   marks: Object.fromEntries((p.day_plan_marks ?? []).map((m) => [m.on_date, m.state])),
   kind: p.kind === 'habit' ? 'habit' : 'plan', icon: p.icon ?? null, perWeek: p.per_week ?? null,
+  categoryId: p.category_id ?? null,
   doseTimes: p.dose_times?.length ? p.dose_times.map(hhmm) : null, doseLabel: p.dose_label ?? null,
   doses: (p.day_plan_doses ?? []).reduce((acc, d) => { (acc[d.on_date] ??= []).push(d.slot); return acc; }, {}),
 });
@@ -282,7 +283,7 @@ export async function avatarUrl(user) {
 
 /** The signed-in user's profile, every goal (newest first), every day plan and every badge earned. */
 export async function snapshot() {
-  const [user, goals, dayPlans, categories, journal, reviews, events, money, content] = await Promise.all([
+  const [user, goals, dayPlans, categories, journal, reviews, events, money, content, boards] = await Promise.all([
     rpc('my_profile'),
     all(() => supabase.from('goals').select(GOAL_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false })),
     all(() => supabase.from('day_plans').select(PLAN_COLUMNS).order('plan_date').order('start_time', { nullsFirst: false }).order('id')),
@@ -295,6 +296,8 @@ export async function snapshot() {
     getMoney().catch(() => EMPTY_MONEY),
     // The content planner (supabase/content.sql). null when it isn't set up
     all(() => supabase.from('content_items').select(CONTENT_COLUMNS).order('publish_on', { nullsFirst: false }).order('id')).catch(() => null),
+    // Dashboards and quick notes (supabase/dashboards.sql). Empty when that part isn't set up
+    getBoards().catch(() => EMPTY_BOARDS),
   ]);
   if (!user) throw Object.assign(new Error('Please sign in to continue.'), { auth: true });
   return {
@@ -304,6 +307,7 @@ export async function snapshot() {
     events: events.map(fromEvent),
     money,
     content: content ? content.map(fromContent) : null,
+    boards,
     categories,   // built-in plus the user's own: [{ id, name, color, personal }]
     journal: journal.map(fromEntry),
     reviews: reviews.map((r) => ({
@@ -311,6 +315,83 @@ export async function snapshot() {
       pct: Number(r.completion_percentage), reviewed_at: r.reviewed_at,
     })),
   };
+}
+
+// ---- Dashboards, covers and quick notes (supabase/dashboards.sql) ------
+// A dashboard: { id, board: 'home' | 'money' | 'area', categoryId, cover: 'preset:<id>' | 'photo:<path>' | null, coverY }.
+// A quick note: { id, categoryId (null = the main Dashboard), body, done, created_at }.
+
+export const EMPTY_BOARDS = { ready: false, list: [], notes: [] };
+const fromBoard = (b) => ({ id: b.id, board: b.board, categoryId: b.category_id, cover: b.cover, coverY: b.cover_y, position: b.position });
+const fromNote = (n) => ({ id: n.id, categoryId: n.category_id, body: n.body, done: n.done, created_at: n.created_at });
+export async function getBoards() {
+  const [list, notes] = await Promise.all([
+    q(supabase.from('dashboards').select('id, board, category_id, cover, cover_y, position').order('position').order('id')),
+    q(supabase.from('quick_notes').select('id, category_id, body, done, created_at').order('created_at', { ascending: false }).limit(300)),
+  ]);
+  return { ready: true, list: list.map(fromBoard), notes: notes.map(fromNote) };
+}
+/** Keeps a dashboard: board 'home' or 'money', or 'area' with a category id. Returns the boards. */
+export async function addBoard(board, categoryId = null, fields = {}) {
+  await q(supabase.from('dashboards').insert({ board, category_id: board === 'area' ? categoryId : null, cover: fields.cover ?? null, position: fields.position ?? Date.now() / 1e6 }));
+  return getBoards();
+}
+/** { cover?, coverY? }. Returns the boards. */
+export async function updateBoard(id, fields) {
+  const set = {};
+  if ('cover' in fields) set.cover = fields.cover || null;
+  if ('coverY' in fields) set.cover_y = Math.max(0, Math.min(100, Math.round(fields.coverY)));
+  await q(supabase.from('dashboards').update(set).eq('id', id));
+  return getBoards();
+}
+/** Stops keeping an area's dashboard (its goals, plans and notes stay). Returns the boards. */
+export async function removeBoard(id) {
+  await q(supabase.from('dashboards').delete().eq('id', id));
+  return getBoards();
+}
+/** Saves a photo for a cover: made at most 2000 pixels wide, as a JPEG. Returns 'photo:<path>'. */
+export async function uploadCover(file) {
+  const id = await myId();
+  const { blob, mime } = await prepareChatPhoto(file, 2000);
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new Error('Use a JPG, PNG or WebP image.');
+  const path = `${id}/${Date.now().toString(36)}.${mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from('covers').upload(path, blob, { contentType: mime });
+  if (error) throw new Error(/size|large/i.test(error.message) ? 'That photo is too large. Choose one under 5 MB.' : error.message);
+  return `photo:${path}`;
+}
+/** Deletes a cover photo that is no longer used. */
+export async function deleteCoverPhoto(cover) {
+  if (cover?.startsWith('photo:')) await supabase.storage.from('covers').remove([cover.slice(6)]);
+}
+const coverLinks = new Map();   // path -> { url, until }
+/** A short-lived link to one of your cover photos, or null. */
+export async function coverUrl(cover) {
+  if (!cover?.startsWith('photo:')) return null;
+  const path = cover.slice(6);
+  const known = coverLinks.get(path);
+  if (known && known.until > Date.now()) return known.url;
+  const { data, error } = await supabase.storage.from('covers').createSignedUrl(path, 3600);
+  if (error) return null;
+  coverLinks.set(path, { url: data.signedUrl, until: Date.now() + 50 * 60000 });
+  return data.signedUrl;
+}
+export async function addNote(categoryId, body) {
+  const text = String(body ?? '').trim();
+  if (!text) throw new Error('Write something first.');
+  if (text.length > 500) throw new Error('A quick note is up to 500 characters.');
+  await q(supabase.from('quick_notes').insert({ category_id: categoryId ?? null, body: text }));
+  return getBoards();
+}
+export async function updateNote(id, fields) {
+  const set = {};
+  if ('body' in fields) set.body = String(fields.body).trim();
+  if ('done' in fields) set.done = !!fields.done;
+  await q(supabase.from('quick_notes').update(set).eq('id', id));
+  return getBoards();
+}
+export async function deleteNote(id) {
+  await q(supabase.from('quick_notes').delete().eq('id', id));
+  return getBoards();
 }
 
 // ---- Calendar events (supabase/calendar_events.sql) --------------------
@@ -659,6 +740,7 @@ function planColumns(f) {
     if (times && (times.length > 24 || times.some((x) => !/^\d{2}:\d{2}$/.test(x)))) throw new Error('Pick up to 24 times, like 07:00.');
     out.dose_times = times;
   }
+  if ('categoryId' in f) out.category_id = f.categoryId || null;
   if ('doseLabel' in f) out.dose_label = String(f.doseLabel ?? '').trim().slice(0, 30) || null;
   return out;
 }

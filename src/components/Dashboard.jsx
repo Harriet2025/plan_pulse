@@ -16,7 +16,10 @@ import HabitsCard from './habits/HabitsCard';
 import UpcomingCard from './calendar/UpcomingCard';
 import WhatsNew from './WhatsNew';
 import LifeOverview from './LifeOverview';
-import { ActivityChart, AreasPanel, GoalsProgress, MoneyBars, RailTabs, WeekCompare } from './dashboard/DashParts';
+import { ActivityChart, GoalsProgress, MoneyBars, RailTabs, WeekCompare } from './dashboard/DashParts';
+import { AreaProgress, DeadlinesNotes, DoneChart, EffortDonut, HabitsChart, PROGRESS_HELP, PeriodTabs, WeekSchedule } from './dashboard/Charts';
+import Cover from './dashboard/Cover';
+import MyDashboards from './dashboard/MyDashboards';
 
 const REVIEWED_KEY = 'auragoal.reviewed';
 const getReviewed = () => { try { return new Set(JSON.parse(localStorage.getItem(REVIEWED_KEY) || '[]')); } catch { return new Set(); } };
@@ -146,8 +149,8 @@ function Hero() {
     : `${n ? `${n} goal${n === 1 ? '' : 's'} this ${word}${sharedNow.length ? ` (${sharedNow.length} shared)` : ''}.` : `No goals for this ${word} yet.`}${dated.length ? ` Next deadline: ${dated[0].title}.` : ''}`;
 
   return (
-    // Blue hero. All text on it is white, which keeps well over 4.5:1 on every part of the gradient.
-    <section className="relative overflow-hidden rounded-xl bg-rust p-5 text-white md:p-7" style={heroStyle}>
+    // The welcome, on the user's own cover (a photo or a preset). The cover keeps a dark veil, so the white text reads.
+    <Cover board="home" fallback="daylo" color="rgb(var(--rust))" label="Welcome" className="p-5 pt-14 md:p-7 md:pt-14">
       <div className="relative flex flex-wrap items-center justify-between gap-6 md:flex-nowrap">
         <div className="min-w-0 max-w-xl">
           <p className="hidden text-xs font-bold uppercase tracking-[0.2em] text-white md:block">{new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
@@ -193,7 +196,7 @@ function Hero() {
         </div>
       </div>
       <div className="relative"><HeroRewards /></div>
-    </section>
+    </Cover>
   );
 }
 
@@ -546,24 +549,11 @@ function GoalsPanel() {
   );
 }
 
-/** True on wide screens (xl, 1280px and up), where the Dashboard gets its side column. */
-function useWide() {
-  const q = '(min-width: 1280px)';
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia?.(q).matches);
-  useEffect(() => {
-    const m = window.matchMedia?.(q);
-    if (!m) return undefined;
-    const fn = () => setWide(m.matches);
-    m.addEventListener('change', fn);
-    return () => m.removeEventListener('change', fn);
-  }, []);
-  return wide;
-}
-
-// The layout: a main column (welcome, goals progress, charts, areas, the day, every goal) and, on wide screens, a
-// side column (everything at a glance, reminders and partners, the streak week, focus, pages, a quote).
+// The layout (the 2026-12-29 redesign): the welcome on the user's cover; coloured tiles; progress for the day, week,
+// month or year by area (bars, a donut, a stacked chart, habits); this week against last; money; the week's schedule;
+// goals. The side column: My dashboards (one per area, each with its cover), deadlines and notes, a quote, reminders.
 export default function Dashboard() {
-  const wide = useWide();
+  const [period, setPeriod] = useState('WEEKLY');
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:gap-6">
@@ -574,14 +564,29 @@ export default function Dashboard() {
         <InstallNudge />
         <WhatsNew />
         <CatchUpBanner />
-        {!wide && <LifeOverview />}
-        <GoalsProgress />
+        <LifeOverview />
+        <div className="xl:hidden"><MyDashboards /></div>
+        <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:gap-6" aria-labelledby="progH">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="progH" className="text-lg font-extrabold text-charcoal">Your progress</h2>
+            <span className="flex items-center gap-1"><PeriodTabs value={period} onChange={setPeriod} /><InfoTip text={PROGRESS_HELP} label="What progress counts" align="right" /></span>
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+            <AreaProgress period={period} />
+            <EffortDonut period={period} />
+          </div>
+          <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <DoneChart period={period} />
+            <HabitsChart />
+          </div>
+        </section>
         <div className="grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <div className="md:col-span-2 2xl:col-span-1"><ActivityChart /></div>
           <WeekCompare />
           <MoneyBars />
         </div>
-        <AreasPanel />
+        <WeekSchedule />
+        <GoalsProgress />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-2 md:gap-6 2xl:grid-cols-3">
           <LoadCard />
           <UpcomingCard />
@@ -590,12 +595,13 @@ export default function Dashboard() {
         <GoalsPanel />
       </div>
       <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 md:gap-6" aria-label="At a glance">
-        {wide && <LifeOverview rail />}
+        <div className="hidden xl:block"><MyDashboards /></div>
+        <DeadlinesNotes />
+        <QuoteCard />
         <RailTabs />
         <WeekStrip />
         <FocusCard />
         <PagesCard />
-        <QuoteCard />
       </aside>
     </div>
   );

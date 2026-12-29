@@ -4,14 +4,14 @@ import { GraduationCap, Briefcase, Church, UserRound, HeartPulse, Users, Wallet,
 // The ids match the categories table. Sober, desaturated hues (navy, slate, teal, olive, bronze) that read as
 // labels in a business tool, none of them close to the navy primary or the red used for danger.
 export const CATEGORIES = [
-  { id: 1,  name: 'School',   color: '#3B6690' },
-  { id: 2,  name: 'Work',     color: '#2F4A6D' },
-  { id: 3,  name: 'Church',   color: '#5E5A85' },
-  { id: 8,  name: 'Personal', color: '#2F7470' },
-  { id: 10, name: 'Health',   color: '#4A7A58' },
-  { id: 11, name: 'Family',   color: '#8A6440' },
-  { id: 12, name: 'Finance',  color: '#6F6A3C' },
-  { id: 9,  name: 'Others',   color: '#5B6573' },
+  { id: 1,  name: 'School',   color: '#2563EB' },
+  { id: 2,  name: 'Work',     color: '#4338CA' },
+  { id: 3,  name: 'Church',   color: '#7E22CE' },
+  { id: 8,  name: 'Personal', color: '#0E7490' },
+  { id: 10, name: 'Health',   color: '#DC2626' },
+  { id: 11, name: 'Family',   color: '#C2410C' },
+  { id: 12, name: 'Finance',  color: '#15803D' },
+  { id: 9,  name: 'Others',   color: '#475569' },
 ];
 
 export const CAT_ICONS = {

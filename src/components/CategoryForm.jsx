@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 // Sober, desaturated colours that sit beside the slate / navy palette and stay readable with white icons on them
-export const CATEGORY_COLORS = ['#3B6690', '#2F4A6D', '#5E5A85', '#2F7470', '#4A7A58', '#8A6440', '#6F6A3C', '#5B6573', '#7A4E4E', '#3E6B7E', '#56606E', '#4D5E3F'];
+export const CATEGORY_COLORS = ['#2563EB', '#4338CA', '#7E22CE', '#0E7490', '#DC2626', '#C2410C', '#15803D', '#475569', '#BE185D', '#B45309', '#0369A1', '#4D7C0F'];
 
 /** Name and colour for a personal category. `initial` fills it in for renaming. Calls onSave(name, color). */
 export default function CategoryForm({ initial, onSave, onCancel, saveLabel = 'Add category', compact = false }) {

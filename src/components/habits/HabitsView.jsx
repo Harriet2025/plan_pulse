@@ -7,6 +7,7 @@ import { bestStreak, completion, doneInWeek, doneOn, doseProgress, dosesOn, dose
 import { POINTS } from '../../lib/rewards';
 import { cn, isoWeekday, localDate } from '../../lib/utils';
 import EmojiPicker from '../EmojiPicker';
+import AreaSelect from '../AreaSelect';
 import { StreakFlame, TwoTapButton, cardShadow, heroStyle } from '../ui';
 
 // Habits (supabase/habits.sql): repeating day plans marked as habits. A check-in is the plan's DONE mark for the day,
@@ -215,6 +216,7 @@ function HabitForm({ habit, idea, today, now, onClose }) {
   const [remind, setRemind] = useState(!!habit?.start);
   const [time, setTime] = useState(habit?.start ?? '07:00');
   const [isPrivate, setIsPrivate] = useState(habit?.private ?? false);
+  const [areaId, setAreaId] = useState(habit?.categoryId ?? null);
   const firstTimes = habit?.doseTimes ?? (idea?.doses ? spreadTimes(idea.doses) : null);
   const [dosed, setDosed] = useState(!!firstTimes);
   const [doseCount, setDoseCount] = useState(firstTimes?.length ?? 8);
@@ -239,7 +241,7 @@ function HabitForm({ habit, idea, today, now, onClose }) {
       title: title.trim(), icon, private: isPrivate,
       repeat: freq === 'DAYS' ? 'WEEKLY' : 'DAILY', days: freq === 'DAYS' ? days : [], perWeek: freq === 'TIMES' ? Number(perWeek) : null,
       start: remind && !useDoses ? time : null, minutes: habit?.minutes ?? null,
-      doseTimes: useDoses ? doseTimes : null, doseLabel: useDoses ? doseLabel : null,
+      doseTimes: useDoses ? doseTimes : null, doseLabel: useDoses ? doseLabel : null, categoryId: areaId,
     };
     const ok = editing
       ? await editDayPlan(habit.id, fields, 'Habit updated.')
@@ -267,6 +269,8 @@ function HabitForm({ habit, idea, today, now, onClose }) {
         </label>
         <AnimatePresence>{picking && <EmojiPicker placement="below" onPick={(e) => { setIcon(e); setPicking(false); }} onClose={() => setPicking(false)} />}</AnimatePresence>
       </div>
+
+      <AreaSelect value={areaId} onChange={setAreaId} className="mt-3 sm:max-w-[14rem]" label="Area of life" />
 
       <p className="mt-4 text-[11px] font-semibold text-muted">How often</p>
       <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="How often">

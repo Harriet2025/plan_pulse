@@ -6,7 +6,7 @@ import { useTheme } from '../lib/theme';
 import NotifList, { useNotifCount } from './NotifList';
 import { SectionIcon, StreakFlame } from './ui';
 
-const TITLES = { active: 'Dashboard', planner: 'Planner', partners: 'Partners', journal: 'Journal', calendar: 'Calendar', catchup: 'Catch up', categories: 'Categories', history: 'History & Analytics', settings: 'Settings', pages: 'Pages', habits: 'Habits', projects: 'Projects', money: 'Money', content: 'Content' };
+const TITLES = { active: 'Dashboard', planner: 'Planner', partners: 'Partners', journal: 'Journal', calendar: 'Calendar', catchup: 'Catch up', categories: 'Categories', history: 'History & Analytics', settings: 'Settings', pages: 'Pages', habits: 'Habits', projects: 'Projects', money: 'Money', content: 'Content', area: 'Dashboard' };
 const iconBtn = 'relative grid h-9 w-9 place-items-center rounded-md border border-oat bg-soft text-muted hover:bg-panel hover:text-charcoal';
 
 function NotificationBell() {
@@ -74,7 +74,7 @@ function Stat({ iconNode, value, label, title, badge }) {
 // One slim row that scrolls away with the page (so it never covers cards): the page name, streak, notifications,
 // light / dark and New Goal. Search sits with the goals, sound in Settings, points on the dashboard's welcome card.
 export default function TopBar() {
-  const { view, user, openGoalModal } = useApp();
+  const { view, user, openGoalModal, areaId, categories } = useApp();
   const theme = useTheme();
   const resting = user.rest_today && !user.streak_active_today;
   const today = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
@@ -83,7 +83,7 @@ export default function TopBar() {
     <header className="relative z-20 flex h-14 items-center gap-x-2 border-b border-oat bg-soft px-3 md:h-16 md:gap-x-4 md:px-6">
       <SectionIcon id={view} tile className="hidden h-9 w-9 sm:grid" iconClassName="h-[18px] w-[18px]" />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-base font-semibold tracking-tight text-charcoal md:text-lg">{TITLES[view]}</h1>
+        <h1 className="truncate text-base font-semibold tracking-tight text-charcoal md:text-lg">{view === 'area' ? `${categories.find((c) => c.id === areaId)?.name ?? 'Area'} dashboard` : TITLES[view]}</h1>
         <p className="truncate text-xs text-muted">{today}</p>
       </div>
 

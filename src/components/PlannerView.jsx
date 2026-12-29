@@ -11,6 +11,7 @@ import GoalCard from './GoalCard';
 import QuickAdd from './QuickAdd';
 import { parsePlan } from '../lib/quickadd';
 import ReviewPanel from './ReviewPanel';
+import AreaSelect from './AreaSelect';
 import { Bar, cardShadow } from './ui';
 
 const PERIOD_ICON = { DAILY: Sun, WEEKLY: CalendarDays, MONTHLY: CalendarRange, YEARLY: CalendarCheck };
@@ -43,6 +44,7 @@ function DayPlanEditor({ dayKey, plan, startAt = null, onClose }) {
   const [days, setDays] = useState(plan?.days?.length ? plan.days : [isoWeekday(parseDay(dayKey))]);
   const [until, setUntil] = useState(plan?.until ?? '');
   const [isPrivate, setIsPrivate] = useState(plan?.private ?? false);
+  const [areaId, setAreaId] = useState(plan?.categoryId ?? null);
   const [busy, setBusy] = useState(false);
   const [armed, setArmed] = useState(false);
 
@@ -75,7 +77,7 @@ function DayPlanEditor({ dayKey, plan, startAt = null, onClose }) {
     const fields = {
       title: name, date,
       start: timed ? from : null, minutes: timed ? minutes : length ? Number(length) : null,
-      repeat, days: repeat === 'WEEKLY' ? days : [], until: repeat !== 'NONE' && until ? until : null, private: isPrivate,
+      repeat, days: repeat === 'WEEKLY' ? days : [], until: repeat !== 'NONE' && until ? until : null, private: isPrivate, categoryId: areaId,
     };
     if (await (editing ? editDayPlan(plan.id, fields) : addDayPlan(fields))) onClose();
     setBusy(false);
@@ -138,6 +140,8 @@ function DayPlanEditor({ dayKey, plan, startAt = null, onClose }) {
           <input type="date" className="field mt-1 block !w-auto !py-1.5" value={until} min={date} onChange={(e) => setUntil(e.target.value)} />
         </label>
       )}
+
+      {!plan?.subPlanId && <AreaSelect value={areaId} onChange={setAreaId} className="mt-3 sm:max-w-[14rem]" />}
 
       {(dayShared.length > 0 || isPrivate) && (
         <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold text-charcoal">

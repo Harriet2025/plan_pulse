@@ -30,7 +30,7 @@ export default function Sidebar() {
       <nav className="grid shrink-0 gap-0.5 px-3 py-4" role="tablist" aria-orientation="vertical" aria-label="Sections">
         <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Workspace</p>
         {TABS.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : id === 'projects' && view === 'projects' && projectId ? closeProject() : setView(id))}
+          <button key={id} type="button" role="tab" aria-selected={view === id || (view === 'area' && id === 'active')} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : id === 'projects' && view === 'projects' && projectId ? closeProject() : setView(id))}
             className="tab flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium">
             <SectionIcon id={id} />
             {label}

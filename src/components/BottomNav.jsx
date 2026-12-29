@@ -22,7 +22,7 @@ export default function BottomNav() {
       <div className="border-t border-oat bg-soft" style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
         <div className="grid grid-cols-7 gap-0.5 px-1 py-1" role="tablist">
           {ITEMS.map(({ id, label }) => (
-            <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : setView(id))}
+            <button key={id} type="button" role="tab" aria-selected={view === id || (view === 'area' && id === 'active')} onClick={() => (id === 'pages' && view === 'pages' && pageId ? closePage() : setView(id))}
               className="tab relative flex min-h-[44px] min-w-0 flex-col items-center gap-1 rounded-md px-0 py-1.5 text-[10px] font-medium min-[380px]:text-[11px]">
               <SectionIcon id={id} className="h-6 w-6" iconClassName="h-5 w-5" />{label}
               {id === 'partners' && unreadTotal > 0 && (

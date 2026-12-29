@@ -261,7 +261,7 @@ export function AreasPanel({ onOpenArea }) {
   const soon = [];
   for (let n = 0; n < 14 && soon.length < 4; n++) {
     const key = localDate(addDays(now, n));
-    for (const o of eventsOn(events, key)) if ((o.first || n === 0) && o.ev.category_id === a.c.id && soon.length < 4) soon.push({ key, o });
+    for (const o of eventsOn(events, key)) if ((o.first || n === 0) && o.ev.categoryId === a.c.id && soon.length < 4) soon.push({ key, o });
   }
   const items = [
     ...a.goals.map((g) => ({ id: `g${g.id}`, title: g.title, sub: `${taskTotals([g]).pct}% done`, kind: 'Goal' })),

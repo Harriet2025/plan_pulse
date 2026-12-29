@@ -39,6 +39,8 @@ export function AppProvider({ children }) {
   const [goals, setGoals] = useState([]);      // every goal the user has, any status
   const [events, setEvents] = useState([]);   // calendar events (src/lib/calendar.js)
   const [money, setMoney] = useState(api.EMPTY_MONEY);
+  const [boards, setBoards] = useState(api.EMPTY_BOARDS);   // dashboards kept, their covers, quick notes (supabase/dashboards.sql)
+  const [areaId, setAreaId] = useState(null);                // the area whose dashboard is open (view 'area')
   const [content, setContent] = useState(null);   // content planner items (src/lib/content.js), null when it isn't set up   // Money: { ready, currency, accounts, savings, tx, budgets } (src/lib/money.js)
   const [dayPlans, setDayPlans] = useState([]); // the user's day plans (stand-alone, can repeat), with done / skipped days
   const [categories, setCategories] = useState(CATEGORIES);   // built-in plus the user's own (from the server)
@@ -80,6 +82,7 @@ export function AppProvider({ children }) {
   useEffect(() => { if (view !== 'projects') setProjectId(null); }, [view]);
   // A content item to open in the content planner (from the Calendar or the Dashboard): { id, n }
   const [contentFocus, setContentFocus] = useState(null);
+  const openArea = (id) => { setGoalPage(null); setAreaId(id); setView('area'); window.scrollTo({ top: 0 }); };
   const openContent = (id) => { setGoalPage(null); setView('content'); setContentFocus({ id, n: Date.now() }); };
   const [activeCat, setActiveCat] = useState('all');
   // The goals list shows one period at a time (WEEKLY / MONTHLY / YEARLY), never all mixed together. Remembered per device.
@@ -127,7 +130,7 @@ export function AppProvider({ children }) {
   // ---- Data
   const refresh = useCallback(async () => {
     const s = await api.snapshot();
-    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setContent(s.content ?? null); setReviews(s.reviews); setJournal(s.journal);
+    setUser(s.user); setGoals(s.goals); setDayPlans(s.dayPlans); setEvents(s.events ?? []); setMoney(s.money ?? api.EMPTY_MONEY); setContent(s.content ?? null); setBoards(s.boards ?? api.EMPTY_BOARDS); setReviews(s.reviews); setJournal(s.journal);
     setSyncedAt(new Date());   // when the data on screen was last fetched (shown while offline)
     // Built-in categories keep the palette's colours (src/lib/constants.js); personal ones use the colour the user picked
     if (s.categories) setCategories(s.categories.map((c) => (c.personal ? c : { ...c, color: CATEGORIES.find((k) => k.id === c.id)?.color ?? c.color })));
@@ -311,6 +314,27 @@ export function AppProvider({ children }) {
     await refresh();
     return true;
   });
+  // ---- Dashboards: each returns true when it worked. Only the dashboards' own data is fetched again.
+  const boardRun = (fn, message) => run(async () => { setBoards(await fn()); if (message) toast(message); return true; });
+  const boardFor = (board, categoryId = null) => boards.list.find((b) => b.board === board && (board !== 'area' || b.categoryId === categoryId)) ?? null;
+  const boardActions = {
+    boardFor,
+    addArea: (categoryId) => run(async () => { setBoards(await api.addBoard('area', categoryId)); openArea(categoryId); return true; }),
+    removeArea: (id) => boardRun(() => api.removeBoard(id), 'Dashboard removed. Its goals, plans and notes stay.'),
+    /** Sets a dashboard's cover ({ cover?, coverY? }), keeping the board first if it isn't kept yet. An old photo is deleted. */
+    setCover: (board, categoryId, fields) => run(async () => {
+      let b = boardFor(board, categoryId);
+      if (!b) { const all = await api.addBoard(board, categoryId); b = all.list.find((x) => x.board === board && (board !== 'area' || x.categoryId === categoryId)); }
+      const next = await api.updateBoard(b.id, fields);
+      if ('cover' in fields && b.cover && b.cover !== fields.cover) api.deleteCoverPhoto(b.cover).catch(() => {});
+      setBoards(next);
+      return true;
+    }),
+    uploadCover: (file) => api.uploadCover(file),
+    addNote: (categoryId, body) => boardRun(() => api.addNote(categoryId, body)),
+    updateNote: (id, fields) => boardRun(() => api.updateNote(id, fields)),
+    deleteNote: (id) => boardRun(() => api.deleteNote(id)),
+  };
   /** Ticks or unticks one dose of a habit ("3 of 8 sachets"). The last dose of the day marks the habit done. */
   const toggleDose = (id, date, slot, done) => run(async () => {
     const res = await api.markDose(id, date, slot, done);
@@ -659,7 +683,7 @@ export function AppProvider({ children }) {
     partners, refreshPartners, setPartners, partnerAction, unreadTotal, sharedGoals, refreshShared, partnerOpen,
     openPartner: (id, tab = 'chat') => { setPartnerOpen({ id, tab }); setView('partners'); }, consumePartnerOpen: () => setPartnerOpen(null), shareGoal, markTeamPlan,
     events, addEvent, editEvent, deleteEvent,
-    money, ...moneyActions,
+    money, ...moneyActions, boards, ...boardActions, areaId, openArea,
     content, createContent, updateContent, deleteContent, contentFocus, openContent, consumeContentFocus: () => setContentFocus(null),
     dayPlans, addDayPlan, editDayPlan, toggleDayPlan, toggleDose, skipDayPlan, deleteDayPlan, planWeek,
     weekPlanOpen, openWeekPlan: () => setWeekPlanOpen(true), closeWeekPlan: () => setWeekPlanOpen(false),

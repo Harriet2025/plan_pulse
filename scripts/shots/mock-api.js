@@ -12,7 +12,7 @@ export const REACTIONS = ['👍', '❤️', '🎉', '😂', '🙏', '🔥'];
 export const chatMediaUrl = (m) => m.url;
 
 export const getCurrentUser = () => wait(db.user);
-export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, content: db.content, categories: db.categories, journal: db.journal, reviews: db.reviews });
+export const snapshot = () => wait({ user: db.user, goals: db.goals, dayPlans: db.dayPlans, events: db.events, money: db.money, content: db.content, boards: db.boards, categories: db.categories, journal: db.journal, reviews: db.reviews });
 export const updateProfile = () => wait(db.user);
 export const avatarUrl = async (u) => db.avatars[u?.id] ?? null;
 export const getPartners = () => wait(db.partners);
@@ -185,7 +185,7 @@ let planSeq = 9000;
 export async function createDayPlan(f) {
   const p = { id: ++planSeq, title: f.title, date: f.date, start: f.start ?? null, minutes: f.minutes ?? null, repeat: f.repeat ?? 'NONE', days: f.days ?? [], until: f.until ?? null,
     private: !!f.private, subPlanId: null, marks: {}, kind: f.kind === 'habit' ? 'habit' : 'plan', icon: f.icon ?? null, perWeek: f.perWeek ?? null,
-    doseTimes: f.doseTimes?.length ? [...f.doseTimes].sort() : null, doseLabel: f.doseLabel || null, doses: {} };
+    doseTimes: f.doseTimes?.length ? [...f.doseTimes].sort() : null, doseLabel: f.doseLabel || null, doses: {}, categoryId: f.categoryId || null };
   db.dayPlans.push(p); return wait(p);
 }
 export async function updateDayPlan(id, f) {
@@ -287,3 +287,27 @@ export const contentAi = (body) => {
 export const updateContent = (id, f) => { const i = db.content.findIndex((x) => x.id === id); db.content[i] = contentRow(f, db.content[i]); return wait(db.content[i]); };
 export const deleteContent = (id) => { const i = db.content.findIndex((x) => x.id === id); if (i >= 0) db.content.splice(i, 1); return wait(null); };
 
+
+// Dashboards, covers and quick notes (supabase/dashboards.sql)
+export const EMPTY_BOARDS = { ready: false, list: [], notes: [] };
+let boardSeq = 500, noteSeq = 800;
+const boardsNow = () => wait(JSON.parse(JSON.stringify(db.boards)));
+export async function getBoards() { return boardsNow(); }
+export async function addBoard(board, categoryId = null, fields = {}) {
+  db.boards.list.push({ id: ++boardSeq, board, categoryId: board === 'area' ? categoryId : null, cover: fields.cover ?? null, coverY: 50, position: boardSeq });
+  return boardsNow();
+}
+export async function updateBoard(id, f) {
+  const b = db.boards.list.find((x) => x.id === id);
+  if ('cover' in f) b.cover = f.cover || null;
+  if ('coverY' in f) b.coverY = f.coverY;
+  return boardsNow();
+}
+export async function removeBoard(id) { db.boards.list = db.boards.list.filter((b) => b.id !== id); return boardsNow(); }
+const mockPhotos = new Map();
+export async function uploadCover(file) { const k = `mock/${Date.now()}`; mockPhotos.set(k, URL.createObjectURL(file)); return `photo:${k}`; }
+export async function deleteCoverPhoto() { return null; }
+export async function coverUrl(cover) { return cover?.startsWith('photo:') ? mockPhotos.get(cover.slice(6)) ?? null : null; }
+export async function addNote(categoryId, body) { db.boards.notes.unshift({ id: ++noteSeq, categoryId: categoryId ?? null, body: String(body).trim(), done: false, created_at: new Date().toISOString() }); return boardsNow(); }
+export async function updateNote(id, f) { Object.assign(db.boards.notes.find((n) => n.id === id), f); return boardsNow(); }
+export async function deleteNote(id) { db.boards.notes = db.boards.notes.filter((n) => n.id !== id); return boardsNow(); }

@@ -12,7 +12,7 @@ const EMOJI_FILES = { '🥉': 'bronze', '🥈': 'silver', '🥇': 'gold', '🏆'
 // selected), so the menu reads as one calm list rather than a row of colours.
 const SECTIONS = {
   active: House, planner: ClipboardList, partners: Handshake, journal: NotebookPen, calendar: CalendarDays,
-  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText, habits: Flame, projects: FolderKanban, money: Wallet, content: Clapperboard,
+  catchup: AlarmClock, categories: Tags, history: ChartColumn, settings: Settings, pages: FileText, habits: Flame, projects: FolderKanban, money: Wallet, content: Clapperboard, area: House,
 };
 /** A section's icon. `tile` draws it on a light square (page headers); otherwise it is bare (menus). */
 export function SectionIcon({ id, className = 'h-5 w-5', iconClassName = 'h-[18px] w-[18px]', tile = false }) {
