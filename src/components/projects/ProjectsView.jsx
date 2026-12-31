@@ -4,10 +4,11 @@ import { useApp } from '../../context/AppContext';
 import { COLUMNS, TASK_PRIORITIES, columnOf, dayText, dueText, milestonesOf, myTasks, projectStats, projectsOf, sortTasks, taskTree } from '../../lib/projects';
 import { POINTS } from '../../lib/rewards';
 import { cn, localDate } from '../../lib/utils';
-import { Bar, InfoTip, TwoTapButton, cardShadow, heroStyle } from '../ui';
+import { InfoTip, TwoTapButton, cardShadow, heroStyle } from '../ui';
 import ProjectForm from './ProjectForm';
 import TaskSheet from './TaskSheet';
 import ProjectDoc from './ProjectDoc';
+import { FolderCard, folderPaint } from './ProjectFolder';
 
 // Projects (supabase/projects.sql): goals with kind 'project'. Their tasks are the goal's steps, so ticking one earns
 // step points, keeps the streak, counts towards badges and can finish the project, exactly like a goal.
@@ -95,15 +96,15 @@ function ProjectsHome() {
       ) : (
         <>
           {active.length > 0 ? (
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {active.map((p) => <ProjectCard key={p.id} project={p} today={today} category={categories.find((c) => c.id === p.category_id)} onOpen={() => openProject(p.id)} />)}
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+              {active.map((p) => <FolderCard key={p.id} project={p} today={today} category={categories.find((c) => c.id === p.category_id)} onOpen={() => openProject(p.id)} />)}
             </div>
           ) : <p className="rounded-2xl border border-dashed border-oat p-5 text-center text-sm text-muted">No active projects. Start a new one when you are ready.</p>}
           {finished.length > 0 && (
             <section aria-labelledby="doneH">
               <h3 id="doneH" className="text-sm font-extrabold text-charcoal">Finished</h3>
-              <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {finished.map((p) => <ProjectCard key={p.id} project={p} today={today} category={categories.find((c) => c.id === p.category_id)} onOpen={() => openProject(p.id)} />)}
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
+                {finished.map((p) => <FolderCard key={p.id} project={p} today={today} category={categories.find((c) => c.id === p.category_id)} onOpen={() => openProject(p.id)} />)}
               </div>
             </section>
           )}
@@ -111,34 +112,6 @@ function ProjectsHome() {
       )}
       {form && <ProjectForm idea={form.idea} onClose={() => setForm(null)} />}
     </div>
-  );
-}
-
-function ProjectCard({ project, today, category, onOpen }) {
-  const s = projectStats(project, today);
-  const done = project.status === 'COMPLETED';
-  return (
-    <button type="button" onClick={onOpen} className="flex min-w-0 flex-col rounded-3xl border border-oat bg-soft p-4 text-left transition-colors hover:border-rust" style={cardShadow}>
-      <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-        <span className="h-2 w-2 rounded-full" style={{ background: category?.color ?? '#94A3B8' }} aria-hidden="true" />{category?.name ?? 'Project'}
-        {s.late > 0 && !done && <span className="ml-auto rounded-full bg-danger/10 px-2 py-0.5 normal-case tracking-normal text-danger">{s.late} late</span>}
-      </span>
-      <span className="mt-1.5 break-words text-base font-extrabold leading-snug text-charcoal">{project.title}</span>
-      <Bar pct={s.pct} className="mt-3" fill={done ? 'bg-success' : 'bg-rust'} label={`${s.pct}% done`} />
-      <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-        <span className="font-semibold tabular-nums text-charcoal">{s.done} of {s.total} tasks</span>
-        {s.columns.DOING > 0 && <span>{s.columns.DOING} in progress</span>}
-        {s.columns.BLOCKED > 0 && <span>{s.columns.BLOCKED} stuck</span>}
-      </span>
-      <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-3 text-xs text-muted">
-        {done ? <span className="font-semibold text-success">Finished</span> : s.daysLeft !== null && (
-          <span className={cn('inline-flex items-center gap-1', s.daysLeft < 0 && 'font-semibold text-danger')}><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-            {s.daysLeft < 0 ? `${-s.daysLeft} day${s.daysLeft === -1 ? '' : 's'} past the finish date` : s.daysLeft === 0 ? 'Finishes today' : `${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left`}
-          </span>
-        )}
-        {s.nextMilestone && !done && <span className="inline-flex min-w-0 items-center gap-1"><Diamond className="h-3.5 w-3.5 shrink-0 text-[#7C3AED]" aria-hidden="true" /><span className="truncate">Next: {s.nextMilestone.text}</span></span>}
-      </span>
-    </button>
   );
 }
 
@@ -216,6 +189,7 @@ function ProjectPage({ project }) {
   const s = projectStats(project, today);
   const category = categories.find((c) => c.id === project.category_id);
   const finished = project.status === 'COMPLETED';
+  const paint = folderPaint(project, category);
   const show = (v) => { setView(v); keep(VIEW_KEY, v); };
   const add = async (e) => {
     e.preventDefault();
@@ -230,50 +204,68 @@ function ProjectPage({ project }) {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />All projects
       </button>
 
-      <section className="rounded-3xl border border-oat bg-soft p-5" style={cardShadow} aria-labelledby="projH">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-muted">
-              <span className="h-2 w-2 rounded-full" style={{ background: category?.color ?? '#94A3B8' }} aria-hidden="true" />{category?.name ?? 'Project'}
-            </p>
-            <h2 id="projH" className="mt-1 break-words font-display text-2xl font-extrabold text-charcoal">{project.title}</h2>
-            {project.quote && <p className="mt-1 max-w-2xl text-sm text-muted">{project.quote}</p>}
+      <div className="relative pt-7">
+        {/* the folder's tab, with its area */}
+        <span className="absolute left-0 top-0 flex h-8 max-w-[60%] items-center gap-1.5 rounded-t-xl px-4 text-[11px] font-bold uppercase tracking-[0.16em] text-white" style={{ background: paint }}>
+          <span className="absolute inset-0 rounded-t-xl bg-black/25" aria-hidden="true" /><span className="relative truncate">{category?.name ?? 'Project'}</span>
+        </span>
+        <section className="relative overflow-hidden rounded-3xl rounded-tl-none p-5 text-white md:p-6" style={{ background: paint }} aria-labelledby="projH">
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/10 to-black/15" aria-hidden="true" />
+          {/* papers tucked in the folder */}
+          <span className="pointer-events-none absolute -right-6 top-6 hidden h-40 w-56 rotate-6 rounded-lg bg-[rgb(var(--soft))] opacity-90 shadow-lg md:block" aria-hidden="true"
+            style={{ backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0 17px, rgb(var(--oat) / .8) 17px 18px)' }} />
+          <span className="pointer-events-none absolute -right-2 top-10 hidden h-40 w-56 -rotate-3 rounded-lg bg-[rgb(var(--ivory))] opacity-80 shadow-md md:block" aria-hidden="true" />
+          <div className="relative flex flex-wrap items-start justify-between gap-3 md:pr-56">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/90 text-2xl shadow-md" aria-hidden="true">{project.folder_icon || '📁'}</span>
+              <div className="min-w-0">
+                <h2 id="projH" className="break-words font-serif text-2xl font-semibold leading-tight [text-shadow:0_1px_2px_rgba(0,0,0,.25)] md:text-3xl">{project.title}</h2>
+                {project.quote && <p className="mt-1 max-w-2xl font-hand text-xl leading-snug text-white/90">{project.quote}</p>}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <button type="button" onClick={() => setEdit(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60"><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Edit</button>
+          <div className="relative mt-3 flex flex-wrap items-center gap-1">
+            <button type="button" onClick={() => setEdit(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-2 text-xs font-bold text-white hover:bg-white/25"><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Edit</button>
             <TwoTapButton icon={Undo2} label="Turn back into a goal" confirmText="Tap again: make it a goal"
               onConfirm={async () => { if (await updateProject(project.id, { kind: 'goal' }, 'Now a goal again. Find it on your Dashboard.')) closeProject(); }}
-              className="rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60" armedClassName="bg-rust/10 text-rust-dark">Make it a goal</TwoTapButton>
+              className="rounded-lg px-2.5 py-2 text-xs font-bold text-white/90 hover:bg-white/15" armedClassName="bg-white text-rust-dark">Make it a goal</TwoTapButton>
             <TwoTapButton icon={Archive} label="Archive project" confirmText="Tap again to archive"
               onConfirm={async () => { await archiveGoal(project.id); closeProject(); }}
-              className="rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60" armedClassName="bg-rust/10 text-rust-dark">Archive</TwoTapButton>
+              className="rounded-lg px-2.5 py-2 text-xs font-bold text-white/90 hover:bg-white/15" armedClassName="bg-white text-rust-dark">Archive</TwoTapButton>
             <TwoTapButton icon={Trash2} label="Delete project" confirmText="Tap again: delete it and its tasks"
               onConfirm={async () => { if (await deleteGoal(project.id)) closeProject(); }}
-              className="rounded-lg px-2.5 py-2 text-xs font-bold text-muted hover:bg-danger/10 hover:text-danger">Delete</TwoTapButton>
+              className="rounded-lg px-2.5 py-2 text-xs font-bold text-white/80 hover:bg-white/15" armedClassName="bg-white text-danger">Delete</TwoTapButton>
           </div>
-        </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
-          <div>
-            <div className="flex items-baseline justify-between text-xs text-muted">
-              <span><span className="font-bold tabular-nums text-charcoal">{s.done} of {s.total}</span> tasks done</span>
-              <span className="font-bold tabular-nums text-charcoal">{s.pct}%</span>
+          <div className="relative mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end md:mr-56">
+            <div>
+              <div className="flex items-baseline justify-between text-xs text-white/80">
+                <span><span className="font-bold tabular-nums text-white">{s.done} of {s.total}</span> tasks done</span>
+                <span className="font-bold tabular-nums text-white">{s.pct}%</span>
+              </div>
+              <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-white/25" role="img" aria-label={`${s.pct}% done`}><span className="block h-full rounded-full bg-white" style={{ width: `${s.pct}%` }} /></span>
             </div>
-            <Bar pct={s.pct} className="mt-1.5" height="h-2.5" fill={finished ? 'bg-success' : 'bg-rust'} label={`${s.pct}% done`} />
+            <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/80">
+              <div className="flex gap-1"><dt>Finish by</dt><dd className="font-semibold text-white">{project.due_date ? (finished ? dayText(project.due_date, today) : dueText(project.due_date, today)) : 'No date'}</dd></div>
+              {s.milestones.total > 0 && <div className="flex gap-1"><dt>Milestones</dt><dd className="font-semibold tabular-nums text-white">{s.milestones.done} of {s.milestones.total}</dd></div>}
+              {s.late > 0 && <div className="flex gap-1"><dt>Late</dt><dd className="rounded bg-white px-1 font-semibold tabular-nums text-danger">{s.late}</dd></div>}
+            </dl>
           </div>
-          <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            <div className="flex gap-1"><dt>Finish by</dt><dd className={cn('font-semibold', !finished && s.daysLeft < 0 ? 'text-danger' : 'text-charcoal')}>{project.due_date ? (finished ? dayText(project.due_date, today) : dueText(project.due_date, today)) : 'No date'}</dd></div>
-            {s.milestones.total > 0 && <div className="flex gap-1"><dt>Milestones</dt><dd className="font-semibold tabular-nums text-charcoal">{s.milestones.done} of {s.milestones.total}</dd></div>}
-            {s.late > 0 && <div className="flex gap-1"><dt>Late</dt><dd className="font-semibold tabular-nums text-danger">{s.late}</dd></div>}
-          </dl>
-        </div>
-        {finished && <p className="mt-3 rounded-xl bg-success/10 px-3 py-2 text-sm font-semibold text-success">Finished. Every task is done.</p>}
-      </section>
+          {finished && <p className="relative mt-3 w-max max-w-full rotate-[-2deg] rounded-md border-2 border-white px-3 py-1 text-sm font-extrabold uppercase tracking-wider">Finished · every task is done</p>}
+        </section>
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-1 rounded-xl border border-oat bg-panel p-1" role="group" aria-label="View">
-          {VIEWS.map(([v, label, Icon]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => show(v)} className={tab(view === v)}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>)}
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        {/* index tabs, like the dividers in a folder */}
+        <div className="-mb-px flex gap-1 overflow-x-auto" role="group" aria-label="View">
+          {VIEWS.map(([v, label, Icon]) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => show(v)}
+              className={cn('inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-t-xl border border-b-0 px-3.5 text-sm font-bold transition-colors',
+                view === v ? 'border-oat bg-soft text-charcoal shadow-[0_-3px_8px_-4px_rgba(0,0,0,.18)]' : 'border-transparent bg-oat/50 text-muted hover:bg-oat hover:text-charcoal')}>
+              <Icon className="h-4 w-4" aria-hidden="true" />{label}
+            </button>
+          ))}
         </div>
-        {view !== 'page' && <form onSubmit={add} className="flex w-full min-w-0 gap-1.5 sm:w-auto">
+        {view !== 'page' && <form onSubmit={add} className="mb-1 flex w-full min-w-0 gap-1.5 sm:w-auto">
           <input className="field min-w-0 !py-2 text-sm sm:w-72" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={view === 'road' ? 'New milestone' : 'New task'}
             placeholder={view === 'road' ? 'Add a milestone' : 'Add a task'} />
           <input type="date" className="field !w-auto !py-2 text-sm" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date (optional)" title="Due date (optional)" />

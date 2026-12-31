@@ -129,7 +129,7 @@ export function sample() {
     goal(9, { title: 'Finish the 30-day Bible reading plan', category_id: 3, timeframe: 'MONTHLY', status: 'COMPLETED', completed_at: at(-6), best_tier_rank: 3,
       sub_plans: steps([['Days 1 to 10', true], ['Days 11 to 20', true], ['Days 21 to 30', true]]) }),
     // Projects (kind 'project'): the board, list and milestones in the screenshots
-    goal(10, { kind: 'project', title: 'Final year project: mobile money and small traders', category_id: 1, priority: 'HIGH', timeframe: 'YEARLY', due_date: day(52),
+    goal(10, { kind: 'project', folder_icon: '🎓', title: 'Final year project: mobile money and small traders', category_id: 1, priority: 'HIGH', timeframe: 'YEARLY', due_date: day(52),
       quote: 'Graduate on time with work I am proud of.',
       sub_plans: tasks([
         ['Agree the topic with Dr. Owusu', true, { milestone: true, due: day(-20) }],
@@ -151,7 +151,7 @@ export function sample() {
         ['Order the cake', false, { due: day(1), priority: 'HIGH' }],
         ['Make the playlist', false, { priority: 'LOW' }],
       ]) }),
-    goal(12, { kind: 'project', title: 'Set up the catering website', category_id: 2, timeframe: 'MONTHLY', due_date: day(19),
+    goal(12, { kind: 'project', folder_icon: '💻', folder_color: 6, title: 'Set up the catering website', category_id: 2, timeframe: 'MONTHLY', due_date: day(19),
       sub_plans: tasks([
         ['Buy the domain', true], ['Choose a simple template', true, { stage: 'DOING' }], ['Write the About page', false, { due: day(6) }],
         ['Add the menu and prices', false, { due: day(9) }], ['Website live', false, { milestone: true, due: day(14) }],

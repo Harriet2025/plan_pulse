@@ -189,12 +189,13 @@ let visionSeq = 500;
 const vis = () => (db.vision ??= []);
 export async function getVision(year) { return wait({ ready: true, items: vis().filter((v) => v.year === year) }); }
 export async function addVisionText(year, kind, body, { categoryId = null, tone = 0 } = {}) {
-  if (kind === 'theme' && vis().some((v) => v.year === year && v.kind === 'theme')) throw new Error('That already exists.');
+  if (['theme', 'quote', 'letter'].includes(kind) && vis().some((v) => v.year === year && v.kind === kind)) throw new Error('That already exists.');
   const v = { id: ++visionSeq, year, kind, body: body.trim(), path: null, categoryId, tone, position: visionSeq, createdAt: new Date().toISOString() }; vis().push(v); return wait(v);
 }
-export async function addVisionPhoto(year, file, { caption = '', categoryId = null } = {}) {
+export async function addVisionPhoto(year, file, { caption = '', categoryId = null, kind = 'photo', replaces = null } = {}) {
+  if (replaces) db.vision = vis().filter((x) => x.id !== replaces.id);
   const path = `mock/v${++visionSeq}`; mockPhotos.set(path, URL.createObjectURL(file));
-  const v = { id: visionSeq, year, kind: 'photo', body: caption || null, path, categoryId, tone: 0, position: visionSeq, createdAt: new Date().toISOString() }; vis().push(v); return wait(v);
+  const v = { id: visionSeq, year, kind, body: caption || null, path, categoryId, tone: 0, position: visionSeq, createdAt: new Date().toISOString() }; vis().push(v); return wait(v);
 }
 export async function updateVision(id, f) { const v = vis().find((x) => x.id === id); if ('body' in f) v.body = f.body; if ('categoryId' in f) v.categoryId = f.categoryId; if ('tone' in f) v.tone = f.tone; return wait(v); }
 export async function deleteVision(item) { db.vision = vis().filter((x) => x.id !== item.id); return wait(null); }

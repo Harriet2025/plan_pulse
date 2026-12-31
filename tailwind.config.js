@@ -11,7 +11,9 @@ export default {
     extend: {
       // Typography is its own variable, never part of a theme
       // brand: the logo's wordmark; display: headlines on the public pages (same family, so the site speaks in the logo's voice)
-      fontFamily: { sans: ['var(--font-sans)'], brand: ['"Plus Jakarta Sans"', 'var(--font-sans)'], display: ['"Plus Jakarta Sans"', 'var(--font-sans)'] },
+      fontFamily: { sans: ['var(--font-sans)'], brand: ['"Plus Jakarta Sans"', 'var(--font-sans)'], display: ['"Plus Jakarta Sans"', 'var(--font-sans)'],
+        // The vision board and the goal books: an editorial serif and a handwritten note
+        serif: ['"Playfair Display"', 'Georgia', 'serif'], hand: ['Caveat', '"Segoe Print"', '"Bradley Hand"', 'cursive'] },
       // A crisp, businesslike look for every screen at once: the larger corner sizes are tightened (a card's
       // rounded-3xl is 12px, not 24px) and the heaviest weights are toned down (font-extrabold draws at 700,
       // font-bold at 600). rounded-full stays round, for avatars, dots and count badges.

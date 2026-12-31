@@ -6,6 +6,7 @@ export const TABS = [
   { id: 'active', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'planner', label: 'Planner', icon: ClipboardList },
   { id: 'goals', label: 'Goals', icon: BookMarked },
+  { id: 'calendar', label: 'Calendar & events', icon: CalendarDays },
   { id: 'vision', label: 'Vision board', icon: Telescope },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'pages', label: 'Pages', icon: FileText },
@@ -14,7 +15,6 @@ export const TABS = [
   { id: 'habits', label: 'Habits', icon: Flame },
   { id: 'money', label: 'Money', icon: Wallet, menu: false },   // a dashboard you add (My dashboards), not a menu item
   { id: 'content', label: 'Content', icon: Clapperboard },
-  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
   { id: 'catchup', label: 'Catch up', icon: LifeBuoy },
   { id: 'categories', label: 'Categories', icon: Tags },
   { id: 'history', label: 'History & Analytics', icon: BarChart3 },

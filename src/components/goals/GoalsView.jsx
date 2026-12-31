@@ -11,12 +11,20 @@ import { InfoTip, TwoTapButton } from '../ui';
 // stay in the book: you can try again, write what got in the way, or let them rest.
 
 const BOOKS = [
-  { id: 'WEEKLY', title: 'Weekly goals', unit: 'week', cover: 'linear-gradient(150deg, rgb(var(--hero-from)), rgb(var(--hero-to)))' },
-  { id: 'MONTHLY', title: 'Monthly goals', unit: 'month', cover: 'linear-gradient(150deg, rgb(var(--rust)), rgb(var(--rust-strong)))' },
-  { id: 'YEARLY', title: 'Yearly goals', unit: 'year', cover: 'linear-gradient(150deg, rgb(var(--deep)), rgb(var(--deep) / .82))' },
+  { id: 'WEEKLY', title: 'Weekly', unit: 'week', mark: 'W', cover: 'linear-gradient(150deg, rgb(var(--hero-from)), rgb(var(--hero-to)))' },
+  { id: 'MONTHLY', title: 'Monthly', unit: 'month', mark: 'M', cover: 'linear-gradient(150deg, rgb(var(--rust)), rgb(var(--rust-strong)))' },
+  { id: 'YEARLY', title: 'Yearly', unit: 'year', mark: 'Y', cover: 'linear-gradient(150deg, rgb(var(--deep)), rgb(var(--deep) / .82))' },
 ];
+// The grain of a leather cover: light from the top left, a darker lower edge, and fine noise
+const GRAIN = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+const leather = (cover) => ({ backgroundImage: `radial-gradient(120% 80% at 18% 8%, rgba(255,255,255,.22), transparent 55%), radial-gradient(90% 60% at 85% 100%, rgba(0,0,0,.38), transparent 65%), ${GRAIN}, ${cover}` });
+// Gold foil, the same on every palette, like real foil stamping
+const FOIL = 'bg-gradient-to-b from-[#FFF3CF] via-[#D9B45E] to-[#F5DE9E] bg-clip-text text-transparent';
+const foilLine = 'border-[#E9CF8A]/70';
 // Ruled paper, in the theme's own colours (it works in dark mode too)
-const paper = { backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0 31px, rgb(var(--oat) / .45) 31px 32px)' };
+const paper = { backgroundImage: `radial-gradient(130% 90% at 50% 0%, transparent 60%, rgb(var(--oat) / .35)), repeating-linear-gradient(to bottom, transparent 0 31px, rgb(var(--oat) / .45) 31px 32px)` };
+// The shelf the books stand on
+const PLANK = 'linear-gradient(to bottom, rgb(var(--deep) / .55), rgb(var(--deep) / .85) 45%, rgb(var(--deep)))';
 
 export default function GoalsView() {
   const { goals, journal, now, openGoalModal } = useApp();
@@ -38,10 +46,18 @@ export default function GoalsView() {
               </div>
               <button type="button" onClick={() => openGoalModal()} className="inline-flex items-center gap-1.5 rounded-xl bg-rust px-4 py-2.5 text-sm font-extrabold text-white hover:bg-rust-strong"><Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />New goal</button>
             </div>
-            <ul className="mt-6 grid grid-cols-1 gap-6 min-[460px]:grid-cols-3 md:gap-10">
-              {BOOKS.map((b) => <li key={b.id}><BookCover book={b} summary={bookSummary(books[b.id])} onOpen={() => setOpen(b.id)} /></li>)}
-            </ul>
-            <div className="mt-3 h-3 rounded-full bg-oat/70" aria-hidden="true" />
+            <div className="relative mt-6 rounded-3xl bg-gradient-to-b from-oat/30 to-oat/70 px-4 pt-8 md:px-10 md:pt-10">
+              <ul className="grid grid-cols-1 gap-10 min-[460px]:grid-cols-3 min-[460px]:gap-6 md:gap-12">
+                {BOOKS.map((b) => (
+                  <li key={b.id}>
+                    <BookCover book={b} summary={bookSummary(books[b.id])} onOpen={() => setOpen(b.id)} />
+                    <Plank className="min-[460px]:hidden" />
+                  </li>
+                ))}
+              </ul>
+              <Plank className="hidden min-[460px]:block" />
+              <div className="h-6" aria-hidden="true" />
+            </div>
           </motion.section>
         ) : (
           <OpenBook key={book.id} book={book} pages={books[book.id]} onClose={() => setOpen(null)} />
@@ -51,26 +67,50 @@ export default function GoalsView() {
   );
 }
 
+function Plank({ className }) {
+  return (
+    <div className={cn('relative -mx-4 md:-mx-10', className)} aria-hidden="true">
+      <div className="h-4 rounded-sm shadow-[0_14px_18px_-10px_rgba(0,0,0,.55)]" style={{ background: PLANK }} />
+      <div className="mx-3 h-2 rounded-b-md bg-black/25" />
+    </div>
+  );
+}
+
 function BookCover({ book, summary, onOpen }) {
   const reduce = useReducedMotion();
   return (
-    <motion.button type="button" onClick={onOpen} whileHover={reduce ? undefined : { y: -6, rotate: -1 }} whileTap={reduce ? undefined : { scale: 0.98 }}
-      aria-label={`Open ${book.title}: ${summary.total} goal${summary.total === 1 ? '' : 's'}, ${summary.reached} reached`}
-      className="relative mx-auto flex aspect-[3/4] w-full max-w-[15rem] flex-col justify-between overflow-hidden rounded-r-2xl rounded-l-md p-5 pl-8 text-left text-white shadow-[0_18px_30px_-14px_rgba(0,0,0,.55)]"
-      style={{ background: book.cover }}>
-      {/* the spine and its fold */}
-      <span className="absolute inset-y-0 left-0 w-4 bg-black/25" aria-hidden="true" />
-      <span className="absolute inset-y-0 left-4 w-px bg-white/25" aria-hidden="true" />
-      <span className="pointer-events-none absolute inset-3 left-7 rounded-xl border border-white/20" aria-hidden="true" />
-      {/* a ribbon marker */}
-      <span className="absolute right-6 top-0 h-14 w-3 bg-white/80 [clip-path:polygon(0_0,100%_0,100%_100%,50%_80%,0_100%)]" aria-hidden="true" />
-      <span>
-        <span className="block text-[11px] font-bold uppercase tracking-[0.2em] text-white/80">My</span>
-        <span className="mt-1 block font-display text-2xl font-extrabold leading-tight">{book.title}</span>
+    <motion.button type="button" onClick={onOpen} initial={false} whileHover={reduce ? undefined : { y: -10, rotateY: -16 }} whileFocus={reduce ? undefined : { y: -10, rotateY: -16 }} whileTap={reduce ? undefined : { scale: 0.98 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 22 }} style={{ transformPerspective: 900, transformOrigin: 'left center' }}
+      aria-label={`Open the ${book.title} goals book: ${summary.total} goal${summary.total === 1 ? '' : 's'}, ${summary.reached} reached`}
+      className="relative mx-auto block aspect-[3/4] w-full max-w-[14rem] text-left">
+      {/* the block of pages, seen past the cover's edge */}
+      <span className="absolute bottom-1.5 right-[-9px] top-1.5 w-3 rounded-r-[3px] shadow-[inset_2px_0_3px_rgba(0,0,0,.2)]" aria-hidden="true"
+        style={{ background: 'repeating-linear-gradient(to right, #F7F2E6 0 1.5px, #D8CFBC 1.5px 2.5px)' }} />
+      <span className="absolute inset-0 overflow-hidden rounded-l-[5px] rounded-r-xl text-white shadow-[0_22px_30px_-14px_rgba(0,0,0,.6)]" style={leather(book.cover)}>
+        {/* the spine, with raised bands */}
+        <span className="absolute inset-y-0 left-0 w-6 bg-gradient-to-r from-black/45 via-black/15 to-black/30" aria-hidden="true" />
+        {['top-[12%]', 'top-[20%]', 'bottom-[20%]', 'bottom-[12%]'].map((p) => <span key={p} className={cn('absolute left-0 h-[3px] w-6 bg-[#D9B45E]/70 shadow-[0_1px_0_rgba(0,0,0,.4)]', p)} aria-hidden="true" />)}
+        <span className="absolute inset-y-0 left-6 w-px bg-white/20" aria-hidden="true" />
+        {/* a double foil frame with corner diamonds */}
+        <span className={cn('absolute inset-3 left-9 rounded-md border', foilLine)} aria-hidden="true" />
+        <span className={cn('absolute inset-[18px] left-[42px] rounded-sm border', foilLine, 'opacity-60')} aria-hidden="true" />
+        {['left-[33px] top-[9px]', 'right-[9px] top-[9px]', 'bottom-[9px] left-[33px]', 'bottom-[9px] right-[9px]'].map((p) => (
+          <span key={p} className={cn('absolute h-2 w-2 rotate-45 bg-[#E9CF8A]', p)} aria-hidden="true" />
+        ))}
+        <span className="absolute inset-0 left-6 flex flex-col items-center justify-center px-5 text-center">
+          <span className={cn('grid h-14 w-14 place-items-center rounded-full border-2 font-serif text-3xl font-bold italic shadow-[inset_0_2px_6px_rgba(0,0,0,.35)]', foilLine)}>
+            <span className={FOIL}>{book.mark}</span>
+          </span>
+          <span className={cn('mt-3 font-serif text-[1.6rem] font-bold leading-none tracking-wide', FOIL)}>{book.title}</span>
+          <span className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.35em] text-[#E9CF8A]/90">Goals</span>
+          <span className="mt-4 h-px w-12 bg-[#E9CF8A]/60" aria-hidden="true" />
+          <span className="mt-3 text-[11px] font-semibold leading-snug text-white/85">
+            {summary.total ? <><span className="block font-serif text-lg font-bold tabular-nums text-white">{summary.reached} of {summary.total}</span>reached · {summary.pages} {book.unit}{summary.pages === 1 ? '' : 's'}</> : 'No goals yet'}
+          </span>
+        </span>
       </span>
-      <span className="rounded-xl border border-white/30 bg-black/15 px-3 py-2 text-xs font-semibold">
-        {summary.total ? <><span className="block text-base font-extrabold tabular-nums">{summary.reached} of {summary.total} reached</span>{summary.pages} {book.unit}{summary.pages === 1 ? '' : 's'} written</> : 'No goals yet'}
-      </span>
+      {/* the ribbon marker hanging out of the pages */}
+      <span className="absolute -bottom-4 right-8 h-9 w-3 bg-[#B8322F] shadow-sm [clip-path:polygon(0_0,100%_0,100%_100%,50%_78%,0_100%)]" aria-hidden="true" />
     </motion.button>
   );
 }
@@ -86,7 +126,7 @@ function OpenBook({ book, pages, onClose }) {
 
   return (
     <motion.section initial={reduce ? { opacity: 0 } : { opacity: 0, rotateY: -35, scale: 0.96 }} animate={{ opacity: 1, rotateY: 0, scale: 1 }} exit={{ opacity: 0 }}
-      transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.2, 0.8, 0.2, 1] }} style={{ transformPerspective: 1600, transformOrigin: 'left center' }} aria-label={book.title}>
+      transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.2, 0.8, 0.2, 1] }} style={{ transformPerspective: 1600, transformOrigin: 'left center' }} aria-label={`${book.title} goals`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={onClose} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold text-muted hover:bg-oat/60 hover:text-charcoal"><ArrowLeft className="h-4 w-4" aria-hidden="true" />All books</button>
         <div className="flex items-center gap-1">
@@ -98,19 +138,24 @@ function OpenBook({ book, pages, onClose }) {
       </div>
 
       {/* The open book: contents on the left page, the chosen week (month, year) on the right; one page on a phone */}
-      <div className="relative rounded-[1.75rem] p-2 shadow-[0_24px_40px_-20px_rgba(0,0,0,.5)] md:p-3" style={{ background: book.cover }}>
-        <div className="grid min-h-[34rem] overflow-hidden rounded-2xl md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+      <div className="relative rounded-[1.75rem] p-2 shadow-[0_30px_50px_-24px_rgba(0,0,0,.6)] md:p-3" style={leather(book.cover)}>
+        {/* the ribbon bookmark lying across the right page */}
+        <span className="pointer-events-none absolute right-10 top-0 z-10 h-28 w-4 bg-[#B8322F] shadow-md [clip-path:polygon(0_0,100%_0,100%_100%,50%_86%,0_100%)] md:right-16" aria-hidden="true" />
+        <div className="relative grid min-h-[34rem] overflow-hidden rounded-2xl shadow-[0_3px_0_#EDE6D6,0_6px_0_#DCD3C0,0_9px_0_#EDE6D6] md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <span className="pointer-events-none absolute inset-y-0 left-[40%] z-[1] hidden w-10 -translate-x-1/2 bg-gradient-to-r from-transparent via-black/15 to-transparent md:block" aria-hidden="true" />
           <nav className={cn('bg-ivory p-5 md:block md:p-7 md:shadow-[inset_-22px_0_26px_-22px_rgba(0,0,0,.35)]', contents ? 'block' : 'hidden')} style={paper} aria-label="Contents">
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">Contents</p>
-            <h3 className="mt-1 font-display text-2xl font-extrabold text-charcoal">{book.title}</h3>
+            <h3 className="mt-1 font-serif text-3xl font-bold text-charcoal">{book.title} <span className="italic text-rust-dark">goals</span></h3>
+            <div className="mt-2 flex items-center gap-2 text-rust/60" aria-hidden="true"><span className="h-px w-10 bg-current" /><span className="h-1.5 w-1.5 rotate-45 bg-current" /><span className="h-px w-10 bg-current" /></div>
             {pages.length ? (
               <ol className="mt-4 grid gap-1">
                 {pages.map((p, i) => (
                   <li key={p.key}>
                     <button type="button" onClick={() => go(i)} aria-current={i === idx ? 'page' : undefined}
-                      className={cn('flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm', i === idx ? 'bg-rust/10 font-bold text-rust-dark' : 'text-charcoal hover:bg-oat/50')}>
-                      <span className="min-w-0 flex-1 truncate">{p.label}</span>
-                      <span className="shrink-0 text-xs tabular-nums text-muted">{p.reached}/{p.total}</span>
+                      className={cn('flex w-full items-baseline gap-1 rounded-lg px-2 py-1.5 text-left font-serif text-[15px]', i === idx ? 'bg-rust/10 font-bold text-rust-dark' : 'text-charcoal hover:bg-oat/50')}>
+                      <span className="min-w-0 truncate">{p.label}</span>
+                      <span className="mx-1 min-w-[1rem] flex-1 -translate-y-1 border-b-2 border-dotted border-faint/60" aria-hidden="true" />
+                      <span className="shrink-0 text-xs italic tabular-nums text-muted">{p.reached}/{p.total}</span>
                       {p.total > 0 && p.reached === p.total && <Check className="h-3.5 w-3.5 shrink-0 text-success" aria-label="All reached" />}
                     </button>
                   </li>
@@ -123,10 +168,10 @@ function OpenBook({ book, pages, onClose }) {
             <AnimatePresence mode="wait" initial={false}>
               <motion.article key={page?.key ?? 'empty'} initial={reduce ? { opacity: 0 } : { opacity: 0, rotateY: 18 }} animate={{ opacity: 1, rotateY: 0 }} exit={reduce ? { opacity: 0 } : { opacity: 0, rotateY: -12 }}
                 transition={{ duration: reduce ? 0.12 : 0.3 }} style={{ transformPerspective: 1400, transformOrigin: 'left center' }} className="p-5 md:p-8" aria-live="polite">
-                {page ? <BookPage page={page} book={book} /> : (
+                {page ? <BookPage page={page} book={book} number={pages.length - idx} /> : (
                   <div className="grid min-h-[24rem] place-items-center text-center">
                     <div>
-                      <p className="font-display text-xl font-extrabold text-charcoal">This book is empty</p>
+                      <p className="font-serif text-2xl font-bold text-charcoal">This book is empty</p>
                       <p className="mt-1 text-sm text-muted">Set a goal for this {book.unit} and it is written here.</p>
                       <button type="button" onClick={() => openGoalModal({ timeframe: book.id })} className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-rust px-4 py-2.5 text-sm font-extrabold text-white hover:bg-rust-strong"><Plus className="h-4 w-4" strokeWidth={3} aria-hidden="true" />New {book.unit}ly goal</button>
                     </div>
@@ -141,13 +186,17 @@ function OpenBook({ book, pages, onClose }) {
   );
 }
 
-function BookPage({ page, book }) {
+function BookPage({ page, book, number }) {
   const { openWindDown } = useApp();
+  const all = page.total > 0 && page.reached === page.total;
   return (
     <>
       <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">{page.range}</p>
-      <h3 className="mt-1 font-display text-3xl font-extrabold leading-tight text-charcoal">{page.label}</h3>
-      <p className="mt-1 text-sm text-muted"><span className="font-bold tabular-nums text-charcoal">{page.reached} of {page.total}</span> reached</p>
+      <h3 className="mt-1 font-serif text-4xl font-bold leading-tight text-charcoal">{page.label}</h3>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-muted">
+        <span><span className="font-bold tabular-nums text-charcoal">{page.reached} of {page.total}</span> reached</span>
+        {all && <span className="font-hand text-2xl leading-none text-success">every one of them!</span>}
+      </p>
 
       <ul className="mt-6 grid gap-7">
         {page.goals.map((g) => <BookGoal key={g.id} goal={g} />)}
@@ -156,11 +205,12 @@ function BookPage({ page, book }) {
       <div className="mt-8 border-t border-dashed border-oat pt-4">
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted">This {book.unit} in your journal</p>
         {page.review ? (
-          <blockquote className="mt-2 font-display text-[15px] italic leading-7 text-charcoal">“{entryExcerpt(page.review, 400)}”</blockquote>
+          <blockquote className="mt-2 font-hand text-[1.4rem] leading-8 text-charcoal">“{entryExcerpt(page.review, 400)}”</blockquote>
         ) : (
           <button type="button" onClick={() => openWindDown(book.id, page.key)} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-rust-dark hover:underline"><PenLine className="h-4 w-4" aria-hidden="true" />Write about this {book.unit}</button>
         )}
       </div>
+      <p className="mt-8 text-center font-serif text-sm italic text-muted" aria-label={`Page ${number}`}>— {number} —</p>
     </>
   );
 }
@@ -187,7 +237,7 @@ function BookGoal({ goal: g }) {
   return (
     <li className="min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <button type="button" onClick={() => openGoalPage('own', g.id)} className="min-w-0 text-left font-display text-xl font-extrabold leading-snug text-charcoal hover:underline">{g.title}</button>
+        <button type="button" onClick={() => openGoalPage('own', g.id)} className="min-w-0 text-left font-serif text-[1.35rem] font-bold leading-snug text-charcoal hover:underline">{g.title}</button>
         <span className={cn('inline-flex shrink-0 -rotate-2 items-center gap-1 rounded-md border-2 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider', stampCls)}>
           <StampIcon className="h-3 w-3" strokeWidth={3} aria-hidden="true" />{stampText}
         </span>
@@ -220,7 +270,7 @@ function BookGoal({ goal: g }) {
         <p className="mt-3 text-sm text-charcoal">{outcome === 'missed' ? 'It did not happen this time, and that is okay. Try again, or write what got in the way.' : 'Kept here, so the lesson is not lost.'}</p>
       )}
       {reflection && (
-        <blockquote className="mt-3 border-l-2 border-rust/40 pl-3 font-display text-[15px] italic leading-7 text-charcoal">“{entryExcerpt(reflection)}”</blockquote>
+        <blockquote className="mt-3 border-l-2 border-rust/40 pl-3 font-hand text-xl leading-7 text-charcoal">“{entryExcerpt(reflection)}”</blockquote>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         {outcome !== 'going' && (

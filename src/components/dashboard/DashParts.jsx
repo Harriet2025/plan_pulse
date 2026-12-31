@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, BellRing, Check, Handshake, Plus, Users } from 'lucide-react';
+import { ArrowRight, BellRing, ChevronDown, Check, Handshake, Plus, Users } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { HORIZONS, catIcon } from '../../lib/constants';
 import { eventsOn } from '../../lib/calendar';
@@ -24,13 +24,14 @@ export function GoalsProgress() {
   const { goals, activeGoals, categories, horizonFilter, setHorizonFilter, openGoalPage, openGoalModal, now } = useApp();
   const period = HORIZONS.find((h) => h.id === horizonFilter) ?? HORIZONS[0];
   const since = periodStart(period.id, now);
-  const rows = goals
+  const allRows = goals
     .filter((g) => g.kind !== 'project' && g.timeframe === period.id
       && (activeGoals.includes(g) || (g.status === 'COMPLETED' && g.completed_at && new Date(g.completed_at) >= since)))
     .map((g) => ({ g, ...taskTotals([g]), cat: categories.find((c) => c.id === g.category_id) }))
-    .sort((a, b) => (a.pct === 100) - (b.pct === 100) || (a.g.due_date ?? '9').localeCompare(b.g.due_date ?? '9'))
-    .slice(0, 6);
-  const toList = () => document.getElementById('listHeading')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    .sort((a, b) => (a.pct === 100) - (b.pct === 100) || (a.g.due_date ?? '9').localeCompare(b.g.due_date ?? '9'));
+  // Six at first; "See all your goals" opens the rest right here, and "Show fewer" folds them away again
+  const [all, setAll] = useState(false);
+  const rows = all ? allRows : allRows.slice(0, 6);
 
   return (
     <section className={card} style={cardShadow} aria-labelledby="gpH">
@@ -90,7 +91,11 @@ export function GoalsProgress() {
               );
             })}
           </ul>
-          <button type="button" onClick={toList} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-rust-dark hover:underline">See all your goals<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
+          {allRows.length > 6 && (
+            <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-rust-dark hover:underline">
+              {all ? 'Show fewer' : `See all your goals (${allRows.length})`}<ChevronDown className={cn('h-3.5 w-3.5 transition-transform', all && 'rotate-180')} aria-hidden="true" />
+            </button>
+          )}
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-oat p-6 text-center">

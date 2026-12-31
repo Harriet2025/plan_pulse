@@ -71,10 +71,10 @@ const fromTask = (t) => ({
 });
 
 // `shared_with` lists the partnerships (partner ids) that can see the goal; a goal no one was given is private
-const GOAL_COLUMNS = 'id, kind, title, category_id, priority, timeframe, due_date, quote, status, focus_week, completed_at, created_at, updated_at, sub_plans(id, task_description, is_completed, estimate_min, completed_at, stage, priority, due_date, is_milestone, parent_id), reviews(reward_badge_tier), goal_shares(partnership_id)';
+const GOAL_COLUMNS = 'id, kind, title, category_id, priority, timeframe, due_date, quote, status, focus_week, folder_color, folder_icon, completed_at, created_at, updated_at, sub_plans(id, task_description, is_completed, estimate_min, completed_at, stage, priority, due_date, is_milestone, parent_id), reviews(reward_badge_tier), goal_shares(partnership_id)';
 const fromGoal = (g) => ({
   id: g.id, kind: g.kind ?? 'goal', title: g.title, category_id: g.category_id, priority: g.priority, timeframe: g.timeframe,
-  due_date: g.due_date, quote: g.quote, status: g.status, focus_week: g.focus_week,
+  due_date: g.due_date, quote: g.quote, status: g.status, focus_week: g.focus_week, folder_color: g.folder_color ?? null, folder_icon: g.folder_icon ?? null,
   shared_with: (g.goal_shares ?? []).map((s) => s.partnership_id).sort((a, b) => a - b),
   best_tier_rank: Math.max(0, ...(g.reviews ?? []).map((r) => TIER_RANK[r.reward_badge_tier] ?? 0)),
   completed_at: g.completed_at, created_at: g.created_at, updated_at: g.updated_at,
@@ -474,10 +474,13 @@ export async function getVision(year) {
 export async function addVisionText(year, kind, body, { categoryId = null, tone = 0 } = {}) {
   const text = String(body ?? '').trim();
   if (!text) throw new Error('Write something first.');
-  if (text.length > 300) throw new Error('Keep it to 300 characters or fewer.');
+  const max = kind === 'letter' ? 4000 : 300;
+  if (text.length > max) throw new Error(`Keep it to ${max} characters or fewer.`);
   return fromVision(await q(supabase.from('vision_items').insert({ year, kind, body: text, category_id: categoryId, tone, position: Date.now() / 1e6 }).select(VISION_COLUMNS).single()));
 }
-export async function addVisionPhoto(year, file, { caption = '', categoryId = null } = {}) {
+/** A photo pinned on the board, or (kind 'area', with categoryId) the photo for an area's tile. A new area photo
+ *  takes the place of the old one (`replaces`), whose file is removed. */
+export async function addVisionPhoto(year, file, { caption = '', categoryId = null, kind = 'photo', replaces = null } = {}) {
   const id = await myId();
   const { blob, mime } = await prepareChatPhoto(file, 2000);
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new Error('Use a JPG, PNG or WebP image.');
@@ -485,7 +488,8 @@ export async function addVisionPhoto(year, file, { caption = '', categoryId = nu
   const { error } = await supabase.storage.from('memories').upload(path, blob, { contentType: mime });
   if (error) throw new Error(/size|large/i.test(error.message) ? 'That photo is too large. Choose one under 10 MB.' : error.message);
   try {
-    return fromVision(await q(supabase.from('vision_items').insert({ year, kind: 'photo', path, body: String(caption).trim().slice(0, 300) || null, category_id: categoryId, position: Date.now() / 1e6 }).select(VISION_COLUMNS).single()));
+    if (replaces) await deleteVision(replaces);
+    return fromVision(await q(supabase.from('vision_items').insert({ year, kind, path, body: String(caption).trim().slice(0, 300) || null, category_id: categoryId, position: Date.now() / 1e6 }).select(VISION_COLUMNS).single()));
   } catch (e) {
     await supabase.storage.from('memories').remove([path]);
     throw e;
@@ -494,7 +498,7 @@ export async function addVisionPhoto(year, file, { caption = '', categoryId = nu
 /** { body?, categoryId?, tone? } */
 export async function updateVision(id, fields) {
   const set = {};
-  if ('body' in fields) set.body = String(fields.body ?? '').trim().slice(0, 300) || null;
+  if ('body' in fields) set.body = String(fields.body ?? '').trim().slice(0, 4000) || null;
   if ('categoryId' in fields) set.category_id = fields.categoryId ?? null;
   if ('tone' in fields) set.tone = fields.tone;
   return fromVision(await q(supabase.from('vision_items').update(set).eq('id', id).select(VISION_COLUMNS).single()));
