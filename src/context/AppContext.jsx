@@ -6,7 +6,7 @@ import { pushFlag } from '../lib/push';
 import confetti from 'canvas-confetti';
 import { computeRewards } from '../lib/rewards';
 import { eventReminders, eventsOn } from '../lib/calendar';
-import { addDays, callName, daysUntil, fmtSpan, localDate, plansOn, readInvite, readResetToken } from '../lib/utils';
+import { addDays, callName, daysUntil, fmtSpan, localDate, periodEnd, plansOn, readInvite, readResetToken } from '../lib/utils';
 import { clearDraft, clearUserDrafts, flushOpenEditors, listDrafts, tidyDrafts } from '../lib/drafts';
 
 const Ctx = createContext(null);
@@ -237,7 +237,7 @@ export function AppProvider({ children }) {
     await refresh();
     setFreshId(g.id); setGoalModal(null);
     if (['WEEKLY', 'MONTHLY', 'YEARLY'].includes(input.timeframe)) setHorizonFilter(input.timeframe);   // show the list it went into
-    setView((v) => (v === 'planner' ? v : 'active'));   // a goal made in the Planner stays there, in its period
+    setView((v) => (v === 'planner' || v === 'goals' ? v : 'active'));   // a goal made in the Planner stays there, in its period
     toast('Goal saved.');
   };
 
@@ -320,6 +320,7 @@ export function AppProvider({ children }) {
   const boardActions = {
     boardFor,
     addArea: (categoryId) => run(async () => { setBoards(await api.addBoard('area', categoryId)); openArea(categoryId); return true; }),
+    addMoneyBoard: () => run(async () => { setBoards(await api.addBoard('money')); setView('money'); return true; }),
     removeArea: (id) => boardRun(() => api.removeBoard(id), 'Dashboard removed. Its goals, plans and notes stay.'),
     /** Sets a dashboard's cover ({ cover?, coverY? }), keeping the board first if it isn't kept yet. An old photo is deleted. */
     setCover: (board, categoryId, fields) => run(async () => {
@@ -510,6 +511,18 @@ export function AppProvider({ children }) {
   });
 
   const archiveGoal = (id) => run(async () => { await api.setGoalStatus(id, 'ARCHIVED'); await refresh(); toast('Archived. You can restore it from History.'); });
+  // A goal that was not reached gets another go: a new goal for the current period with the steps still to do. The
+  // first try is archived, so it stays in the Goals book (marked not reached) instead of being thrown away.
+  const tryAgainGoal = (g) => run(async () => {
+    await api.createGoal({
+      title: g.title, category_id: g.category_id, priority: g.priority, timeframe: g.timeframe, quote: g.quote,
+      due_date: localDate(periodEnd(g.timeframe, new Date())), tasks: g.sub_plans.filter((t) => !t.done).map((t) => t.text),
+    });
+    if (g.status === 'ACTIVE') await api.setGoalStatus(g.id, 'ARCHIVED');
+    await refresh();
+    toast(`Added again for this ${{ WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' }[g.timeframe] ?? 'week'}, with the steps still to do. The first try stays in your book.`);
+    return true;
+  });
   const restoreGoal = (id) => run(async () => {
     const g = await api.setGoalStatus(id, 'ACTIVE');
     await refresh();
@@ -706,7 +719,7 @@ export function AppProvider({ children }) {
       toast(`${TIERS[item.rank].name} badge saved. Rewards: ${reviews.length - rewardQueue.length + 1}`);
     },
     updateProfile, uploadAvatar, removeAvatar,
-    signIn, signInWithGoogle, signOut, createGoal, toggleTask, addTask, archiveGoal, deleteGoal, deleteTask, restoreGoal,
+    signIn, signInWithGoogle, signOut, createGoal, toggleTask, addTask, archiveGoal, tryAgainGoal, deleteGoal, deleteTask, restoreGoal,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

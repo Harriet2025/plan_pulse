@@ -184,6 +184,20 @@ export async function addEventPhoto(eventId, file) { const e = db.events.find((x
 export async function deleteEventPhoto(photo) { for (const e of db.events) e.photos = (e.photos ?? []).filter((x) => x.id !== photo.id); return wait(null); }
 export async function captionEventPhoto(id, caption) { for (const e of db.events) for (const x of e.photos ?? []) if (x.id === id) x.caption = caption || null; return wait(null); }
 export async function memoryUrl(path) { return mockPhotos.get(path) ?? null; }
+// Vision board: kept in db.vision (seeded in sample.js when present)
+let visionSeq = 500;
+const vis = () => (db.vision ??= []);
+export async function getVision(year) { return wait({ ready: true, items: vis().filter((v) => v.year === year) }); }
+export async function addVisionText(year, kind, body, { categoryId = null, tone = 0 } = {}) {
+  if (kind === 'theme' && vis().some((v) => v.year === year && v.kind === 'theme')) throw new Error('That already exists.');
+  const v = { id: ++visionSeq, year, kind, body: body.trim(), path: null, categoryId, tone, position: visionSeq, createdAt: new Date().toISOString() }; vis().push(v); return wait(v);
+}
+export async function addVisionPhoto(year, file, { caption = '', categoryId = null } = {}) {
+  const path = `mock/v${++visionSeq}`; mockPhotos.set(path, URL.createObjectURL(file));
+  const v = { id: visionSeq, year, kind: 'photo', body: caption || null, path, categoryId, tone: 0, position: visionSeq, createdAt: new Date().toISOString() }; vis().push(v); return wait(v);
+}
+export async function updateVision(id, f) { const v = vis().find((x) => x.id === id); if ('body' in f) v.body = f.body; if ('categoryId' in f) v.categoryId = f.categoryId; if ('tone' in f) v.tone = f.tone; return wait(v); }
+export async function deleteVision(item) { db.vision = vis().filter((x) => x.id !== item.id); return wait(null); }
 export async function updateEvent(id, f) { const e = db.events.find((x) => x.id === id); if (e) Object.assign(e, f); return wait(e); }
 export async function deleteEvent(id) { const i = db.events.findIndex((x) => x.id === id); if (i >= 0) db.events.splice(i, 1); return wait(null); }
 let planSeq = 9000;
@@ -204,7 +218,7 @@ export const planWeek = noop;
 export const createCategory = noop, updateCategory = noop, deleteCategory = noop;
 export const saveJournal = noop, deleteJournal = noop, shareGoal = noop;
 export const setChatWallpaper = noop, setPartnerPrefs = noop, uploadWallpaper = noop, removeWallpaperPhoto = noop;
-export const wallpaperUrl = async () => null, partnerAction = () => wait(db.partners), saveGoalPage = noop;
+export const wallpaperUrl = async () => null, partnerAction = () => wait(db.partners), saveGoalPage = (id, f) => { db.pages[id] = { ...(db.pages[id] ?? {}), ...f }; return ok(); };
 export const getTeamGoalPage = noop, saveTeamPage = noop, addTeamComment = noop, deleteTeamComment = noop, reactToComment = noop;
 export const liveTeamGoal = () => () => {};
 export const saveTeamGoal = noop, markTeamPlan = noop, setTeamGoal = noop, setChallenge = noop, clearChallenge = noop, challengeCheckin = noop;

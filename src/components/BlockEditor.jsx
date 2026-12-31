@@ -423,7 +423,7 @@ export default function BlockEditor({ blocks, onChange, readOnly = false, label 
     return (
       <AutoText value={b.text} readOnly={readOnly} label={name}
         setRef={(n) => (n ? refs.current.set(b.id, n) : refs.current.delete(b.id))}
-        placeholder={ph} className={className} onChange={(t) => onText(b, idx, t)} onKeyDown={(e) => onKey(e, b, idx)}
+        placeholder={b.hint || ph} className={className} onChange={(t) => onText(b, idx, t)} onKeyDown={(e) => onKey(e, b, idx)}
         onFocus={() => { if (rich) setActive(b.id); onFocusBlock?.(b.id); }}
         onBlur={() => { if (rich) { setActive((a) => (a === b.id ? null : a)); setSel((s) => (s?.id === b.id ? null : s)); } onFocusBlock?.(null); }}
         onSelect={rich ? (e) => setSel({ id: b.id, start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd }) : undefined}

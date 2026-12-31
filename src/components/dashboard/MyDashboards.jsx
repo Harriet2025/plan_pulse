@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { ArrowRight, Plus, X } from 'lucide-react';
+import { ArrowRight, Plus, Wallet, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { areaStats } from '../../lib/areas';
 import { catIcon } from '../../lib/constants';
@@ -8,13 +8,15 @@ import { InfoTip, cardShadow } from '../ui';
 import { CoverThumb } from './Cover';
 
 // "My dashboards": a picture card for each area the user chose to follow (School, Health…), each with its own cover,
-// and Money. "Add a dashboard" lists the areas not chosen yet; picking one opens its new dashboard.
+// and Money once you add it (or already keep accounts there). "Add a dashboard" lists what is not chosen yet; picking one
+// opens its new dashboard.
 
 const MONEY_COLOR = '#15803D';
 
 export default function MyDashboards() {
   const hid = useId();
-  const { boards, categories, goals, dayPlans, now, setView, openArea, addArea } = useApp();
+  const { boards, categories, goals, dayPlans, now, setView, openArea, addArea, addMoneyBoard, money } = useApp();
+  const hasMoney = boards.list.some((b) => b.board === 'money') || (money?.accounts?.length ?? 0) > 0;
   const [picking, setPicking] = useState(false);
   const kept = boards.list.filter((b) => b.board === 'area').map((b) => categories.find((c) => c.id === b.categoryId)).filter(Boolean);
   const rest = categories.filter((c) => !kept.includes(c));
@@ -26,12 +28,12 @@ export default function MyDashboards() {
         <InfoTip text="Pick the parts of your life you want to follow. Each gets its own dashboard and cover: its goals, timetable, habits, notes and progress charts." label="About dashboards" align="right" />
       </div>
       <ul className="mt-3 grid grid-cols-2 gap-2.5">
-        <li>
+        {hasMoney && <li>
           <button type="button" onClick={() => setView('money')} className="group block w-full overflow-hidden rounded-xl border border-oat bg-ivory text-left hover:border-rust" aria-label="Open the Money dashboard">
             <CoverThumb board="money" color={MONEY_COLOR} className="h-14" />
             <span className="block p-2"><span className="block truncate text-sm font-bold text-charcoal">Money</span><span className="block text-[11px] text-muted">In, out, savings</span></span>
           </button>
-        </li>
+        </li>}
         {kept.map((c) => {
           const s = areaStats({ goals, dayPlans }, c.id, 'WEEKLY', now);
           const Icon = catIcon(c.name);
@@ -65,6 +67,13 @@ export default function MyDashboards() {
             <button type="button" onClick={() => setPicking(false)} aria-label="Close" className="grid h-6 w-6 place-items-center rounded text-muted hover:bg-oat/60"><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
           </div>
           <ul className="mt-2 flex flex-wrap gap-1.5">
+            {!hasMoney && (
+              <li>
+                <button type="button" onClick={() => { setPicking(false); addMoneyBoard(); }} className="inline-flex items-center gap-1.5 rounded-full border border-oat bg-soft px-2.5 py-1.5 text-xs font-bold text-charcoal hover:border-rust">
+                  <span className="grid h-5 w-5 place-items-center rounded-full text-white" style={{ background: MONEY_COLOR }} aria-hidden="true"><Wallet className="h-3 w-3" /></span>Money
+                </button>
+              </li>
+            )}
             {rest.map((c) => {
               const Icon = catIcon(c.name);
               return (
@@ -75,7 +84,7 @@ export default function MyDashboards() {
                 </li>
               );
             })}
-            {!rest.length && <li className="text-xs text-muted">Every area has a dashboard.</li>}
+            {!rest.length && hasMoney && <li className="text-xs text-muted">Every area has a dashboard.</li>}
           </ul>
           <button type="button" onClick={() => setView('categories')} className={cn('mt-2 inline-flex items-center gap-1 text-xs font-bold text-rust-dark hover:underline')}>Make a new area<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></button>
         </div>

@@ -55,10 +55,17 @@ export default function Cover({ board, categoryId = null, color, fallback = 'are
 
   return (
     // The picture sits in its own clipped layer, so the Change cover panel can open past the cover's edge
-    <section className={cn('group/cover relative isolate rounded-3xl text-white', open && 'z-30', className)} aria-label={label}>
+    // A photo can be bright anywhere (sky, a white wall), so it gets an even shade plus a darker side behind the words,
+    // and the words a soft shadow: the greeting stays bold and readable on any picture.
+    <section className={cn('group/cover relative isolate rounded-3xl text-white', isPhoto && '[text-shadow:0_1px_3px_rgba(0,0,0,.6)]', open && 'z-30', className)} aria-label={label}>
       <div className="absolute inset-0 -z-10 overflow-hidden rounded-3xl" aria-hidden="true">
         <div className="absolute inset-0 bg-deep" style={coverStyle(b?.cover, { url, color, y, fallback })} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/0" />
+        {isPhoto ? (
+          <>
+            <div className="absolute inset-0 bg-black/45" />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/15 to-black/0" />
+          </>
+        ) : <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/25 to-black/0" />}
       </div>
       <div className={cn('absolute right-3 top-3 z-10', corner === 'bottom' && 'md:bottom-3 md:top-auto')}>
         <button ref={toggle} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="dialog"
@@ -68,7 +75,7 @@ export default function Cover({ board, categoryId = null, color, fallback = 'are
           <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden [@media(hover:hover)]:inline">{busy ? 'Uploading…' : 'Change cover'}</span>
         </button>
         {open && (
-          <div ref={panel} role="dialog" aria-label="Change cover" className={cn('absolute right-0 top-10 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl border border-oat bg-soft p-3 text-charcoal shadow-xl', corner === 'bottom' && 'md:bottom-10 md:top-auto')}>
+          <div ref={panel} role="dialog" aria-label="Change cover" className={cn('absolute right-0 top-10 w-[min(20rem,calc(100vw-2.5rem))] rounded-2xl [text-shadow:none] border border-oat bg-soft p-3 text-charcoal shadow-xl', corner === 'bottom' && 'md:bottom-10 md:top-auto')}>
             <div className="flex items-center justify-between">
               <p className="text-sm font-extrabold">Cover</p>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="grid h-7 w-7 place-items-center rounded-lg text-muted hover:bg-oat/60"><X className="h-4 w-4" aria-hidden="true" /></button>

@@ -7,6 +7,7 @@ import { cn, localDate } from '../../lib/utils';
 import { Bar, InfoTip, TwoTapButton, cardShadow, heroStyle } from '../ui';
 import ProjectForm from './ProjectForm';
 import TaskSheet from './TaskSheet';
+import ProjectDoc from './ProjectDoc';
 
 // Projects (supabase/projects.sql): goals with kind 'project'. Their tasks are the goal's steps, so ticking one earns
 // step points, keeps the streak, counts towards badges and can finish the project, exactly like a goal.
@@ -202,12 +203,12 @@ function TaskRow({ task, goal, today, showGoal = false, onOpen, sub = false, sub
 
 // ---- One project
 
-const VIEWS = [['board', 'Board', SquareKanban], ['list', 'List', LayoutList], ['road', 'Milestones', Route]];
+const VIEWS = [['page', 'Page', FileText], ['board', 'Board', SquareKanban], ['list', 'List', LayoutList], ['road', 'Milestones', Route]];
 
 function ProjectPage({ project }) {
-  const { now, categories, closeProject, addTask, archiveGoal, deleteGoal, updateProject, openGoalPage } = useApp();
+  const { now, categories, closeProject, addTask, archiveGoal, deleteGoal, updateProject } = useApp();
   const today = localDate(now);
-  const [view, setView] = useState(() => read(VIEW_KEY, VIEWS.map(([v]) => v), 'board'));
+  const [view, setView] = useState(() => read(VIEW_KEY, VIEWS.map(([v]) => v), 'page'));
   const [edit, setEdit] = useState(false);
   const [open, setOpen] = useState(null);   // task id
   const [text, setText] = useState('');
@@ -240,7 +241,6 @@ function ProjectPage({ project }) {
           </div>
           <div className="flex flex-wrap items-center gap-1">
             <button type="button" onClick={() => setEdit(true)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60"><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Edit</button>
-            <button type="button" onClick={() => openGoalPage('own', project.id)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60"><FileText className="h-3.5 w-3.5" aria-hidden="true" />Notes page</button>
             <TwoTapButton icon={Undo2} label="Turn back into a goal" confirmText="Tap again: make it a goal"
               onConfirm={async () => { if (await updateProject(project.id, { kind: 'goal' }, 'Now a goal again. Find it on your Dashboard.')) closeProject(); }}
               className="rounded-lg px-2.5 py-2 text-xs font-bold text-charcoal hover:bg-oat/60" armedClassName="bg-rust/10 text-rust-dark">Make it a goal</TwoTapButton>
@@ -273,17 +273,17 @@ function ProjectPage({ project }) {
         <div className="flex gap-1 rounded-xl border border-oat bg-panel p-1" role="group" aria-label="View">
           {VIEWS.map(([v, label, Icon]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => show(v)} className={tab(view === v)}><Icon className="h-4 w-4" aria-hidden="true" />{label}</button>)}
         </div>
-        <form onSubmit={add} className="flex w-full min-w-0 gap-1.5 sm:w-auto">
+        {view !== 'page' && <form onSubmit={add} className="flex w-full min-w-0 gap-1.5 sm:w-auto">
           <input className="field min-w-0 !py-2 text-sm sm:w-72" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} aria-label={view === 'road' ? 'New milestone' : 'New task'}
             placeholder={view === 'road' ? 'Add a milestone' : 'Add a task'} />
           <input type="date" className="field !w-auto !py-2 text-sm" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date (optional)" title="Due date (optional)" />
           <button type="submit" disabled={!text.trim()} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-rust px-3 text-sm font-extrabold text-white hover:bg-rust-strong disabled:opacity-50">
             <Plus className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Add</span>
           </button>
-        </form>
+        </form>}
       </div>
 
-      {!project.sub_plans.length ? (
+      {view === 'page' ? <ProjectDoc project={project} today={today} /> : !project.sub_plans.length ? (
         <p className="rounded-3xl border border-dashed border-oat p-8 text-center text-sm text-muted">No tasks yet. Add the first one above: the smallest next step is a good start.</p>
       ) : view === 'board' ? <Board project={project} today={today} onOpen={setOpen} />
         : view === 'list' ? <ListView project={project} today={today} onOpen={setOpen} />

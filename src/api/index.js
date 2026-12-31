@@ -457,6 +457,53 @@ export async function memoryUrl(path) {
   return data.signedUrl;
 }
 
+// ---- Vision board (supabase/vision_board.sql) -----------------------------
+// An item: { id, year, kind: 'photo' | 'words' | 'theme', body, path, categoryId, tone, position, createdAt }.
+// Photos are kept in the private "memories" bucket, like event photos.
+
+const VISION_COLUMNS = 'id, year, kind, body, path, category_id, tone, position, created_at';
+const fromVision = (v) => ({ id: v.id, year: v.year, kind: v.kind, body: v.body, path: v.path, categoryId: v.category_id, tone: v.tone, position: v.position, createdAt: v.created_at });
+const visionMissing = (e) => /vision_items|does not exist|Could not find/i.test(e?.message ?? '');
+/** The items on one year's board, in the order they were pinned. { ready: false } when part 23 is not set up yet. */
+export async function getVision(year) {
+  const { data, error } = await supabase.from('vision_items').select(VISION_COLUMNS).eq('year', year).order('position').order('id');
+  if (error) { if (visionMissing(error)) return { ready: false, items: [] }; throw new Error('Could not load your vision board. Check your connection.'); }
+  return { ready: true, items: data.map(fromVision) };
+}
+/** Words or a word of the year. */
+export async function addVisionText(year, kind, body, { categoryId = null, tone = 0 } = {}) {
+  const text = String(body ?? '').trim();
+  if (!text) throw new Error('Write something first.');
+  if (text.length > 300) throw new Error('Keep it to 300 characters or fewer.');
+  return fromVision(await q(supabase.from('vision_items').insert({ year, kind, body: text, category_id: categoryId, tone, position: Date.now() / 1e6 }).select(VISION_COLUMNS).single()));
+}
+export async function addVisionPhoto(year, file, { caption = '', categoryId = null } = {}) {
+  const id = await myId();
+  const { blob, mime } = await prepareChatPhoto(file, 2000);
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) throw new Error('Use a JPG, PNG or WebP image.');
+  const path = `${id}/vision-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg'}`;
+  const { error } = await supabase.storage.from('memories').upload(path, blob, { contentType: mime });
+  if (error) throw new Error(/size|large/i.test(error.message) ? 'That photo is too large. Choose one under 10 MB.' : error.message);
+  try {
+    return fromVision(await q(supabase.from('vision_items').insert({ year, kind: 'photo', path, body: String(caption).trim().slice(0, 300) || null, category_id: categoryId, position: Date.now() / 1e6 }).select(VISION_COLUMNS).single()));
+  } catch (e) {
+    await supabase.storage.from('memories').remove([path]);
+    throw e;
+  }
+}
+/** { body?, categoryId?, tone? } */
+export async function updateVision(id, fields) {
+  const set = {};
+  if ('body' in fields) set.body = String(fields.body ?? '').trim().slice(0, 300) || null;
+  if ('categoryId' in fields) set.category_id = fields.categoryId ?? null;
+  if ('tone' in fields) set.tone = fields.tone;
+  return fromVision(await q(supabase.from('vision_items').update(set).eq('id', id).select(VISION_COLUMNS).single()));
+}
+export async function deleteVision(item) {
+  await q(supabase.from('vision_items').delete().eq('id', item.id));
+  if (item.path) await supabase.storage.from('memories').remove([item.path]);
+}
+
 // ---- Money (supabase/money.sql) ----------------------------------------
 // Amounts are typed in by hand. Nothing here ever talks to a bank or a mobile money provider.
 

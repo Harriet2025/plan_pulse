@@ -6,7 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { TwoTapButton } from '../ui';
 
 /** Short-lived links to a list of photos: { [path]: url }. */
-function useLinks(photos) {
+export function useLinks(photos) {
   const [links, setLinks] = useState({});
   const key = photos.map((p) => p.path).join('|');
   useEffect(() => {
