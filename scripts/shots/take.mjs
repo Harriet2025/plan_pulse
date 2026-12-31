@@ -203,13 +203,13 @@ if (want('habits')) {
 
 // Calendar: this week's time grid with events, plans and habits together; and the year at a glance
 if (want('calendar')) {
-  await open(); await click('/^Calendar$/'); await sleep(900);
+  await open(); await click('/^Calendar/'); await sleep(900);
   await click('/^Week$/'); await sleep(900);
   await js(`document.activeElement?.blur()`);
   await save('calendar', MAIN);
 }
 if (want('calendar-year')) {
-  await open(); await click('/^Calendar$/'); await sleep(900);
+  await open(); await click('/^Calendar/'); await sleep(900);
   await click('/^Year$/'); await sleep(900);
   // Only the busy second half of the year, for the picture (the sample data is around November)
   await js(`['January', 'February', 'March', 'April', 'May', 'June'].forEach((m) => { document.querySelector('button[aria-label="Open ' + m + ' 2026"]').parentElement.style.display = 'none'; })`); await sleep(400);
@@ -219,8 +219,8 @@ if (want('calendar-year')) {
 
 // Projects: the final year project's board; and My tasks across every project and goal
 if (want('projects')) {
-  await open(); await click('/^Projects$/'); await sleep(900);
-  await click('/Final year project/'); await sleep(900);
+  await open(); await click('/^Projects$/'); await sleep(900); await js(`[...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.trim() === 'Projects')?.click()`); await sleep(700);
+  await click('/Open the Final year project/'); await sleep(1300);
   await click('/^Board$/'); await sleep(600);
   await js(`document.activeElement?.blur()`);
   await save('projects', MAIN);
@@ -234,12 +234,12 @@ if (want('projects-tasks')) {
 
 // Money: the month at a glance (accounts, totals, where it went, budgets); and the savings goals
 if (want('money')) {
-  await open(); await click('/^Money$/'); await sleep(900);
+  await open(); await click('/Open the Money dashboard/'); await sleep(1200);
   await js(`document.activeElement?.blur()`);
   await save('money', MAIN);
 }
 if (want('money-savings')) {
-  await open(); await click('/^Money$/'); await sleep(900);
+  await open(); await click('/Open the Money dashboard/'); await sleep(1200);
   await click('/^Savings$/'); await sleep(700);
   await js(`document.activeElement?.blur()`);
   await save('money-savings', MAIN);
@@ -258,6 +258,65 @@ if (want('content-results')) {
   await click('/^Last 90 days$/'); await sleep(400);
   await js(`document.activeElement?.blur()`);
   await save('content-results', MAIN);
+}
+
+// Goals kept as books, the vision board, projects as folders, and a project's page
+await size(1440, 900);
+if (want('goals')) { await open(); await click('/^Goals$/'); await sleep(1200); await save('goals', MAIN); }
+if (want('goals-book')) {
+  await open(); await click('/^Goals$/'); await sleep(900);
+  await click('/Open the Monthly goals book/'); await sleep(1500);
+  await save('goals-book', MAIN);
+}
+if (want('vision')) {
+  await open(); await click('/^Vision board$/'); await sleep(1000);
+  await click('/^2026 vision board$/'); await sleep(2200); await js(`(async () => { for (let i = 0; i < 40 && [...document.images].some((im) => !im.complete); i++) await new Promise((r) => setTimeout(r, 250)); })()`); await sleep(500);
+  await save('vision', MAIN);
+}
+if (want('folders')) {
+  await open(); await click('/^Projects$/'); await sleep(1200); await js(`[...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.trim() === 'Projects')?.click()`); await sleep(700);
+  await js(`document.activeElement?.blur()`);
+  await save('folders', { x: 256, y: 0, width: 1184, height: 660 });
+}
+if (want('project-page')) {
+  await open(); await click('/^Projects$/'); await sleep(900); await js(`[...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.trim() === 'Projects')?.click()`); await sleep(700);
+  await click('/Open the Final year project/'); await sleep(1300);
+  await click('/^Page$/'); await sleep(900);
+  await js(`document.activeElement?.blur()`);
+  await save('project-page', MAIN);
+}
+
+// On a phone, one screen of each part, the way it looks there (with the menu at the bottom)
+await size(390, 844, true);
+/** Goes to a part on the phone: from the bottom menu, or from More. */
+async function phoneGo(label) {
+  const inBar = await js(`[...document.querySelectorAll('nav[aria-label=Main] [role=tab]')].some((b) => b.textContent.trim().replace(/\\d+$/, '') === ${JSON.stringify(label)})`);
+  if (inBar) { await js(`[...document.querySelectorAll('nav[aria-label=Main] [role=tab]')].find((b) => b.textContent.trim().replace(/\\d+$/, '') === ${JSON.stringify(label)}).click()`); await sleep(1300); return; }
+  await js(`[...document.querySelectorAll('nav[aria-label=Main] [role=tab]')].find((b) => b.textContent.trim() === 'More').click()`); await sleep(600);
+  await js(`[...document.querySelectorAll('[role=dialog][aria-label="More sections"] button')].find((b) => b.textContent.trim().startsWith(${JSON.stringify(label)})).click()`); await sleep(1300);
+}
+for (const [name, label, then] of [
+  ['m-goals', 'Goals'], ['m-book', 'Goals', async () => { await click('/Open the Weekly goals book/'); await sleep(1400); }],
+  ['m-vision', 'Vision board', async () => { await click('/^2026 vision board$/'); await sleep(2200); await js(`(async () => { for (let i = 0; i < 40 && [...document.images].some((im) => !im.complete); i++) await new Promise((r) => setTimeout(r, 250)); })()`); await sleep(500); }],
+  ['m-folders', 'Projects', async () => { await js(`[...document.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.trim() === 'Projects')?.click()`); await sleep(700); }], ['m-calendar', 'Calendar'], ['m-habits', 'Habits'], ['m-pages', 'Pages'],
+  ['m-journal', 'Journal'], ['m-content', 'Content'], ['m-partners', 'Partners'], ['m-planner', 'Planner'],
+  ['m-week', 'Planner', async () => { await click('/^Week$/'); await sleep(900); }],
+  ['m-day', 'Planner', async () => { await click('/^Day$/'); await sleep(900); }],
+  ['m-history', 'History'],
+  ['m-money', 'Home', async () => { await click('/Open the Money dashboard/'); await sleep(1400); await click('/^Overview$/'); await sleep(600); }],
+]) {
+  if (!want(name)) continue;
+  await open(); await phoneGo(label); if (then) await then();
+  await js(`window.scrollTo(0, 0); document.activeElement?.blur()`); await sleep(400);
+  await save(name);
+}
+
+// The phone home screen in other colours and in dark mode
+for (const [accent, theme] of [['pink', 'light'], ['teal', 'light'], ['purple', 'light'], ['green', 'light'], ['blue', 'dark']]) {
+  const name = `m-look-${accent}-${theme}`;
+  if (!want(name)) continue;
+  await open(`?accent=${accent}&theme=${theme}`);
+  await save(name);
 }
 
 // On a phone. The home screen is taken whole (it scrolls inside the phone on the home page), without its bottom bar,

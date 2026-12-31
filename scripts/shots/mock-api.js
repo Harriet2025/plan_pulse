@@ -183,7 +183,7 @@ let photoSeq = 100;
 export async function addEventPhoto(eventId, file) { const e = db.events.find((x) => x.id === eventId); const path = `mock/m${++photoSeq}`; mockPhotos.set(path, URL.createObjectURL(file)); (e.photos ??= []).push({ id: photoSeq, path, caption: null, created_at: new Date().toISOString() }); return wait(null); }
 export async function deleteEventPhoto(photo) { for (const e of db.events) e.photos = (e.photos ?? []).filter((x) => x.id !== photo.id); return wait(null); }
 export async function captionEventPhoto(id, caption) { for (const e of db.events) for (const x of e.photos ?? []) if (x.id === id) x.caption = caption || null; return wait(null); }
-export async function memoryUrl(path) { return mockPhotos.get(path) ?? null; }
+export async function memoryUrl(path) { return mockPhotos.get(path) ?? (path?.startsWith('/images/') ? path : null); }
 // Vision board: kept in db.vision (seeded in sample.js when present)
 let visionSeq = 500;
 const vis = () => (db.vision ??= []);

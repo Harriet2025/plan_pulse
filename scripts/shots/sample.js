@@ -241,6 +241,16 @@ export function sample() {
       { id: 12, name: 'Finance', color: '#6F6A3C', personal: false }, { id: 9, name: 'Others', color: '#5B6573', personal: false },
     ],
     goals, dayPlans, journal, reviews, partners,
+    // The 2026 vision board: a photo for most areas (two are left for the person to fill), their line, word and pins
+    vision: [
+      ...[[1, '/images/student.webp'], [2, '/images/team.webp'], [3, '/images/church.webp'], [11, '/images/family.jpg'], [8, '/images/journal.webp']]
+        .map(([categoryId, path], i) => ({ id: 401 + i, year: 2026, kind: 'area', body: null, path, categoryId, tone: 0, position: 401 + i, createdAt: today })),
+      { id: 410, year: 2026, kind: 'quote', body: 'This is my year.', path: null, categoryId: null, tone: 0, position: 410, createdAt: today },
+      { id: 411, year: 2026, kind: 'theme', body: 'Discipline', path: null, categoryId: null, tone: 0, position: 411, createdAt: today },
+      { id: 412, year: 2026, kind: 'words', body: 'Graduate with a First Class', path: null, categoryId: 1, tone: 2, position: 412, createdAt: today },
+      { id: 413, year: 2026, kind: 'words', body: 'My own catering business', path: null, categoryId: 2, tone: 1, position: 413, createdAt: today },
+      { id: 414, year: 2026, kind: 'letter', body: 'Dear me, I hope you were kind to yourself this year.', path: null, categoryId: null, tone: 0, position: 414, createdAt: today },
+    ],
     boards: { ready: true,
       list: [{ id: 1, board: 'home', categoryId: null, cover: 'preset:daylo', coverY: 50, position: 0 },
         { id: 2, board: 'area', categoryId: 1, cover: 'preset:sky', coverY: 50, position: 1 },

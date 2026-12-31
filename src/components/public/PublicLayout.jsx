@@ -13,9 +13,8 @@ import { GmailIcon, WhatsAppIcon } from './BrandIcons';
 const primaryBtn = 'inline-flex h-10 items-center rounded-full bg-[#1466D8] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#0E1E4E]';
 
 // Parts of the home page. From another page they go to "/#id".
-// The desktop bar leaves out the two the page itself walks you through first, so the bar fits; the menu has them all
-const BAR_SKIP = ['how', 'yours', 'journal'];   // still in the phone menu and the footer
-const SECTIONS = [['how', 'How it works'], ['day', 'Features'], ['pages', 'Pages'], ['habits', 'Habits'], ['calendar', 'Calendar'], ['projects', 'Projects'], ['money', 'Money'], ['content', 'Content'], ['journal', 'Journal'], ['partners', 'Partners'], ['yours', 'Make it yours'], ['faq', 'FAQ']];
+const BAR_SKIP = [];
+const SECTIONS = [['how', 'How it works'], ['features', 'Features'], ['day', 'Your day'], ['find', 'Find your way'], ['yours', 'Colours'], ['faq', 'FAQ']];
 
 function SectionLink({ id, children, ...rest }) {
   const onHome = typeof window !== 'undefined' && window.location.pathname === '/';
@@ -76,10 +75,10 @@ export function PublicHeader({ minimal = false }) {
         <Link to="/" aria-label={`${APP_NAME} home`} className="rounded-md"><Logo /></Link>
         {!minimal && (
           <>
-            <nav aria-label="Sections" className="hidden items-center xl:flex">
+            <nav aria-label="Sections" className="hidden items-center lg:flex">
               {SECTIONS.filter(([id]) => !BAR_SKIP.includes(id)).map(([id, label]) => (
                 <SectionLink key={id} id={id} aria-current={current === id ? 'location' : undefined}
-                  className={cn('relative whitespace-nowrap rounded-full px-2 py-2 text-sm transition-colors xl:px-3', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
+                  className={cn('relative whitespace-nowrap rounded-full px-2.5 py-2 text-sm transition-colors xl:px-3', current === id ? 'font-semibold text-charcoal' : 'font-medium text-muted hover:text-charcoal')}>
                   {label}
                   {current === id && <Underline />}
                 </SectionLink>
@@ -93,7 +92,7 @@ export function PublicHeader({ minimal = false }) {
               <Link to="/start?mode=signin" className="hidden whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold text-charcoal hover:bg-white sm:inline-flex">Sign in</Link>
               <Link to="/start" className={cn(primaryBtn, 'whitespace-nowrap')}>Get started</Link>
               <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="siteMenu" aria-label={open ? 'Close menu' : 'Open menu'}
-                className="grid h-10 w-10 place-items-center rounded-full text-charcoal hover:bg-white xl:hidden">
+                className="grid h-10 w-10 place-items-center rounded-full text-charcoal hover:bg-white lg:hidden">
                 {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
               </button>
             </div>
@@ -103,7 +102,7 @@ export function PublicHeader({ minimal = false }) {
       <AnimatePresence>
         {open && (
           <motion.nav id="siteMenu" aria-label="Menu" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }} className="overflow-hidden border-t border-[#0E1E4E]/[.08] xl:hidden">
+            transition={{ duration: 0.25 }} className="overflow-hidden border-t border-[#0E1E4E]/[.08] lg:hidden">
             <ul className="mx-auto max-w-6xl px-5 py-3 sm:px-6">
               {SECTIONS.map(([id, label]) => (
                 <li key={id}>
@@ -132,7 +131,7 @@ export function PublicFooter() {
         <div className="max-w-xs">
           <Logo />
           <p className="mt-4 text-pretty text-sm leading-relaxed text-muted">
-            A planner for your goals: plan the year, win the week, finish today. Around the life you already have.
+            Plan the year. Win the week. Finish today.
           </p>
         </div>
         <nav aria-label="Product">
